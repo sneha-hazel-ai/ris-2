@@ -1,0 +1,157 @@
+# Dependencies
+node_modules/
+venv/
+ENV/
+env/
+.venv/
+.pnp
+.pnp.*
+vendor/
+bower_components/
+
+# Build outputs
+build/
+dist/
+out/
+target/
+*.dll
+*.exe
+*.o
+*.so
+*.dylib
+*.production.*
+.next/
+.nuxt/
+.turbo/
+.vercel
+.netlify
+.parcel-cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+.pytest_cache/
+.tox/
+.coverage
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.Python
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+.installed.cfg
+PIPFILE.lock
+
+# JavaScript/TypeScript
+*.tsbuildinfo
+.npm
+.yarn/*
+!.yarn/patches
+!.yarn/releases
+!.yarn/plugins
+!.yarn/sdks
+!.yarn/versions
+.pnpm-debug.log*
+.yarn-integrity
+
+# Environment & Config
+.env
+.env.*
+!.env.example
+*.local
+config.local.js
+secrets.json
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+.project
+.classpath
+.settings/
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+pip-log.txt
+
+# Testing
+coverage/
+*.lcov
+.nyc_output
+*.cover
+.hypothesis/
+test-results/
+junit.xml
+nosetests.xml
+coverage.xml
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+*.mdb
+*.accdb
+
+# OS Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+desktop.ini
+
+# Package files
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Temporary
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+*.old
+.cache/
+
+# Documentation
+docs/_build/
+site/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Misc
+*.pid
+*.seed
+*.pid.lock
+.sass-cache/
+*.css.map
+*.js.map
