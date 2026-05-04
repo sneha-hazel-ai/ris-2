@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders - Order Tracker Dashboard</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; background-color: #F3F4F6; color: #1F2937;">
+    
+    <!-- Navigation Bar -->
+    <nav style="background-color: #2563EB; color: white; padding: 16px 24px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <div style="max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+            <div style="display: flex; align-items: center; gap: 24px;">
+                <h1 style="margin: 0; font-size: 20px; font-weight: 600;">Radiology Order Portal</h1>
+                <div style="display: flex; gap: 16px;">
+                    <a href="{{SCREEN:screen_order_entry}}" style="color: white; text-decoration: none; padding: 8px 12px; border-radius: 4px; transition: background-color 0.2s;" aria-label="Create New Order">New Order</a>
+                    <a href="#" style="color: white; text-decoration: none; padding: 8px 12px; border-radius: 4px; background-color: #1E40AF; transition: background-color 0.2s;" aria-label="View My Orders" aria-current="page">My Orders</a>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <!-- Pending Reports Badge -->
+                <div style="position: relative;">
+                    <button style="background-color: transparent; border: none; color: white; cursor: pointer; padding: 8px; font-size: 16px;" aria-label="Notifications">
+                        <span style="font-size: 20px;">🔔</span>
+                        <span id="pendingBadge" style="position: absolute; top: 4px; right: 4px; background-color: #EF4444; color: white; border-radius: 10px; padding: 2px 6px; font-size: 11px; font-weight: 600; min-width: 18px; text-align: center;">3</span>
+                    </button>
+                </div>
+                <span style="color: white; font-size: 14px;">Dr. Smith</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main style="max-width: 1400px; margin: 0 auto; padding: 24px;">
+        
+        <!-- Header Section -->
+        <header style="margin-bottom: 24px;">
+            <h2 style="margin: 0 0 24px 0; font-size: 28px; font-weight: 600; color: #1F2937;">My Orders</h2>
+            
+            <!-- Filter Controls -->
+            <div style="background-color: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 24px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                    
+                    <!-- Status Filter -->
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <label for="statusFilter" style="font-weight: 600; color: #374151; font-size: 13px;">Status</label>
+                        <select id="statusFilter" style="padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; background-color: white; cursor: pointer; color: #1F2937;" aria-label="Filter by status">
+                            <option value="all">All Statuses</option>
+                            <option value="scheduled">Scheduled</option>
+                            <option value="in-progress">In Progress</option>
+                            <option value="complete">Complete</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Date Range - From -->
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <label for="dateFrom" style="font-weight: 600; color: #374151; font-size: 13px;">From Date</label>
+                        <input type="date" id="dateFrom" style="padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; color: #1F2937;" aria-label="Filter from date">
+                    </div>
+                    
+                    <!-- Date Range - To -->
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <label for="dateTo" style="font-weight: 600; color: #374151; font-size: 13px;">To Date</label>
+                        <input type="date" id="dateTo" style="padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; color: #1F2937;" aria-label="Filter to date">
+                    </div>
+                    
+                    <!-- Patient Search -->
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <label for="patientSearch" style="font-weight: 600; color: #374151; font-size: 13px;">Patient Search</label>
+                        <input type="text" id="patientSearch" placeholder="Name or MRN..." style="padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; color: #1F2937;" aria-label="Search by patient name or MRN">
+                    </div>
+                    
+                    <!-- Exam Type Filter -->
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <label for="examTypeFilter" style="font-weight: 600; color: #374151; font-size: 13px;">Exam Type</label>
+                        <select id="examTypeFilter" style="padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; background-color: white; cursor: pointer; color: #1F2937;" aria-label="Filter by exam type">
+                            <option value="all">All Exam Types</option>
+                            <option value="ct">CT Scan</option>
+                            <option value="mri">MRI</option>
+                            <option value="xray">X-Ray</option>
+                            <option value="ultrasound">Ultrasound</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Clear Filters Button -->
+                    <div style="display: flex; flex-direction: column; gap: 6px; justify-content: flex-end;">
+                        <button type="button" style="padding: 10px 16px; background-color: #F3F4F6; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; color: #374151; transition: background-color 0.2s;" aria-label="Clear all filters">Clear Filters</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Orders List Section -->
+        <section aria-label="Orders list">
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px;">
+                
+                <!-- Order Card 1 - Report Signed (Complete) -->
+                <article style="background-color: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: box-shadow 0.2s;" aria-label="Order for John Smith">
+                    <!-- Patient Info -->
+                    <div style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 2px solid #F3F4F6;">
+                        <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 600; color: #1F2937;">John Smith</h3>
+                        <p style="margin: 0; font-size: 13px; color: #6B7280;">MRN: 12345678</p>
+                    </div>
+                    
+                    <!-- Exam Details -->
+                    <div style="margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <span style="font-weight: 600; color: #374151; font-size: 15px;">CT Scan - Chest</span>
+                        </div>
+                        <p style="margin: 0; font-size: 13px; color: #6B7280;">Ordered: May 1, 2026 9:30 AM</p>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    <div style="margin-bottom: 20px;">
+                        <div style="background-color: #E5E7EB; height: 6px; border-radius: 3px; overflow: hidden;">
+                            <div style="background-color: #10B981; height: 100%; width: 100%; transition: width 0.3s;" aria-label="Progress: 100%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Status Tracker -->
+                    <div style="margin-bottom: 20px;">
+                        <!-- Stage 1: Order Placed -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Order Placed</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 1, 2026 9:30 AM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 2: Scheduled -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Scheduled</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 2, 2026 2:00 PM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 3: Patient Arrived -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Patient Arrived</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 2, 2026 1:45 PM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 4: Exam Complete -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Exam Complete</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 2, 2026 2:35 PM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 5: Report Signed -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Report Signed</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 3, 2026 10:15 AM</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- View Report Button -->
+                    <div>
+                        <a href="#" style="display: inline-block; padding: 10px 16px; background-color: #2563EB; color: white; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px; text-align: center; transition: background-color 0.2s;" aria-label="View report for John Smith">View Report</a>
+                    </div>
+                </article>
+
+                <!-- Order Card 2 - Exam in Progress -->
+                <article style="background-color: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: box-shadow 0.2s;" aria-label="Order for Sarah Johnson">
+                    <!-- Patient Info -->
+                    <div style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 2px solid #F3F4F6;">
+                        <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 600; color: #1F2937;">Sarah Johnson</h3>
+                        <p style="margin: 0; font-size: 13px; color: #6B7280;">MRN: 23456789</p>
+                    </div>
+                    
+                    <!-- Exam Details -->
+                    <div style="margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <span style="font-weight: 600; color: #374151; font-size: 15px;">MRI - Brain</span>
+                        </div>
+                        <p style="margin: 0; font-size: 13px; color: #6B7280;">Ordered: May 3, 2026 11:00 AM</p>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    <div style="margin-bottom: 20px;">
+                        <div style="background-color: #E5E7EB; height: 6px; border-radius: 3px; overflow: hidden;">
+                            <div style="background-color: #F59E0B; height: 100%; width: 60%; transition: width 0.3s;" aria-label="Progress: 60%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Status Tracker -->
+                    <div style="margin-bottom: 20px;">
+                        <!-- Stage 1: Order Placed -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Order Placed</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 3, 2026 11:00 AM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 2: Scheduled -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Scheduled</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 4, 2026 9:00 AM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 3: Patient Arrived -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Patient Arrived</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 4, 2026 8:50 AM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 4: Exam in Progress -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #F59E0B; display: flex; align-items: center; justify-content: center; font-size: 12px;">⏱</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #F59E0B; font-size: 14px;">Exam in Progress</div>
+                                <div style="font-size: 12px; color: #6B7280;">Started: May 4, 2026 9:05 AM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 5: Reading in Progress -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #9CA3AF; display: flex; align-items: center; justify-content: center; font-size: 12px;">○</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #9CA3AF; font-size: 14px;">Reading in Progress</div>
+                                <div style="font-size: 12px; color: #9CA3AF;">Pending</div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Order Card 3 - Patient Check-in -->
+                <article style="background-color: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: box-shadow 0.2s;" aria-label="Order for Michael Chen">
+                    <!-- Patient Info -->
+                    <div style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 2px solid #F3F4F6;">
+                        <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 600; color: #1F2937;">Michael Chen</h3>
+                        <p style="margin: 0; font-size: 13px; color: #6B7280;">MRN: 34567890</p>
+                    </div>
+                    
+                    <!-- Exam Details -->
+                    <div style="margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <span style="font-weight: 600; color: #374151; font-size: 15px;">X-Ray - Chest</span>
+                        </div>
+                        <p style="margin: 0; font-size: 13px; color: #6B7280;">Ordered: May 4, 2026 8:15 AM</p>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    <div style="margin-bottom: 20px;">
+                        <div style="background-color: #E5E7EB; height: 6px; border-radius: 3px; overflow: hidden;">
+                            <div style="background-color: #F59E0B; height: 100%; width: 40%; transition: width 0.3s;" aria-label="Progress: 40%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Status Tracker -->
+                    <div style="margin-bottom: 20px;">
+                        <!-- Stage 1: Order Placed -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Order Placed</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 4, 2026 8:15 AM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 2: Scheduled -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Scheduled</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 4, 2026 1:30 PM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 3: Patient Check-in -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #F59E0B; display: flex; align-items: center; justify-content: center; font-size: 12px;">⏱</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #F59E0B; font-size: 14px;">Patient Check-in</div>
+                                <div style="font-size: 12px; color: #6B7280;">Expected: 1:30 PM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 4: Exam in Progress -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #9CA3AF; display: flex; align-items: center; justify-content: center; font-size: 12px;">○</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #9CA3AF; font-size: 14px;">Exam in Progress</div>
+                                <div style="font-size: 12px; color: #9CA3AF;">Pending</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 5: Reading in Progress -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #9CA3AF; display: flex; align-items: center; justify-content: center; font-size: 12px;">○</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #9CA3AF; font-size: 14px;">Reading in Progress</div>
+                                <div style="font-size: 12px; color: #9CA3AF;">Pending</div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Order Card 4 - Scheduling Pending -->
+                <article style="background-color: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: box-shadow 0.2s;" aria-label="Order for Emily Rodriguez">
+                    <!-- Patient Info -->
+                    <div style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 2px solid #F3F4F6;">
+                        <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 600; color: #1F2937;">Emily Rodriguez</h3>
+                        <p style="margin: 0; font-size: 13px; color: #6B7280;">MRN: 45678901</p>
+                    </div>
+                    
+                    <!-- Exam Details -->
+                    <div style="margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <span style="font-weight: 600; color: #374151; font-size: 15px;">Ultrasound - Abdomen</span>
+                        </div>
+                        <p style="margin: 0; font-size: 13px; color: #6B7280;">Ordered: May 4, 2026 10:30 AM</p>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    <div style="margin-bottom: 20px;">
+                        <div style="background-color: #E5E7EB; height: 6px; border-radius: 3px; overflow: hidden;">
+                            <div style="background-color: #F59E0B; height: 100%; width: 20%; transition: width 0.3s;" aria-label="Progress: 20%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Status Tracker -->
+                    <div style="margin-bottom: 20px;">
+                        <!-- Stage 1: Order Placed -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Order Placed</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 4, 2026 10:30 AM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 2: Scheduling Pending -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #F59E0B; display: flex; align-items: center; justify-content: center; font-size: 12px;">⏱</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #F59E0B; font-size: 14px;">Scheduling Pending</div>
+                                <div style="font-size: 12px; color: #6B7280;">Awaiting scheduler contact</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 3: Patient Check-in -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #9CA3AF; display: flex; align-items: center; justify-content: center; font-size: 12px;">○</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #9CA3AF; font-size: 14px;">Patient Check-in</div>
+                                <div style="font-size: 12px; color: #9CA3AF;">Pending</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 4: Exam in Progress -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #9CA3AF; display: flex; align-items: center; justify-content: center; font-size: 12px;">○</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #9CA3AF; font-size: 14px;">Exam in Progress</div>
+                                <div style="font-size: 12px; color: #9CA3AF;">Pending</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 5: Reading in Progress -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #9CA3AF; display: flex; align-items: center; justify-content: center; font-size: 12px;">○</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #9CA3AF; font-size: 14px;">Reading in Progress</div>
+                                <div style="font-size: 12px; color: #9CA3AF;">Pending</div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Order Card 5 - Reading in Progress -->
+                <article style="background-color: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: box-shadow 0.2s;" aria-label="Order for David Williams">
+                    <!-- Patient Info -->
+                    <div style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 2px solid #F3F4F6;">
+                        <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 600; color: #1F2937;">David Williams</h3>
+                        <p style="margin: 0; font-size: 13px; color: #6B7280;">MRN: 56789012</p>
+                    </div>
+                    
+                    <!-- Exam Details -->
+                    <div style="margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <span style="font-weight: 600; color: #374151; font-size: 15px;">CT Scan - Abdomen/Pelvis</span>
+                        </div>
+                        <p style="margin: 0; font-size: 13px; color: #6B7280;">Ordered: May 2, 2026 2:00 PM</p>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    <div style="margin-bottom: 20px;">
+                        <div style="background-color: #E5E7EB; height: 6px; border-radius: 3px; overflow: hidden;">
+                            <div style="background-color: #F59E0B; height: 100%; width: 80%; transition: width 0.3s;" aria-label="Progress: 80%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Status Tracker -->
+                    <div style="margin-bottom: 20px;">
+                        <!-- Stage 1: Order Placed -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Order Placed</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 2, 2026 2:00 PM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 2: Scheduled -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Scheduled</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 3, 2026 3:30 PM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 3: Patient Arrived -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Patient Arrived</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 3, 2026 3:20 PM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 4: Exam Complete -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 12px;">✓</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #10B981; font-size: 14px;">Exam Complete</div>
+                                <div style="font-size: 12px; color: #6B7280;">May 3, 2026 4:15 PM</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stage 5: Reading in Progress -->
+                        <div style="display: flex; align-items: start; gap: 12px; margin-bottom: 12px;">
+                            <div style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background-color: #F59E0B; display: flex; align-items: center; justify-content: center; font-size: 12px;">⏱</div>
+                            <div style="flex-grow: 1;">
+                                <div style="font-weight: 600; color: #F59E0B; font-size: 14px;">Reading in Progress</div>
+                                <div style="font-size: 12px; color: #6B7280;">Assigned to Dr. Jones</div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+            </div>
+
+            <!-- Empty State (hidden by default, shown when no results) -->
+            <div id="emptyState" style="display: none; text-align: center; padding: 60px 20px; background-color: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                <div style="font-size: 48px; margin-bottom: 16px; color: #9CA3AF;">📋</div>
+                <h3 style="margin: 0 0 8px 0; font-size: 18px; font-weight: 600; color: #374151;">No Orders Found</h3>
+                <p style="margin: 0; color: #6B7280; font-size: 14px;">Try adjusting your filters or create a new order.</p>
+                <a href="{{SCREEN:screen_order_entry}}" style="display: inline-block; margin-top: 20px; padding: 10px 20px; background-color: #2563EB; color: white; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px;" aria-label="Create new order">Create New Order</a>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" style="position: fixed; top: 80px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 12px;" aria-live="polite" aria-atomic="true"></div>
+
+    <script>
+        // WebSocket connection placeholder for real-time status updates
+        // Production implementation would connect to WebSocket endpoint
+        // Example: const ws = new WebSocket('wss://example.com/orders/status');
+        
+        /**
+         * Initialize WebSocket connection for real-time order status updates
+         * This is a placeholder for the actual WebSocket implementation
+         */
+        function initializeWebSocket() {
+            // TODO: Connect to WebSocket server
+            // ws.onmessage = (event) => {
+            //     const update = JSON.parse(event.data);
+            //     updateOrderStatus(update.orderId, update.newStatus);
+            //     showToastNotification(update);
+            // };
+            console.log('WebSocket connection initialized (placeholder)');
+        }
+
+        /**
+         * Show toast notification when order status changes
+         * @param {Object} notification - Notification data with message and type
+         */
+        function showToastNotification(notification) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.style.cssText = 'background-color: white; padding: 16px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-left: 4px solid #10B981; min-width: 300px; animation: slideIn 0.3s ease-out;';
+            
+            toast.innerHTML = `
+                <div style="display: flex; align-items: start; gap: 12px;">
+                    <span style="font-size: 20px;">✓</span>
+                    <div style="flex-grow: 1;">
+                        <div style="font-weight: 600; color: #1F2937; margin-bottom: 4px;">Status Updated</div>
+                        <div style="font-size: 13px; color: #6B7280;">${notification.message || 'Order status has been updated'}</div>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" style="background: none; border: none; color: #9CA3AF; cursor: pointer; font-size: 18px; padding: 0; line-height: 1;" aria-label="Close notification">×</button>
+                </div>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.style.animation = 'slideOut 0.3s ease-in';
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 5000);
+        }
+
+        /**
+         * Update badge count for pending reports
+         * @param {number} count - Number of pending reports
+         */
+        function updatePendingBadge(count) {
+            const badge = document.getElementById('pendingBadge');
+            if (badge) {
+                badge.textContent = count;
+                badge.style.display = count > 0 ? 'block' : 'none';
+            }
+        }
+
+        /**
+         * Filter orders based on current filter values
+         */
+        function filterOrders() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const patientSearch = document.getElementById('patientSearch').value.toLowerCase();
+            const examTypeFilter = document.getElementById('examTypeFilter').value;
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+            
+            // TODO: Implement actual filtering logic
+            // This would filter the displayed order cards based on the selected criteria
+            console.log('Filtering orders:', { statusFilter, patientSearch, examTypeFilter, dateFrom, dateTo });
+        }
+
+        // Add event listeners for filter controls
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize WebSocket connection
+            initializeWebSocket();
+            
+            // Add filter event listeners
+            document.getElementById('statusFilter').addEventListener('change', filterOrders);
+            document.getElementById('patientSearch').addEventListener('input', filterOrders);
+            document.getElementById('examTypeFilter').addEventListener('change', filterOrders);
+            document.getElementById('dateFrom').addEventListener('change', filterOrders);
+            document.getElementById('dateTo').addEventListener('change', filterOrders);
+            
+            // Clear filters button
+            const clearFiltersBtn = document.querySelector('button[aria-label="Clear all filters"]');
+            if (clearFiltersBtn) {
+                clearFiltersBtn.addEventListener('click', function() {
+                    document.getElementById('statusFilter').value = 'all';
+                    document.getElementById('patientSearch').value = '';
+                    document.getElementById('examTypeFilter').value = 'all';
+                    document.getElementById('dateFrom').value = '';
+                    document.getElementById('dateTo').value = '';
+                    filterOrders();
+                });
+            }
+
+            // Demo: Show toast notification after 3 seconds (simulating real-time update)
+            setTimeout(() => {
+                showToastNotification({
+                    message: 'Sarah Johnson\'s exam has been completed'
+                });
+            }, 3000);
+        });
+
+        // Add CSS animation keyframes via style element
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from {
+                    transform: translateX(400px);
+                    opacity: 0;
+                }
+                to {
+                    transform: translateX(0);
+                    opacity: 1;
+                }
+            }
+            @keyframes slideOut {
+                from {
+                    transform: translateX(0);
+                    opacity: 1;
+                }
+                to {
+                    transform: translateX(400px);
+                    opacity: 0;
+                }
+            }
+            @media (max-width: 768px) {
+                nav > div {
+                    flex-direction: column;
+                    align-items: flex-start;
+                }
+                main {
+                    padding: 16px;
+                }
+                #toastContainer {
+                    right: 10px;
+                    left: 10px;
+                }
+            }
+            @media (min-width: 769px) and (max-width: 1199px) {
+                section > div {
+                    grid-template-columns: repeat(2, 1fr);
+                }
+            }
+            @media (min-width: 1200px) {
+                section > div {
+                    grid-template-columns: repeat(3, 1fr);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
