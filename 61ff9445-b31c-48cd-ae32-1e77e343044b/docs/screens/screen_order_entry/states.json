@@ -1,0 +1,231 @@
+{
+  "default": {
+    "description": "Initial state when page loads",
+    "visibility": {
+      "patientSearch": true,
+      "examSelection": false,
+      "clinicalIndication": false,
+      "aiAppropriatenessPanel": false,
+      "orderPreview": false,
+      "submitButton": false
+    },
+    "data": {}
+  },
+  "patient_selected": {
+    "description": "State after patient is selected from search",
+    "visibility": {
+      "patientSearch": true,
+      "examSelection": true,
+      "clinicalIndication": true,
+      "aiAppropriatenessPanel": false,
+      "orderPreview": false,
+      "submitButton": false
+    },
+    "data": {
+      "patient": {
+        "mrn": "MRN123456",
+        "name": "John Doe",
+        "dob": "1970-05-15",
+        "gender": "Male"
+      }
+    }
+  },
+  "ai_feedback_appropriate": {
+    "description": "AI appropriateness score 7-9 (Usually Appropriate) - Green",
+    "visibility": {
+      "patientSearch": true,
+      "examSelection": true,
+      "clinicalIndication": true,
+      "aiAppropriatenessPanel": true,
+      "orderPreview": true,
+      "submitButton": true,
+      "alternativeExams": false,
+      "overrideSection": false
+    },
+    "data": {
+      "aiScore": 8,
+      "scoreColor": "#10B981",
+      "scoreLabel": "Usually Appropriate",
+      "rationale": "CT Head without contrast is appropriate for evaluation of acute head trauma with loss of consciousness based on ACR Appropriateness Criteria.",
+      "guidelineReference": "ACR Appropriateness Criteria - Head Trauma (2021)"
+    }
+  },
+  "ai_feedback_maybe_appropriate": {
+    "description": "AI appropriateness score 4-6 (May Be Appropriate) - Yellow",
+    "visibility": {
+      "patientSearch": true,
+      "examSelection": true,
+      "clinicalIndication": true,
+      "aiAppropriatenessPanel": true,
+      "orderPreview": true,
+      "submitButton": true,
+      "alternativeExams": true,
+      "overrideSection": false
+    },
+    "data": {
+      "aiScore": 5,
+      "scoreColor": "#F59E0B",
+      "scoreLabel": "May Be Appropriate",
+      "rationale": "MRI Brain may be appropriate but CT Head is typically preferred as first-line imaging for acute symptoms.",
+      "guidelineReference": "ACR Appropriateness Criteria - Headache (2021)",
+      "alternativeExams": [
+        "CT Head without contrast (Score: 8)",
+        "CT Head with contrast (Score: 7)"
+      ]
+    }
+  },
+  "ai_feedback_not_appropriate": {
+    "description": "AI appropriateness score 1-3 (Usually Not Appropriate) - Red",
+    "visibility": {
+      "patientSearch": true,
+      "examSelection": true,
+      "clinicalIndication": true,
+      "aiAppropriatenessPanel": true,
+      "orderPreview": true,
+      "submitButton": true,
+      "alternativeExams": true,
+      "overrideSection": true
+    },
+    "data": {
+      "aiScore": 2,
+      "scoreColor": "#DC2626",
+      "scoreLabel": "Usually Not Appropriate",
+      "rationale": "X-Ray is not appropriate for evaluation of suspected brain pathology. Cross-sectional imaging (CT or MRI) is required.",
+      "guidelineReference": "ACR Appropriateness Criteria - Headache (2021)",
+      "alternativeExams": [
+        "CT Head without contrast (Score: 8)",
+        "MRI Brain without contrast (Score: 8)"
+      ]
+    }
+  },
+  "validation_error_clinical_indication": {
+    "description": "Validation error - clinical indication too short",
+    "visibility": {
+      "patientSearch": true,
+      "examSelection": true,
+      "clinicalIndication": true,
+      "aiAppropriatenessPanel": true,
+      "orderPreview": false,
+      "submitButton": false,
+      "errorMessage": true
+    },
+    "data": {
+      "errorField": "clinicalIndication",
+      "errorMessage": "Clinical indication must be at least 10 characters",
+      "characterCount": 5
+    }
+  },
+  "validation_error_no_patient": {
+    "description": "Validation error - no patient selected",
+    "visibility": {
+      "patientSearch": true,
+      "examSelection": false,
+      "clinicalIndication": false,
+      "aiAppropriatenessPanel": false,
+      "orderPreview": false,
+      "submitButton": false,
+      "errorMessage": true
+    },
+    "data": {
+      "errorField": "patientSearch",
+      "errorMessage": "Please search and select a patient before continuing"
+    }
+  },
+  "validation_error_no_exam": {
+    "description": "Validation error - no exam type selected",
+    "visibility": {
+      "patientSearch": true,
+      "examSelection": true,
+      "clinicalIndication": true,
+      "aiAppropriatenessPanel": false,
+      "orderPreview": false,
+      "submitButton": false,
+      "errorMessage": true
+    },
+    "data": {
+      "errorField": "examSelection",
+      "errorMessage": "Please select an exam type"
+    }
+  },
+  "override_justification_required": {
+    "description": "Override checkbox checked but justification not provided",
+    "visibility": {
+      "patientSearch": true,
+      "examSelection": true,
+      "clinicalIndication": true,
+      "aiAppropriatenessPanel": true,
+      "orderPreview": true,
+      "submitButton": false,
+      "overrideSection": true,
+      "errorMessage": true
+    },
+    "data": {
+      "errorField": "overrideJustification",
+      "errorMessage": "Override justification is required when overriding AI recommendation",
+      "overrideChecked": true
+    }
+  },
+  "loading_ai_feedback": {
+    "description": "Loading state while AI appropriateness score is being calculated",
+    "visibility": {
+      "patientSearch": true,
+      "examSelection": true,
+      "clinicalIndication": true,
+      "aiAppropriatenessPanel": true,
+      "orderPreview": false,
+      "submitButton": false,
+      "loadingSpinner": true
+    },
+    "data": {
+      "loadingMessage": "Calculating appropriateness score..."
+    }
+  },
+  "submitting_order": {
+    "description": "Loading state while order is being submitted",
+    "visibility": {
+      "patientSearch": false,
+      "examSelection": false,
+      "clinicalIndication": false,
+      "aiAppropriatenessPanel": false,
+      "orderPreview": true,
+      "submitButton": false,
+      "loadingSpinner": true
+    },
+    "data": {
+      "loadingMessage": "Submitting order..."
+    }
+  },
+  "order_submitted_success": {
+    "description": "Success state after order is submitted",
+    "visibility": {
+      "patientSearch": false,
+      "examSelection": false,
+      "clinicalIndication": false,
+      "aiAppropriatenessPanel": false,
+      "orderPreview": false,
+      "submitButton": false,
+      "successMessage": true
+    },
+    "data": {
+      "successMessage": "Order submitted successfully!",
+      "orderId": "ORD-2024-001234",
+      "redirectLink": "{{SCREEN:screen_order_tracker}}"
+    }
+  },
+  "order_submission_error": {
+    "description": "Error state when order submission fails",
+    "visibility": {
+      "patientSearch": true,
+      "examSelection": true,
+      "clinicalIndication": true,
+      "aiAppropriatenessPanel": true,
+      "orderPreview": true,
+      "submitButton": true,
+      "errorMessage": true
+    },
+    "data": {
+      "errorMessage": "Failed to submit order. Please try again or contact support.",
+      "errorCode": "ERR_NETWORK_500"
+    }
+  }
+}
