@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radiologist Smart Worklist - Radiology Information System</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; color: #1F2937; background-color: #F9FAFB;">
+    
+    <!-- Main Container -->
+    <div style="max-width: 1400px; margin: 0 auto; padding: 20px;">
+        
+        <!-- Header -->
+        <header style="margin-bottom: 24px;">
+            <nav style="margin-bottom: 12px;">
+                <a href="{{SCREEN:screen_dashboard}}" style="color: #2563EB; text-decoration: none; font-size: 14px;" aria-label="Back to Dashboard">← Back to Dashboard</a>
+            </nav>
+            <h1 style="margin: 0; font-size: 28px; font-weight: 600; color: #111827;">Radiologist Smart Worklist</h1>
+            <p style="margin: 8px 0 0 0; color: #6B7280; font-size: 14px;">Prioritized exam queue with intelligent load balancing</p>
+        </header>
+
+        <!-- 3-Pane Layout -->
+        <div style="display: grid; grid-template-columns: 280px 1fr 320px; gap: 20px; align-items: start;">
+            
+            <!-- LEFT PANE: Filters & Controls -->
+            <aside style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 20px;">
+                <h2 style="margin: 0 0 20px 0; font-size: 16px; font-weight: 600; color: #111827;">Filters</h2>
+                
+                <!-- Priority Filter -->
+                <div style="margin-bottom: 16px;">
+                    <label for="priorityFilter" style="display: block; margin-bottom: 6px; font-weight: 500; color: #374151; font-size: 13px;">Priority Level</label>
+                    <select id="priorityFilter" aria-label="Filter by priority level" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; background-color: #FFFFFF; color: #1F2937;">
+                        <option value="all">All Priorities</option>
+                        <option value="5">Critical (Priority 5)</option>
+                        <option value="4">Urgent (Priority 4)</option>
+                        <option value="3">Routine+ (Priority 3)</option>
+                        <option value="2">Routine (Priority 2)</option>
+                        <option value="1">Low (Priority 1)</option>
+                    </select>
+                </div>
+
+                <!-- Modality Filter -->
+                <div style="margin-bottom: 16px;">
+                    <label for="modalityFilter" style="display: block; margin-bottom: 6px; font-weight: 500; color: #374151; font-size: 13px;">Modality</label>
+                    <select id="modalityFilter" aria-label="Filter by modality" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; background-color: #FFFFFF; color: #1F2937;">
+                        <option value="all">All Modalities</option>
+                        <option value="ct">CT</option>
+                        <option value="mri">MRI</option>
+                        <option value="xray">X-Ray</option>
+                        <option value="ultrasound">Ultrasound</option>
+                        <option value="fluoroscopy">Fluoroscopy</option>
+                    </select>
+                </div>
+
+                <!-- Body Part Filter -->
+                <div style="margin-bottom: 16px;">
+                    <label for="bodyPartFilter" style="display: block; margin-bottom: 6px; font-weight: 500; color: #374151; font-size: 13px;">Body Part</label>
+                    <select id="bodyPartFilter" aria-label="Filter by body part" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; background-color: #FFFFFF; color: #1F2937;">
+                        <option value="all">All Body Parts</option>
+                        <option value="brain">Brain</option>
+                        <option value="chest">Chest</option>
+                        <option value="abdomen">Abdomen</option>
+                        <option value="msk">MSK</option>
+                        <option value="spine">Spine</option>
+                        <option value="pelvis">Pelvis</option>
+                    </select>
+                </div>
+
+                <!-- Date Range -->
+                <div style="margin-bottom: 16px;">
+                    <label for="dateFrom" style="display: block; margin-bottom: 6px; font-weight: 500; color: #374151; font-size: 13px;">Date Range</label>
+                    <input type="date" id="dateFrom" aria-label="From date" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; margin-bottom: 8px;">
+                    <input type="date" id="dateTo" aria-label="To date" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px;">
+                </div>
+
+                <!-- Ordering Physician Search -->
+                <div style="margin-bottom: 20px;">
+                    <label for="physicianSearch" style="display: block; margin-bottom: 6px; font-weight: 500; color: #374151; font-size: 13px;">Ordering Physician</label>
+                    <input type="text" id="physicianSearch" placeholder="Search physician..." aria-label="Search ordering physician" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px;">
+                </div>
+
+                <!-- Load Balancing Indicator -->
+                <div style="border-top: 1px solid #E5E7EB; padding-top: 16px; margin-top: 20px;">
+                    <h3 style="margin: 0 0 12px 0; font-size: 13px; font-weight: 600; color: #374151;">Load Status</h3>
+                    <div style="background-color: #D1FAE5; border: 1px solid #10B981; border-radius: 6px; padding: 12px;">
+                        <div style="font-size: 12px; color: #065F46; font-weight: 500; margin-bottom: 4px;">Your Queue</div>
+                        <div style="font-size: 24px; font-weight: 600; color: #10B981;">18 exams</div>
+                        <div style="font-size: 11px; color: #065F46; margin-top: 4px;">Normal load</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- CENTER PANE: Worklist Table -->
+            <main style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 0; overflow: hidden;">
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="background-color: #F9FAFB; border-bottom: 2px solid #E5E7EB;">
+                                <th style="padding: 12px 16px; text-align: left; font-weight: 600; color: #374151; font-size: 13px; white-space: nowrap;">Priority</th>
+                                <th style="padding: 12px 16px; text-align: left; font-weight: 600; color: #374151; font-size: 13px; white-space: nowrap;">Patient / Age / Sex</th>
+                                <th style="padding: 12px 16px; text-align: left; font-weight: 600; color: #374151; font-size: 13px; white-space: nowrap;">MRN</th>
+                                <th style="padding: 12px 16px; text-align: left; font-weight: 600; color: #374151; font-size: 13px; white-space: nowrap;">Exam Type</th>
+                                <th style="padding: 12px 16px; text-align: left; font-weight: 600; color: #374151; font-size: 13px; white-space: nowrap;">Body Part</th>
+                                <th style="padding: 12px 16px; text-align: left; font-weight: 600; color: #374151; font-size: 13px; white-space: nowrap;">Clinical Indication</th>
+                                <th style="padding: 12px 16px; text-align: left; font-weight: 600; color: #374151; font-size: 13px; white-space: nowrap;">Ordering Physician</th>
+                                <th style="padding: 12px 16px; text-align: left; font-weight: 600; color: #374151; font-size: 13px; white-space: nowrap;">TAT</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Row 1: Critical Priority -->
+                            <tr style="border-bottom: 1px solid #E5E7EB; cursor: pointer;" onmouseover="this.style.backgroundColor='#EFF6FF'" onmouseout="this.style.backgroundColor='#FFFFFF'" onclick="showPatientDetails('patient1')">
+                                <td style="padding: 12px 16px;">
+                                    <div style="display: inline-flex; align-items: center; gap: 6px; background-color: #DC2626; color: #FFFFFF; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap;">
+                                        <span style="font-size: 14px;">⚠️</span>
+                                        <span>CRITICAL</span>
+                                    </div>
+                                </td>
+                                <td style="padding: 12px 16px; font-weight: 500; color: #111827;">Miller, Sarah / 42F</td>
+                                <td style="padding: 12px 16px; color: #6B7280;">MRN-887654</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">CT Brain</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Brain</td>
+                                <td style="padding: 12px 16px; color: #6B7280; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Acute onset severe headache, altered mental status...</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Dr. Johnson, ER</td>
+                                <td style="padding: 12px 16px; color: #DC2626; font-weight: 600;">0h 45m</td>
+                            </tr>
+
+                            <!-- Row 2: Critical Priority -->
+                            <tr style="border-bottom: 1px solid #E5E7EB; cursor: pointer;" onmouseover="this.style.backgroundColor='#EFF6FF'" onmouseout="this.style.backgroundColor='#FFFFFF'" onclick="showPatientDetails('patient2')">
+                                <td style="padding: 12px 16px;">
+                                    <div style="display: inline-flex; align-items: center; gap: 6px; background-color: #DC2626; color: #FFFFFF; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap;">
+                                        <span style="font-size: 14px;">⚠️</span>
+                                        <span>CRITICAL</span>
+                                    </div>
+                                </td>
+                                <td style="padding: 12px 16px; font-weight: 500; color: #111827;">Thompson, James / 67M</td>
+                                <td style="padding: 12px 16px; color: #6B7280;">MRN-923401</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">CT Chest</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Chest</td>
+                                <td style="padding: 12px 16px; color: #6B7280; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Acute chest pain, elevated troponin, rule out pulmonary embolism...</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Dr. Martinez, Cardio</td>
+                                <td style="padding: 12px 16px; color: #DC2626; font-weight: 600;">1h 12m</td>
+                            </tr>
+
+                            <!-- Row 3: Urgent Priority -->
+                            <tr style="border-bottom: 1px solid #E5E7EB; cursor: pointer;" onmouseover="this.style.backgroundColor='#EFF6FF'" onmouseout="this.style.backgroundColor='#FFFFFF'" onclick="showPatientDetails('patient3')">
+                                <td style="padding: 12px 16px;">
+                                    <div style="display: inline-flex; align-items: center; gap: 6px; background-color: #F97316; color: #FFFFFF; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap;">
+                                        <span>URGENT</span>
+                                    </div>
+                                </td>
+                                <td style="padding: 12px 16px; font-weight: 500; color: #111827;">Davis, Patricia / 55F</td>
+                                <td style="padding: 12px 16px; color: #6B7280;">MRN-445789</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">MRI Spine</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Spine</td>
+                                <td style="padding: 12px 16px; color: #6B7280; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Progressive lower extremity weakness, bladder dysfunction...</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Dr. Chen, Neurology</td>
+                                <td style="padding: 12px 16px; color: #F97316; font-weight: 600;">2h 05m</td>
+                            </tr>
+
+                            <!-- Row 4: Urgent Priority -->
+                            <tr style="border-bottom: 1px solid #E5E7EB; cursor: pointer;" onmouseover="this.style.backgroundColor='#EFF6FF'" onmouseout="this.style.backgroundColor='#FFFFFF'" onclick="showPatientDetails('patient4')">
+                                <td style="padding: 12px 16px;">
+                                    <div style="display: inline-flex; align-items: center; gap: 6px; background-color: #F97316; color: #FFFFFF; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap;">
+                                        <span>URGENT</span>
+                                    </div>
+                                </td>
+                                <td style="padding: 12px 16px; font-weight: 500; color: #111827;">Rodriguez, Carlos / 34M</td>
+                                <td style="padding: 12px 16px; color: #6B7280;">MRN-556123</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">CT Abdomen</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Abdomen</td>
+                                <td style="padding: 12px 16px; color: #6B7280; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Acute abdominal pain, right lower quadrant, fever, rule out appendicitis...</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Dr. Patel, Surgery</td>
+                                <td style="padding: 12px 16px; color: #F97316; font-weight: 600;">2h 30m</td>
+                            </tr>
+
+                            <!-- Row 5: Routine+ Priority -->
+                            <tr style="border-bottom: 1px solid #E5E7EB; cursor: pointer;" onmouseover="this.style.backgroundColor='#EFF6FF'" onmouseout="this.style.backgroundColor='#FFFFFF'" onclick="showPatientDetails('patient5')">
+                                <td style="padding: 12px 16px;">
+                                    <div style="display: inline-flex; align-items: center; gap: 6px; background-color: #F59E0B; color: #FFFFFF; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap;">
+                                        <span>ROUTINE+</span>
+                                    </div>
+                                </td>
+                                <td style="padding: 12px 16px; font-weight: 500; color: #111827;">Anderson, Mary / 71F</td>
+                                <td style="padding: 12px 16px; color: #6B7280;">MRN-778234</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">CT Chest</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Chest</td>
+                                <td style="padding: 12px 16px; color: #6B7280; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Follow-up lung nodule, previous exam 6 months ago showed 8mm nodule...</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Dr. Kim, Pulmonology</td>
+                                <td style="padding: 12px 16px; color: #F59E0B; font-weight: 600;">3h 20m</td>
+                            </tr>
+
+                            <!-- Row 6: Routine+ Priority -->
+                            <tr style="border-bottom: 1px solid #E5E7EB; cursor: pointer;" onmouseover="this.style.backgroundColor='#EFF6FF'" onmouseout="this.style.backgroundColor='#FFFFFF'" onclick="showPatientDetails('patient6')">
+                                <td style="padding: 12px 16px;">
+                                    <div style="display: inline-flex; align-items: center; gap: 6px; background-color: #F59E0B; color: #FFFFFF; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap;">
+                                        <span>ROUTINE+</span>
+                                    </div>
+                                </td>
+                                <td style="padding: 12px 16px; font-weight: 500; color: #111827;">Wilson, Robert / 58M</td>
+                                <td style="padding: 12px 16px; color: #6B7280;">MRN-334567</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">MRI Brain</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Brain</td>
+                                <td style="padding: 12px 16px; color: #6B7280; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Chronic headaches, progressive over 3 months, neurological workup...</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Dr. Stevens, Neurology</td>
+                                <td style="padding: 12px 16px; color: #F59E0B; font-weight: 600;">4h 10m</td>
+                            </tr>
+
+                            <!-- Row 7: Routine Priority -->
+                            <tr style="border-bottom: 1px solid #E5E7EB; cursor: pointer;" onmouseover="this.style.backgroundColor='#EFF6FF'" onmouseout="this.style.backgroundColor='#FFFFFF'" onclick="showPatientDetails('patient7')">
+                                <td style="padding: 12px 16px;">
+                                    <div style="display: inline-flex; align-items: center; gap: 6px; background-color: #10B981; color: #FFFFFF; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap;">
+                                        <span>ROUTINE</span>
+                                    </div>
+                                </td>
+                                <td style="padding: 12px 16px; font-weight: 500; color: #111827;">Brown, Jennifer / 29F</td>
+                                <td style="padding: 12px 16px; color: #6B7280;">MRN-667890</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">X-Ray Knee</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">MSK</td>
+                                <td style="padding: 12px 16px; color: #6B7280; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Left knee pain after fall 1 week ago, intermittent swelling...</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Dr. Lee, Orthopedics</td>
+                                <td style="padding: 12px 16px; color: #10B981; font-weight: 600;">5h 25m</td>
+                            </tr>
+
+                            <!-- Row 8: Routine Priority -->
+                            <tr style="border-bottom: 1px solid #E5E7EB; cursor: pointer;" onmouseover="this.style.backgroundColor='#EFF6FF'" onmouseout="this.style.backgroundColor='#FFFFFF'" onclick="showPatientDetails('patient8')">
+                                <td style="padding: 12px 16px;">
+                                    <div style="display: inline-flex; align-items: center; gap: 6px; background-color: #10B981; color: #FFFFFF; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap;">
+                                        <span>ROUTINE</span>
+                                    </div>
+                                </td>
+                                <td style="padding: 12px 16px; font-weight: 500; color: #111827;">Garcia, Miguel / 45M</td>
+                                <td style="padding: 12px 16px; color: #6B7280;">MRN-889012</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Ultrasound Abdomen</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Abdomen</td>
+                                <td style="padding: 12px 16px; color: #6B7280; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Right upper quadrant pain, history of gallstones, routine follow-up...</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Dr. Williams, GI</td>
+                                <td style="padding: 12px 16px; color: #10B981; font-weight: 600;">6h 40m</td>
+                            </tr>
+
+                            <!-- Row 9: Routine Priority -->
+                            <tr style="border-bottom: 1px solid #E5E7EB; cursor: pointer;" onmouseover="this.style.backgroundColor='#EFF6FF'" onmouseout="this.style.backgroundColor='#FFFFFF'" onclick="showPatientDetails('patient9')">
+                                <td style="padding: 12px 16px;">
+                                    <div style="display: inline-flex; align-items: center; gap: 6px; background-color: #10B981; color: #FFFFFF; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap;">
+                                        <span>ROUTINE</span>
+                                    </div>
+                                </td>
+                                <td style="padding: 12px 16px; font-weight: 500; color: #111827;">Taylor, Susan / 63F</td>
+                                <td style="padding: 12px 16px; color: #6B7280;">MRN-112345</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">CT Pelvis</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Pelvis</td>
+                                <td style="padding: 12px 16px; color: #6B7280; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Pelvic pain, suspected ovarian cyst, routine outpatient workup...</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Dr. Thompson, GYN</td>
+                                <td style="padding: 12px 16px; color: #10B981; font-weight: 600;">7h 15m</td>
+                            </tr>
+
+                            <!-- Row 10: Low Priority -->
+                            <tr style="border-bottom: 1px solid #E5E7EB; cursor: pointer;" onmouseover="this.style.backgroundColor='#EFF6FF'" onmouseout="this.style.backgroundColor='#FFFFFF'" onclick="showPatientDetails('patient10')">
+                                <td style="padding: 12px 16px;">
+                                    <div style="display: inline-flex; align-items: center; gap: 6px; background-color: #64748B; color: #FFFFFF; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap;">
+                                        <span>LOW</span>
+                                    </div>
+                                </td>
+                                <td style="padding: 12px 16px; font-weight: 500; color: #111827;">Martinez, David / 38M</td>
+                                <td style="padding: 12px 16px; color: #6B7280;">MRN-998765</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">X-Ray Chest</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Chest</td>
+                                <td style="padding: 12px 16px; color: #6B7280; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Pre-employment screening, asymptomatic, routine clearance...</td>
+                                <td style="padding: 12px 16px; color: #1F2937;">Dr. Adams, Occupational</td>
+                                <td style="padding: 12px 16px; color: #64748B; font-weight: 600;">8h 30m</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </main>
+
+            <!-- RIGHT PANE: Patient Details Panel (Initially Hidden) -->
+            <aside id="patientDetailsPanel" style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 20px; display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #111827;">Patient Details</h2>
+                    <button onclick="hidePatientDetails()" aria-label="Close patient details" style="background: none; border: none; font-size: 20px; color: #6B7280; cursor: pointer; padding: 0; line-height: 1;">×</button>
+                </div>
+
+                <!-- Patient Demographics -->
+                <section style="margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid #E5E7EB;">
+                    <h3 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #374151;">Demographics</h3>
+                    <div style="display: grid; gap: 8px;">
+                        <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px;">
+                            <span style="color: #6B7280; font-size: 13px;">Name:</span>
+                            <span style="color: #111827; font-size: 13px; font-weight: 500;">Miller, Sarah</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px;">
+                            <span style="color: #6B7280; font-size: 13px;">Age / Sex:</span>
+                            <span style="color: #111827; font-size: 13px;">42 / Female</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px;">
+                            <span style="color: #6B7280; font-size: 13px;">MRN:</span>
+                            <span style="color: #111827; font-size: 13px;">MRN-887654</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px;">
+                            <span style="color: #6B7280; font-size: 13px;">Height:</span>
+                            <span style="color: #111827; font-size: 13px;">165 cm</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px;">
+                            <span style="color: #6B7280; font-size: 13px;">Weight:</span>
+                            <span style="color: #111827; font-size: 13px;">68 kg</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Clinical Indication -->
+                <section style="margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid #E5E7EB;">
+                    <h3 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #374151;">Clinical Indication</h3>
+                    <p style="margin: 0; color: #1F2937; font-size: 13px; line-height: 1.6;">
+                        Acute onset severe headache with altered mental status. Patient presented to ER with sudden onset of worst headache of life approximately 2 hours ago. Associated symptoms include nausea, vomiting, and photophobia. No history of migraines. Requires urgent evaluation for intracranial hemorrhage or other acute pathology.
+                    </p>
+                </section>
+
+                <!-- Ordering Physician -->
+                <section style="margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid #E5E7EB;">
+                    <h3 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #374151;">Ordering Physician</h3>
+                    <div style="display: grid; gap: 8px;">
+                        <div style="display: grid; grid-template-columns: 80px 1fr; gap: 8px;">
+                            <span style="color: #6B7280; font-size: 13px;">Name:</span>
+                            <span style="color: #111827; font-size: 13px; font-weight: 500;">Dr. Johnson, Michael</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 80px 1fr; gap: 8px;">
+                            <span style="color: #6B7280; font-size: 13px;">Department:</span>
+                            <span style="color: #111827; font-size: 13px;">Emergency Medicine</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 80px 1fr; gap: 8px;">
+                            <span style="color: #6B7280; font-size: 13px;">Phone:</span>
+                            <span style="color: #2563EB; font-size: 13px;">(555) 123-4567</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Prior Imaging -->
+                <section style="margin-bottom: 24px;">
+                    <h3 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: #374151;">Prior Imaging</h3>
+                    <div style="display: grid; gap: 10px;">
+                        <div style="padding: 10px; background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px;">
+                            <div style="font-size: 13px; font-weight: 500; color: #111827; margin-bottom: 4px;">CT Brain without contrast</div>
+                            <div style="font-size: 12px; color: #6B7280;">Date: 2023-03-15 | Status: Normal</div>
+                        </div>
+                        <div style="padding: 10px; background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px;">
+                            <div style="font-size: 13px; font-weight: 500; color: #111827; margin-bottom: 4px;">X-Ray Chest PA/Lateral</div>
+                            <div style="font-size: 12px; color: #6B7280;">Date: 2022-11-08 | Status: Normal</div>
+                        </div>
+                        <div style="padding: 10px; background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px;">
+                            <div style="font-size: 13px; font-weight: 500; color: #111827; margin-bottom: 4px;">MRI Lumbar Spine</div>
+                            <div style="font-size: 12px; color: #6B7280;">Date: 2022-06-22 | Mild degenerative changes</div>
+                        </div>
+                        <div style="padding: 10px; background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px;">
+                            <div style="font-size: 13px; font-weight: 500; color: #111827; margin-bottom: 4px;">Ultrasound Abdomen Complete</div>
+                            <div style="font-size: 12px; color: #6B7280;">Date: 2021-09-10 | Status: Normal</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Action Button -->
+                <button aria-label="Open reporting interface" style="width: 100%; padding: 12px; background-color: #2563EB; color: #FFFFFF; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer;">
+                    Open Reporting Interface
+                </button>
+            </aside>
+
+        </div>
+
+    </div>
+
+    <script>
+        function showPatientDetails(patientId) {
+            const panel = document.getElementById('patientDetailsPanel');
+            panel.style.display = 'block';
+        }
+
+        function hidePatientDetails() {
+            const panel = document.getElementById('patientDetailsPanel');
+            panel.style.display = 'none';
+        }
+    </script>
+
+</body>
+</html>
