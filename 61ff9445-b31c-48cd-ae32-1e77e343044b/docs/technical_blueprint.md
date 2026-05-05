@@ -10755,3 +10755,1281 @@ This architecture provides a production-ready, scalable solution for automated C
 - **Continuous Improvement**: Feedback loop for model retraining
 
 The system reduces manual coding time by 60-80% while maintaining clinical accuracy and compliance.
+
+
+---
+
+# Section 8: Multi-Module Architecture
+
+## Overview
+The Enterprise RIS system is built using a **multi-module microservices architecture** with shared libraries and integration adapters. While the system uses FastAPI (Python) rather than Spring Boot, the modular design follows similar principles of separation of concerns, dependency injection, and interface-based programming.
+
+## 8.1 Module Taxonomy
+
+### Core Business Modules (7 Microservices)
+1. **auth-service** (Port 5010): Authentication, authorization, user management, audit logging
+2. **patient-service** (Port 5002): Patient demographics, insurance, MRN management
+3. **order-service** (Port 5001): Order entry, AI appropriateness checks, HL7 ORM generation
+4. **scheduling-service** (Port 5003): Appointment scheduling, insurance eligibility, DICOM worklist
+5. **exam-service** (Port 5004): Exam documentation, DICOM storage integration, AI triage
+6. **reporting-service** (Port 5005): Report creation, voice-to-text, NLP coding, digital signature
+7. **billing-service** (Port 5006): Invoice generation, CPT/ICD-10 coding, analytics
+
+### Shared Library Modules (5 Integration/Utility Libraries)
+1. **ris-core**: Common utilities, domain models, base classes
+2. **ris-hl7-adapter**: HL7 v2.x message generation and parsing
+3. **ris-dicom-service**: DICOM integration client (Orthanc API wrapper)
+4. **ris-ai-client**: AI service client library (Appropriateness, Triage, NLP)
+5. **ris-notification-service**: Real-time WebSocket notification client
+
+### AI Services (3 Microservices)
+1. **ai-appropriateness-service** (Port 5000): ACR-style appropriateness scoring (1-9)
+2. **ai-triage-service** (Port 5001): Worklist prioritization (P5-P1)
+3. **ai-nlp-service** (Port 5002): Medical coding (CPT/ICD-10 extraction)
+
+## 8.2 Module Responsibilities
+
+### ris-core (Shared Library)
+**Purpose**: Foundation library providing common utilities, domain models, and cross-cutting concerns
+
+**Responsibilities**:
+- Base entity models with common fields (id, created_at, updated_at, deleted_at)
+- Database connection management (AsyncEngine, AsyncSession factory)
+- Configuration management (environment variables, secrets loading)
+- Encryption utilities (AES-256 field-level encryption using Fernet)
+- HIPAA audit logging utilities (structured log format, PHI access markers)
+- RBAC decorators and middleware (require_permission, require_role)
+- Input validation utilities (Pydantic base models with custom validators)
+- Error handling (custom exception hierarchy, standardized error responses)
+- Correlation ID middleware (request tracking across services)
+
+**Key Classes**:
+```python
+# ris-core/models/base.py
+class BaseModel(DeclarativeBase):
+    id: UUID
+    created_at: datetime
+    updated_at: datetime
+    deleted_at: Optional[datetime]
+
+# ris-core/security/encryption.py
+class FieldEncryptor:
+    def encrypt_field(value: str) -> str
+    def decrypt_field(encrypted: str) -> str
+
+# ris-core/security/rbac.py
+def require_permission(permission: str)
+def require_role(role: str)
+
+# ris-core/middleware/audit.py
+class AuditMiddleware:
+    async def log_phi_access(user_id, resource_type, resource_id)
+
+# ris-core/database/connection.py
+async def get_db() -> AsyncGenerator[AsyncSession, None]
+```
+
+**Dependencies**: None (foundation library)
+**Used By**: All 7 microservices
+
+---
+
+### ris-hl7-adapter (Integration Library)
+**Purpose**: HL7 v2.x message generation and parsing for integration with EMR systems
+
+**Responsibilities**:
+- Generate HL7 ORM^O01 messages (order transmission to EMR)
+- Generate HL7 ORU^R01 messages (report results to EMR)
+- Parse HL7 ADT^A04 messages (patient demographics from EMR)
+- Generate HL7 QBP^Q11 messages (270 insurance eligibility requests)
+- Parse HL7 RSP^K11 messages (271 insurance eligibility responses)
+- HL7 segment builders (MSH, PID, OBR, OBX, ZDS custom segments)
+- HL7 validation (required fields, segment order, field lengths)
+- Message transmission via Mirth Connect API
+
+**Key Classes**:
+```python
+# ris-hl7-adapter/messages/orm.py
+class ORMMessageBuilder:
+    def build_orm_o01(order: Order, patient: Patient) -> str
+    def add_obr_segment(exam_type, clinical_indication)
+    def add_zds_segment(appropriateness_score)
+
+# ris-hl7-adapter/messages/oru.py
+class ORUMessageBuilder:
+    def build_oru_r01(report: Report, exam: Exam) -> str
+    def add_obx_segment(report_text, cpt_codes, icd10_codes)
+
+# ris-hl7-adapter/messages/qbp.py
+class QBPMessageBuilder:
+    def build_qbp_q11(patient: Patient, insurance: Insurance) -> str
+
+# ris-hl7-adapter/parsers/adt.py
+class ADTParser:
+    def parse_adt_a04(message: str) -> PatientDemographics
+
+# ris-hl7-adapter/parsers/rsp.py
+class RSPParser:
+    def parse_rsp_k11(message: str) -> EligibilityResponse
+
+# ris-hl7-adapter/client/mirth.py
+class MirthClient:
+    async def send_message(channel_id: str, message: str)
+    async def get_message_status(message_id: str)
+```
+
+**Dependencies**: ris-core (base models, configuration)
+**Used By**: order-service, scheduling-service, reporting-service
+
+**Integration Points**:
+- Mirth Connect API: http://localhost:6661 (development), https://mirth.example.com (production)
+- HL7 v2.5 standard compliance
+- Custom ZDS segment for AI appropriateness scores
+
+---
+
+### ris-dicom-service (Integration Library)
+**Purpose**: DICOM integration client providing abstraction over Orthanc REST API
+
+**Responsibilities**:
+- DICOM Modality Worklist (MWL) management (push scheduled procedures)
+- Query DICOM studies by patient MRN or accession number
+- Retrieve DICOM images via WADO-RS
+- Configure Orthanc modalities (add/remove imaging equipment)
+- Monitor DICOM storage events (instance received webhooks)
+- Generate DICOM UIDs (Study UID, Series UID, SOP Instance UID)
+- DICOM tag mapping (HL7 to DICOM field conversions)
+
+**Key Classes**:
+```python
+# ris-dicom-service/client/orthanc.py
+class OrthancClient:
+    async def push_to_worklist(appointment: Appointment, patient: Patient)
+    async def query_studies(mrn: str = None, accession: str = None)
+    async def get_study_metadata(study_uid: str)
+    async def get_wado_url(study_uid: str, series_uid: str)
+    async def configure_modality(ae_title: str, host: str, port: int)
+
+# ris-dicom-service/worklist/builder.py
+class DICOMWorklistBuilder:
+    def build_worklist_item(appointment: Appointment) -> dict
+    def map_modality_code(exam_type: str) -> str
+
+# ris-dicom-service/uid/generator.py
+class DICOMUIDGenerator:
+    def generate_study_uid() -> str
+    def generate_accession_number() -> str
+
+# ris-dicom-service/webhooks/parser.py
+class DICOMWebhookParser:
+    def parse_instance_received(payload: dict) -> InstanceMetadata
+```
+
+**Dependencies**: ris-core (base models, configuration)
+**Used By**: scheduling-service, exam-service
+
+**Integration Points**:
+- Orthanc REST API: http://localhost:8042 (development), https://pacs.example.com (production)
+- DICOM Web (WADO-RS, QIDO-RS, STOW-RS)
+- Webhook endpoint for image received events
+
+---
+
+### ris-ai-client (Integration Library)
+**Purpose**: Client library for internal AI services with caching, retry, and timeout handling
+
+**Responsibilities**:
+- Appropriateness check client (1-9 scoring based on clinical indication)
+- Triage client (P5-P1 priority based on exam type and keywords)
+- NLP coding client (CPT/ICD-10 extraction from report text)
+- Redis caching layer (1-hour TTL for AI responses)
+- Retry logic with exponential backoff (max 3 attempts)
+- Timeout handling with fallback responses
+- Circuit breaker pattern (fail fast after 5 consecutive failures)
+
+**Key Classes**:
+```python
+# ris-ai-client/appropriateness/client.py
+class AppropriatenessClient:
+    async def check_appropriateness(exam_type: str, indication: str) -> int
+    async def get_cached_score(cache_key: str) -> Optional[int]
+
+# ris-ai-client/triage/client.py
+class TriageClient:
+    async def calculate_priority(exam_type: str, keywords: List[str]) -> str
+    async def detect_critical_findings(exam_type: str) -> bool
+
+# ris-ai-client/nlp/client.py
+class NLPCodingClient:
+    async def extract_codes(report_text: str) -> CodeSuggestions
+    async def validate_code_confidence(codes: List[str]) -> List[float]
+
+# ris-ai-client/cache/redis.py
+class AICacheManager:
+    async def get_cached(key: str) -> Optional[Any]
+    async def set_cached(key: str, value: Any, ttl: int = 3600)
+
+# ris-ai-client/resilience/retry.py
+class RetryHandler:
+    async def call_with_retry(func, max_attempts: int = 3)
+    async def exponential_backoff(attempt: int) -> float
+
+# ris-ai-client/resilience/circuit_breaker.py
+class CircuitBreaker:
+    async def call_protected(func)
+    def is_open() -> bool
+```
+
+**Dependencies**: ris-core (base models, configuration), Redis
+**Used By**: order-service, exam-service, reporting-service
+
+**Integration Points**:
+- AI Appropriateness Service: http://localhost:5000
+- AI Triage Service: http://localhost:5001
+- AI NLP Service: http://localhost:5002
+- Redis cache: localhost:4379
+
+**Performance Characteristics**:
+- Cache hit rate: 60-70% (based on similar orders/reports)
+- Timeout: 3 seconds per AI call
+- Fallback: Default score (appropriateness=5, priority=P3) on timeout
+
+---
+
+### ris-notification-service (Integration Library)
+**Purpose**: Real-time notification client for WebSocket-based event broadcasting
+
+**Responsibilities**:
+- WebSocket connection management (connect, reconnect, disconnect)
+- Room-based message routing (worklist updates, order status changes)
+- Event serialization and deserialization (JSON payloads)
+- Connection pooling for multiple subscribers
+- Heartbeat/keepalive mechanism (30-second intervals)
+- Automatic reconnection on connection loss (exponential backoff)
+- Message queuing during disconnection (max 100 messages)
+
+**Key Classes**:
+```python
+# ris-notification-service/client/websocket.py
+class NotificationClient:
+    async def connect(user_id: str, token: str)
+    async def join_room(room: str)
+    async def send_message(room: str, event: dict)
+    async def disconnect()
+
+# ris-notification-service/rooms/manager.py
+class RoomManager:
+    async def broadcast_to_room(room: str, message: dict)
+    async def get_room_members(room: str) -> List[str]
+
+# ris-notification-service/events/serializer.py
+class EventSerializer:
+    def serialize_worklist_update(exam: Exam) -> dict
+    def serialize_order_status(order: Order) -> dict
+    def serialize_report_signed(report: Report) -> dict
+
+# ris-notification-service/connection/pool.py
+class ConnectionPool:
+    async def get_connection(user_id: str) -> WebSocketConnection
+    async def release_connection(user_id: str)
+
+# ris-notification-service/resilience/reconnect.py
+class ReconnectionHandler:
+    async def reconnect_with_backoff(max_attempts: int = 5)
+    async def replay_queued_messages()
+```
+
+**Dependencies**: ris-core (base models, configuration), Redis (pub/sub for horizontal scaling)
+**Used By**: reporting-service, exam-service, order-service
+
+**Integration Points**:
+- WebSocket server: ws://localhost:5005/api/v1/reports/worklist/ws (development)
+- Redis pub/sub: localhost:4379 (for multi-instance scaling)
+- JWT authentication for WebSocket connections
+
+**Notification Types**:
+1. **Worklist Updates**: New exam added, priority changed, exam assigned
+2. **Order Status**: Order approved, order rejected, order scheduled
+3. **Report Events**: Report drafted, report signed, report transmitted
+4. **System Alerts**: AI service down, PACS connectivity lost
+
+---
+
+## 8.3 Module Dependencies
+
+### Dependency Graph
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                         ris-core                            │
+│  (Base models, DB, Security, RBAC, Audit, Validation)      │
+└─────────────────────────────────────────────────────────────┘
+                             ▲
+                             │
+        ┌────────────────────┼────────────────────┐
+        │                    │                    │
+        │                    │                    │
+┌───────┴──────┐   ┌─────────┴────────┐   ┌──────┴─────────┐
+│ris-hl7-adapter│   │ris-dicom-service│   │ris-ai-client   │
+│(HL7 messaging)│   │(DICOM integration│   │(AI services)   │
+└───────┬──────┘   └─────────┬────────┘   └──────┬─────────┘
+        │                    │                    │
+        └────────────────────┼────────────────────┘
+                             │
+                   ┌─────────┴──────────┐
+                   │ris-notification-   │
+                   │     service        │
+                   │(WebSocket client)  │
+                   └────────────────────┘
+                             ▲
+                             │
+        ┌────────────────────┼────────────────────┐
+        │                    │                    │
+┌───────┴──────┐   ┌─────────┴────────┐   ┌──────┴─────────┐
+│order-service │   │scheduling-service│   │reporting-service│
+│(Port 5001)   │   │(Port 5003)       │   │(Port 5005)     │
+└──────────────┘   └──────────────────┘   └────────────────┘
+
+        ┌────────────────────┼────────────────────┐
+        │                    │                    │
+┌───────┴──────┐   ┌─────────┴────────┐   ┌──────┴─────────┐
+│patient-service│   │exam-service      │   │billing-service │
+│(Port 5002)   │   │(Port 5004)       │   │(Port 5006)     │
+└──────────────┘   └──────────────────┘   └────────────────┘
+
+┌───────────────┐
+│auth-service   │
+│(Port 5010)    │
+└───────────────┘
+```
+
+### Dependency Matrix
+
+| Service/Module | ris-core | ris-hl7-adapter | ris-dicom-service | ris-ai-client | ris-notification-service |
+|---|---|---|---|---|---|
+| **auth-service** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **patient-service** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **order-service** | ✅ | ✅ | ❌ | ✅ | ✅ |
+| **scheduling-service** | ✅ | ✅ | ✅ | ❌ | ✅ |
+| **exam-service** | ✅ | ❌ | ✅ | ✅ | ✅ |
+| **reporting-service** | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **billing-service** | ✅ | ❌ | ❌ | ✅ | ❌ |
+
+---
+
+## 8.4 Module Interfaces
+
+### ris-core Public API
+
+```python
+# Database
+from ris_core.database import get_db, Base
+from ris_core.models.base import BaseModel
+
+# Security
+from ris_core.security.encryption import FieldEncryptor
+from ris_core.security.rbac import require_permission, require_role
+from ris_core.security.jwt import JWTHandler
+
+# Middleware
+from ris_core.middleware.audit import AuditMiddleware
+from ris_core.middleware.correlation import CorrelationMiddleware
+from ris_core.middleware.error_handler import ErrorHandlerMiddleware
+
+# Validation
+from ris_core.validators import (
+    validate_uuid,
+    validate_email,
+    validate_phone,
+    validate_mrn,
+    validate_accession_number
+)
+
+# Configuration
+from ris_core.config import Settings, get_settings
+
+# Logging
+from ris_core.logging import get_logger, log_phi_access
+```
+
+### ris-hl7-adapter Public API
+
+```python
+# Message Builders
+from ris_hl7_adapter.messages import (
+    ORMMessageBuilder,
+    ORUMessageBuilder,
+    QBPMessageBuilder
+)
+
+# Message Parsers
+from ris_hl7_adapter.parsers import (
+    ADTParser,
+    RSPParser
+)
+
+# Client
+from ris_hl7_adapter.client import MirthClient
+
+# Example Usage
+mirth = MirthClient(base_url="http://localhost:6661")
+orm_builder = ORMMessageBuilder()
+message = orm_builder.build_orm_o01(order, patient)
+await mirth.send_message(channel_id="orm_outbound", message=message)
+```
+
+### ris-dicom-service Public API
+
+```python
+# Orthanc Client
+from ris_dicom_service.client import OrthancClient
+
+# Worklist Builder
+from ris_dicom_service.worklist import DICOMWorklistBuilder
+
+# UID Generator
+from ris_dicom_service.uid import DICOMUIDGenerator
+
+# Webhook Parser
+from ris_dicom_service.webhooks import DICOMWebhookParser
+
+# Example Usage
+orthanc = OrthancClient(base_url="http://localhost:8042")
+worklist_builder = DICOMWorklistBuilder()
+worklist_item = worklist_builder.build_worklist_item(appointment)
+await orthanc.push_to_worklist(worklist_item)
+```
+
+### ris-ai-client Public API
+
+```python
+# AI Clients
+from ris_ai_client.appropriateness import AppropriatenessClient
+from ris_ai_client.triage import TriageClient
+from ris_ai_client.nlp import NLPCodingClient
+
+# Cache Manager
+from ris_ai_client.cache import AICacheManager
+
+# Resilience Patterns
+from ris_ai_client.resilience import RetryHandler, CircuitBreaker
+
+# Example Usage
+ai_appropriateness = AppropriatenessClient(base_url="http://localhost:5000")
+score = await ai_appropriateness.check_appropriateness(
+    exam_type="CT_CHEST",
+    indication="Chronic cough with fever"
+)
+```
+
+### ris-notification-service Public API
+
+```python
+# WebSocket Client
+from ris_notification_service.client import NotificationClient
+
+# Room Manager
+from ris_notification_service.rooms import RoomManager
+
+# Event Serializer
+from ris_notification_service.events import EventSerializer
+
+# Example Usage
+notification_client = NotificationClient(ws_url="ws://localhost:5005")
+await notification_client.connect(user_id="user123", token=jwt_token)
+await notification_client.join_room("worklist")
+await notification_client.send_message("worklist", {
+    "event": "exam_added",
+    "data": {"exam_id": "exam456", "priority": "P5"}
+})
+```
+
+---
+
+## 8.5 Module Packaging and Deployment
+
+### Python Package Structure
+
+Each shared library module is packaged as a Python wheel distributed via private PyPI repository:
+
+```
+ris-core/
+├── setup.py
+├── requirements.txt
+├── ris_core/
+│   ├── __init__.py
+│   ├── database/
+│   ├── models/
+│   ├── security/
+│   ├── middleware/
+│   ├── validators/
+│   ├── config/
+│   └── logging/
+└── tests/
+
+ris-hl7-adapter/
+├── setup.py
+├── requirements.txt
+├── ris_hl7_adapter/
+│   ├── __init__.py
+│   ├── messages/
+│   ├── parsers/
+│   └── client/
+└── tests/
+
+(Similar structure for ris-dicom-service, ris-ai-client, ris-notification-service)
+```
+
+### Service Dependencies (requirements.txt)
+
+**order-service/requirements.txt**:
+```
+# FastAPI framework
+fastapi==0.110.0
+uvicorn[standard]==0.27.0
+pydantic==2.6.0
+
+# Database
+sqlalchemy==2.0.25
+asyncpg==0.29.0
+alembic==1.13.1
+
+# Shared libraries
+ris-core==1.0.0
+ris-hl7-adapter==1.0.0
+ris-ai-client==1.0.0
+ris-notification-service==1.0.0
+
+# Additional dependencies
+redis==5.0.1
+httpx==0.26.0
+python-jose[cryptography]==3.3.0
+```
+
+### Deployment Strategy
+
+**Development Environment**:
+- Shared libraries installed via `pip install -e .` (editable mode)
+- Hot reload enabled for rapid iteration
+- Mock external services (MockServer for insurance, S3)
+
+**Staging/Production Environment**:
+- Shared libraries installed from private PyPI repository
+- Versioned releases (semantic versioning: MAJOR.MINOR.PATCH)
+- Docker images with pinned library versions
+- Health checks validate library compatibility
+
+---
+
+## 8.6 Module Versioning Strategy
+
+### Semantic Versioning Rules
+
+**MAJOR version** (1.0.0 → 2.0.0):
+- Breaking API changes (method signature changes, removed endpoints)
+- Database schema breaking changes
+- Configuration format changes
+
+**MINOR version** (1.0.0 → 1.1.0):
+- New features (new methods, new endpoints)
+- Non-breaking enhancements
+- New optional parameters
+
+**PATCH version** (1.0.0 → 1.0.1):
+- Bug fixes
+- Security patches
+- Documentation updates
+
+### Compatibility Matrix
+
+| ris-core | ris-hl7-adapter | ris-dicom-service | ris-ai-client | ris-notification-service |
+|---|---|---|---|---|
+| 1.0.x | 1.0.x | 1.0.x | 1.0.x | 1.0.x |
+| 1.1.x | 1.0.x - 1.1.x | 1.0.x - 1.1.x | 1.0.x - 1.1.x | 1.0.x - 1.1.x |
+
+### Deprecation Policy
+
+1. **Deprecation Warning**: Mark API as deprecated in version N
+2. **Grace Period**: Maintain backward compatibility for 2 minor versions
+3. **Removal**: Remove deprecated API in version N+2
+
+Example:
+- Version 1.0.0: `get_patient_by_id()` introduced
+- Version 1.1.0: `get_patient()` introduced, `get_patient_by_id()` marked deprecated
+- Version 1.2.0: `get_patient_by_id()` still available (grace period)
+- Version 1.3.0: `get_patient_by_id()` removed (breaking change documented)
+
+---
+
+## 8.7 Module Security Considerations
+
+### ris-core Security Features
+
+1. **Field-Level Encryption**: SSN, insurance policy numbers, MFA secrets encrypted at rest
+2. **RBAC Middleware**: Permission checks at route level using decorators
+3. **Audit Logging**: All PHI access logged with timestamp, user, action, resource
+4. **JWT Validation**: Token verification with RS256 asymmetric signing
+
+### ris-hl7-adapter Security Features
+
+1. **Message Sanitization**: Remove/mask PHI in error logs
+2. **TLS for HL7 Transport**: Mirth Connect uses TLS 1.3 for message transmission
+3. **Message Integrity**: HL7 message checksums to detect tampering
+
+### ris-dicom-service Security Features
+
+1. **DICOM TLS**: Secure DICOM transport using TLS
+2. **Access Control**: Orthanc authentication tokens for API access
+3. **PHI Masking**: DICOM tags masked in logs
+
+### ris-ai-client Security Features
+
+1. **API Token Authentication**: AI services require JWT tokens
+2. **Rate Limiting**: Circuit breaker prevents DoS on AI services
+3. **Cache Encryption**: Sensitive data encrypted in Redis cache
+
+### ris-notification-service Security Features
+
+1. **WebSocket Authentication**: JWT token required for WebSocket connection
+2. **Room Authorization**: Users can only join rooms they have permission for
+3. **Message Encryption**: PHI in notifications encrypted in transit
+
+---
+
+## 8.8 Module Performance Characteristics
+
+### ris-core Performance
+
+| Operation | Target Latency | Notes |
+|---|---|---|
+| Database connection | <10ms | Connection pooling |
+| Field encryption | <1ms | Fernet symmetric encryption |
+| JWT validation | <5ms | RSA signature verification |
+| Audit log write | <2ms | Async write to database |
+
+### ris-hl7-adapter Performance
+
+| Operation | Target Latency | Notes |
+|---|---|---|
+| Generate ORM^O01 | <50ms | Message construction |
+| Parse ADT^A04 | <30ms | Message parsing |
+| Send to Mirth | <100ms | Network roundtrip |
+
+### ris-dicom-service Performance
+
+| Operation | Target Latency | Notes |
+|---|---|---|
+| Push to worklist | <200ms | Orthanc API call |
+| Query studies | <150ms | Database query in Orthanc |
+| Get WADO URL | <10ms | URL generation |
+
+### ris-ai-client Performance
+
+| Operation | Target Latency | Cache Hit Rate | Notes |
+|---|---|---|---|
+| Appropriateness check | <3s | 60-70% | With cache, <50ms |
+| Triage scoring | <3s | 40-50% | Keyword-based |
+| NLP coding | <5s | 30-40% | BioBERT inference |
+
+### ris-notification-service Performance
+
+| Operation | Target Latency | Notes |
+|---|---|---|
+| WebSocket connect | <100ms | Initial handshake |
+| Send message | <20ms | Redis pub/sub |
+| Broadcast to room | <50ms | Fan-out to N clients |
+
+---
+
+## Summary
+
+The Enterprise RIS multi-module architecture provides:
+
+1. **Separation of Concerns**: 5 shared libraries handle integration, security, and common utilities
+2. **Loose Coupling**: Services depend on library interfaces, not implementations
+3. **Reusability**: Common code (HL7, DICOM, AI clients) shared across services
+4. **Testability**: Libraries tested independently, services test integration
+5. **Versioning**: Semantic versioning with compatibility matrix
+6. **Security**: HIPAA-compliant encryption, audit logging, RBAC in ris-core
+7. **Performance**: Caching, connection pooling, circuit breakers in libraries
+8. **Observability**: Health checks, metrics, structured logging in all modules
+
+
+
+---
+
+# Section 9: Implementation Phases Breakdown
+
+## Overview
+
+The Enterprise RIS implementation follows a **phased delivery approach** aligned with checklist-driven quality gates. Each phase builds upon the previous, progressing from skeleton code through happy paths, edge cases, and finally production-ready hardening.
+
+**Phase Gate System**: Each phase has a minimum coverage threshold that must be met before proceeding:
+- **Phase 4a**: 80% of skeleton items implemented
+- **Phase 4b**: 100% of happy path features complete
+- **Phase 5a**: 100% of edge case handlers implemented
+- **Phase 6a**: 100% of production requirements satisfied
+
+---
+
+## 9.1 Phase 4a: Skeleton Implementation (Foundation)
+
+**Goal**: Establish the structural foundation with all entity models, REST API endpoints, database infrastructure, and health checks.
+
+**Coverage Target**: 80% (48 items minimum)
+
+**Duration**: 2 weeks
+
+### 9.1.1 Entity Models (12 items)
+
+All domain entities implemented as SQLAlchemy ORM models with proper relationships, constraints, and indexes.
+
+#### Core Entity Models
+
+| Entity | Service | File Path | Key Fields | Relationships |
+|---|---|---|---|---|
+| **Order** | order-service | `impl/backend/order-service/app/models/order.py` | order_id (UUID PK), accession_number (UNIQUE), patient_id (FK), exam_type, clinical_indication, appropriateness_score (1-9), status (ENUM), referring_physician_id (FK) | Many-to-One: Patient, User |
+| **Appointment** | scheduling-service | `impl/backend/scheduling-service/app/models/appointment.py` | appointment_id (UUID PK), order_id (FK UNIQUE), scheduled_datetime, modality (ENUM), room, eligibility_verified (BOOLEAN), copay_amount (DECIMAL), status (ENUM) | One-to-One: Order |
+| **Patient** | patient-service | `impl/backend/patient-service/app/models/patient.py` | patient_id (UUID PK), mrn (VARCHAR UNIQUE), first_name, last_name, dob, gender, ssn_encrypted (TEXT), phone, email, address_line1, city, state, zip, is_vip (BOOLEAN) | One-to-Many: Insurance, Order |
+| **Exam** | exam-service | `impl/backend/exam-service/app/models/exam.py` | exam_id (UUID PK), appointment_id (FK UNIQUE), study_uid (VARCHAR UNIQUE), performed_datetime, technologist_id (FK), protocol, images_received (INTEGER), ai_priority (ENUM P5-P1), pacs_archived (BOOLEAN) | One-to-One: Appointment, One-to-One: Report |
+| **Report** | reporting-service | `impl/backend/reporting-service/app/models/report.py` | report_id (UUID PK), exam_id (FK UNIQUE), radiologist_id (FK), report_text (TEXT), findings, impression, cpt_codes (ARRAY), icd10_codes (ARRAY), signed_at, signature_hash (VARCHAR), hl7_transmitted (BOOLEAN) | One-to-One: Exam, One-to-One: Invoice |
+| **Invoice** | billing-service | `impl/backend/billing-service/app/models/invoice.py` | invoice_id (UUID PK), report_id (FK UNIQUE), patient_id (FK), total_charges (DECIMAL), insurance_payment (DECIMAL), patient_responsibility (DECIMAL), status (ENUM), submitted_at | One-to-One: Report, One-to-Many: InvoiceLineItem |
+| **InvoiceLineItem** | billing-service | `impl/backend/billing-service/app/models/invoice_line_item.py` | line_item_id (UUID PK), invoice_id (FK), cpt_code (FK), quantity (INTEGER), unit_price (DECIMAL), total_price (DECIMAL) | Many-to-One: Invoice, Many-to-One: CPTCode |
+| **CPTCode** | billing-service | `impl/backend/billing-service/app/models/cpt_code.py` | cpt_code (VARCHAR(5) PK), description (TEXT), facility_price (DECIMAL), non_facility_price (DECIMAL), category | Reference table (seeded) |
+| **ICD10Code** | billing-service | `impl/backend/billing-service/app/models/icd10_code.py` | icd10_code (VARCHAR(7) PK), description (TEXT), billable (BOOLEAN), category | Reference table (seeded) |
+| **User** | auth-service | `impl/backend/auth-service/app/models/user.py` | user_id (UUID PK), email (VARCHAR UNIQUE), password_hash (TEXT), role (ENUM: 7 roles), first_name, last_name, license_number, mfa_enabled (BOOLEAN), mfa_secret_encrypted (TEXT), last_login | One-to-Many: AuditLog |
+| **AuditLog** | auth-service | `impl/backend/auth-service/app/models/audit_log.py` | audit_id (UUID PK), user_id (FK), action (VARCHAR), resource_type (VARCHAR), resource_id (UUID), phi_accessed (BOOLEAN), ip_address (INET), timestamp (TIMESTAMPTZ) | Many-to-One: User, Indexed on: timestamp, user_id, phi_accessed |
+| **Insurance** | patient-service | `impl/backend/patient-service/app/models/insurance.py` | insurance_id (UUID PK), patient_id (FK), policy_number_encrypted (TEXT), payer_id (VARCHAR), payer_name, group_number, subscriber_relationship (ENUM), effective_date, termination_date, is_active (BOOLEAN) | Many-to-One: Patient |
+
+### 9.1.2 REST API Endpoints (31 items)
+
+All REST endpoints implemented with FastAPI route decorators, Pydantic request/response models, and basic error handling.
+
+#### Endpoint Summary by Service
+
+| Service | Port | Endpoint Count | Key Endpoints |
+|---|---|---|---|
+| **order-service** | 5001 | 5 | POST /orders, GET /orders/{id}, PUT /orders/{id}/status, GET /orders, POST /orders/{id}/hl7 |
+| **patient-service** | 5002 | 4 | POST /patients, GET /patients/{id}, PUT /patients/{id}, GET /patients/search |
+| **scheduling-service** | 5003 | 5 | GET /appointments/slots, POST /appointments, POST /appointments/{id}/checkin, POST /insurance/eligibility, POST /dicom/worklist |
+| **exam-service** | 5004 | 5 | POST /exams, PUT /exams/{id}, GET /exams/{id}, GET /dicom/studies, POST /webhooks/dicom/instance |
+| **reporting-service** | 5005 | 7 | GET /reports/worklist, POST /reports, PUT /reports/{id}, POST /reports/transcribe, GET /reports/{id}, POST /reports/{id}/sign, WS /reports/worklist/ws |
+| **billing-service** | 5006 | 5 | POST /billing/charges, GET /billing/invoices/{id}, POST /billing/invoices/{id}/submit, GET /billing/codes/cpt, GET /billing/codes/icd10 |
+| **auth-service** | 5010 | 10 | POST /auth/login, POST /auth/mfa/verify, POST /auth/logout, POST /auth/refresh, GET /auth/me, POST /users, GET /users/{id}, PUT /users/{id}, GET /users, POST /users/{id}/mfa/enable |
+
+### 9.1.3 Service Methods (7 items)
+
+Core business logic methods in service layer classes.
+
+| Service Method | File Path | Method Signature | Description |
+|---|---|---|---|
+| **order-placement-service** | `impl/backend/order-service/app/services/order_service.py` | `async def create_order_with_ai_check(patient_id, exam_type, indication) -> Order` | Order placement with AI appropriateness check |
+| **appointment-scheduling-service** | `impl/backend/scheduling-service/app/services/scheduling_service.py` | `async def schedule_appointment_with_conflict_check(order_id, datetime, modality) -> Appointment` | Appointment scheduling with conflict detection |
+| **insurance-eligibility-service** | `impl/backend/scheduling-service/app/services/insurance_service.py` | `async def verify_eligibility(patient_id, insurance_id) -> EligibilityResult` | Insurance eligibility verification via HL7 |
+| **exam-documentation-service** | `impl/backend/exam-service/app/services/exam_service.py` | `async def document_exam(appointment_id, study_uid, protocol) -> Exam` | Exam documentation workflow |
+| **report-voice-to-text-service** | `impl/backend/reporting-service/app/services/transcription_service.py` | `async def transcribe_voice_to_text(audio_url) -> str` | Voice-to-text transcription via AWS Transcribe |
+| **billing-cpt-icd10-service** | `impl/backend/billing-service/app/services/coding_service.py` | `async def suggest_codes_with_ai(report_text) -> CodeSuggestions` | AI-powered CPT/ICD-10 code suggestions |
+| **websocket-notifications-service** | `impl/backend/reporting-service/app/services/notification_service.py` | `async def send_worklist_update(room, exam) -> None` | Real-time WebSocket notifications |
+
+### 9.1.4 Phase 4a Deliverables Summary
+
+**Total Items**: 48
+
+- ✅ 12 Entity Models (SQLAlchemy ORM classes with relationships)
+- ✅ 31 REST API Endpoints (FastAPI routes with Pydantic schemas)
+- ✅ 7 Service Methods (Business logic layer)
+- ✅ 2 Database Configuration (Connection pooling, migrations)
+- ✅ 7 Health Check Endpoints (Service readiness probes)
+
+**Definition of Done for Phase 4a**:
+1. All 48 items have corresponding files created
+2. Code compiles without syntax errors (`python -m py_compile`)
+3. Health check endpoints return 200 OK
+4. Database migrations apply successfully (`alembic upgrade head`)
+5. OpenAPI spec generated at `/openapi.json` with all endpoints documented
+6. 80% coverage gate passed (checklist validation)
+
+---
+
+## 9.2 Phase 4b: Happy Path Implementation (Core Features)
+
+**Goal**: Implement complete end-to-end workflows for the 5 P0 user journeys with full business logic, but without comprehensive error handling.
+
+**Coverage Target**: 100% of happy path features
+
+**Duration**: 3 weeks
+
+### 9.2.1 User Journey 1: Order Entry
+
+**Workflow**: Referring Physician → Order Creation → AI Appropriateness Check → HL7 Transmission
+
+**Implementation Tasks**:
+1. **Patient Search**: Implement fuzzy search by MRN, name, DOB in patient-service
+2. **Order Creation**: 
+   - Validate patient_id exists
+   - Call AI Appropriateness Service (ris-ai-client)
+   - Generate accession number (format: `ACC-YYYYMMDD-NNNN`)
+   - Save order with appropriateness_score
+3. **AI Appropriateness Check**:
+   - Map exam_type + clinical_indication to AI request
+   - Cache results in Redis (key: `ai:app:{exam_type}:{indication_hash}`, TTL: 1 hour)
+   - Handle score 1-3 (inappropriate), 4-6 (may be appropriate), 7-9 (appropriate)
+4. **HL7 ORM^O01 Generation**:
+   - Use ris-hl7-adapter.ORMMessageBuilder
+   - Include custom ZDS segment with appropriateness_score
+   - Transmit via Mirth Connect API
+   - Update order.hl7_transmitted = True
+
+### 9.2.2 User Journey 2: Appointment Scheduling
+
+**Workflow**: Front Desk → Insurance Eligibility Check → Slot Booking → DICOM MWL Push
+
+**Implementation Tasks**:
+1. **Insurance Eligibility Verification**:
+   - Generate HL7 QBP^Q11 (270 eligibility request)
+   - Transmit to Change Healthcare via Mirth Connect
+   - Parse HL7 RSP^K11 (271 eligibility response)
+   - Cache result in Redis (key: `eligibility:{patient_id}:{insurance_id}`, TTL: 24 hours)
+2. **Slot Availability Query**:
+   - Query appointments table for modality + date + time
+   - Filter by room capacity and equipment availability
+   - Return available 30-minute slots
+3. **Appointment Creation**:
+   - Validate order_id exists and status=APPROVED
+   - Check slot not already booked (race condition handling in Phase 5a)
+   - Create appointment record
+   - Calculate copay_amount from eligibility response
+4. **DICOM Modality Worklist Push**:
+   - Use ris-dicom-service.OrthancClient
+   - Build DICOM worklist item with patient demographics
+   - Generate Study UID
+   - Push to Orthanc MWL
+
+### 9.2.3 User Journey 3: Exam Performance
+
+**Workflow**: Technologist → DICOM MWL Query → Exam Documentation → Image Reception → AI Triage
+
+**Implementation Tasks**:
+1. **DICOM MWL Query from Modality**:
+   - Modality queries Orthanc MWL via C-FIND
+   - Technologist sees patient demographics (zero typing)
+2. **Exam Documentation**:
+   - Create exam record linked to appointment
+   - Record protocol performed, images captured
+3. **DICOM Image Reception**:
+   - Orthanc receives images via C-STORE
+   - Webhook triggered to exam-service
+   - Update exam.images_received count
+4. **AI Triage Scoring**:
+   - Call AI Triage Service with exam_type + keywords from clinical_indication
+   - Assign priority P5 (Critical) to P1 (Low)
+   - Add exam to radiologist worklist
+
+### 9.2.4 User Journey 4: Report Creation
+
+**Workflow**: Radiologist → Worklist Query → DICOM Viewing → Voice Dictation → NLP Coding → Digital Signature → HL7 Transmission
+
+**Implementation Tasks**:
+1. **AI-Prioritized Worklist**:
+   - Query exams with images_received > 0 AND no report
+   - Sort by ai_priority DESC (P5 first), then performed_datetime
+   - Filter by modality if specified
+2. **Voice-to-Text Transcription**:
+   - Upload audio file to S3
+   - Call AWS Transcribe Medical API
+   - Poll for transcription completion (or webhook)
+   - Return transcribed text
+3. **NLP CPT/ICD-10 Coding**:
+   - Extract keywords from report_text
+   - Call AI NLP Service with BioBERT
+   - Return suggested CPT codes (with confidence scores)
+   - Return suggested ICD-10 codes (with confidence scores)
+4. **Digital Signature**:
+   - Verify radiologist PIN
+   - Generate signature hash (SHA-256 of report_text + timestamp + radiologist_id)
+   - Mark report as signed (signed_at timestamp)
+5. **HL7 ORU^R01 Transmission**:
+   - Generate HL7 ORU^R01 with report text
+   - Include CPT/ICD-10 codes in OBX segments
+   - Transmit to EMR via Mirth Connect
+
+### 9.2.5 User Journey 5: Billing & Analytics
+
+**Workflow**: Billing Specialist → Invoice Generation → CPT/ICD-10 Validation → Submission → Analytics Dashboard
+
+**Implementation Tasks**:
+1. **Automatic Invoice Generation**:
+   - Triggered when report is signed
+   - Create invoice with line items for each CPT code
+   - Calculate charges from CPTCode.facility_price
+   - Split charges: insurance_payment + patient_responsibility (copay)
+2. **CPT/ICD-10 Code Validation**:
+   - Verify CPT codes exist in reference table
+   - Verify ICD-10 codes are billable
+   - Flag invalid codes for review
+3. **Invoice Submission** (Mock):
+   - Generate claim summary
+   - POST to mock payer API
+   - Return claim_id and status=SUBMITTED
+4. **Analytics Dashboard**:
+   - Turnaround Time: Calculate avg/median/p95 hours from order creation to report signed
+   - Modality Utilization: Count exams per modality with revenue
+   - Referral Patterns: Top referring physicians by order count and revenue
+
+### 9.2.6 Phase 4b Deliverables Summary
+
+**Total Features**: 5 complete user journeys
+
+- ✅ Order Entry (Patient search, AI check, HL7 ORM transmission)
+- ✅ Appointment Scheduling (Eligibility check, slot booking, DICOM MWL)
+- ✅ Exam Performance (MWL query, documentation, image reception, AI triage)
+- ✅ Report Creation (Worklist, voice-to-text, NLP coding, signature, HL7 ORU)
+- ✅ Billing & Analytics (Invoice generation, validation, submission, dashboards)
+
+**Definition of Done for Phase 4b**:
+1. All 5 user journeys executable end-to-end in development environment
+2. Integration tests pass for each journey (Postman/pytest)
+3. AI services return valid responses (appropriateness 1-9, priority P5-P1, CPT/ICD-10 codes)
+4. HL7 messages successfully transmitted to Mirth Connect
+5. DICOM worklist items appear in Orthanc
+6. WebSocket notifications delivered to connected clients
+7. Demo data seeded for all reference tables (CPT codes, ICD-10 codes, users)
+
+---
+
+## 9.3 Phase 5a: Edge Case Handling (Robustness)
+
+**Goal**: Implement comprehensive validation, error handling, duplicate prevention, and timeout handling for all critical paths.
+
+**Coverage Target**: 100% of edge case items (9 items)
+
+**Duration**: 1 week
+
+### 9.3.1 Validation Rules (5 items)
+
+#### 1. Duplicate Order Prevention
+
+**Rule**: Prevent duplicate orders for same patient + exam_type within 24 hours
+
+**Implementation**: `impl/backend/order-service/app/services/order_service.py::check_duplicate_order`
+
+#### 2. Invalid Insurance Handling
+
+**Rule**: Validate insurance policy is active and effective
+
+**Implementation**: `impl/backend/scheduling-service/app/services/insurance_service.py::validate_insurance_policy`
+
+#### 3. Required Field Validation
+
+**Rule**: Validate all required fields using Pydantic models
+
+**Implementation**: Multiple validator classes (order_validator.py, patient_validator.py, appointment_validator.py)
+
+#### 4. Date Range Validation
+
+**Rule**: Future dates for appointments, past dates for DOB
+
+**Implementation**: `impl/backend/scheduling-service/app/validators/appointment_validator.py::validate_appointment_date`
+
+#### 5. Code Format Validation
+
+**Validators**: UUID, email, phone, MRN, accession number
+
+**Implementation**: `impl/backend/shared/validators/format_validators.py`
+
+- `validate_uuid(value: str) -> UUID`
+- `validate_email(value: str) -> str`
+- `validate_phone(value: str) -> str` (US format)
+- `validate_mrn(value: str) -> str` (MRN-NNNNNNNN format)
+- `validate_accession_number(value: str) -> str` (ACC-YYYYMMDD-NNNN format)
+
+### 9.3.2 Error Handling (4 items)
+
+#### 1. DICOM Transmission Error Handling
+
+**Strategy**: Retry with exponential backoff (max 3 attempts)
+
+**Implementation**: `impl/backend/scheduling-service/app/services/dicom_service.py::push_to_worklist_with_retry`
+
+- Attempt 1: Immediate
+- Attempt 2: Wait 2 seconds
+- Attempt 3: Wait 4 seconds
+- After 3 failures: Raise DICOMTransmissionException with detailed error
+
+#### 2. PACS Connectivity Error Handling
+
+**Strategy**: Fallback to cached study list, log error, continue operation
+
+**Implementation**: `impl/backend/exam-service/app/services/pacs_service.py::handle_pacs_connection_failure`
+
+- Try Orthanc query
+- On failure: Check Redis cache (key: `studies:{mrn}:{accession}`, TTL: 1 hour)
+- If cache miss: Return empty list with warning
+- Log error for monitoring
+
+#### 3. AI Service Timeout Handling
+
+**Strategy**: 3-second timeout, fallback to default score
+
+**Implementation**: `impl/backend/order-service/app/services/ai_client.py::call_ai_with_timeout`
+
+- Appropriateness: Timeout → Default score 5 (may be appropriate)
+- Triage: Timeout → Default priority P3 (medium)
+- NLP Coding: Timeout → Empty suggestions, manual entry required
+
+#### 4. Voice-to-Text Fallback Handling
+
+**Strategy**: Allow manual text entry if transcription fails
+
+**Implementation**: `impl/backend/reporting-service/app/services/transcription_service.py::handle_transcription_error`
+
+- AWS Transcribe failure → Return TranscriptionResult with manual_entry_required=True
+- Display user-friendly error message
+- Radiologist enters report text manually
+
+### 9.3.3 Phase 5a Deliverables Summary
+
+**Total Items**: 9
+
+- ✅ 5 Validation Rules (Duplicate prevention, insurance validation, required fields, date ranges, format validators)
+- ✅ 4 Error Handlers (DICOM retry, PACS fallback, AI timeout, voice-to-text fallback)
+
+**Definition of Done for Phase 5a**:
+1. All validation rules implemented with unit tests
+2. All error handlers implemented with integration tests
+3. Error responses return standardized format (HTTP status code + error code + user-friendly message)
+4. Logs structured with correlation IDs for debugging
+5. 100% coverage gate passed (checklist validation)
+
+---
+
+## 9.4 Phase 6a: Production Ready (Hardening)
+
+**Goal**: Implement HIPAA security, performance optimizations, and operational excellence features required for production deployment.
+
+**Coverage Target**: 100% of production requirements (7 items)
+
+**Duration**: 1 week
+
+### 9.4.1 Security (3 items)
+
+#### 1. HIPAA Audit Logging
+
+**Requirements**:
+- Log every PHI access (read, create, update, delete)
+- Capture: timestamp, user_id, action, resource_type, resource_id, IP address, result (success/failure)
+- 6-year retention
+- Queryable audit trail for compliance
+
+**Implementation**: 
+- `impl/backend/shared/middleware/audit_middleware.py`: Middleware to log all PHI access
+- `impl/backend/auth-service/app/services/audit_service.py`: Audit log service
+
+**PHI Resources**: patients, orders, appointments, exams, reports, insurance
+
+#### 2. Encryption (TLS 1.3 + AES-256)
+
+**Requirements**:
+- TLS 1.3 for all network communication
+- AES-256 field-level encryption for SSN, insurance policy numbers, MFA secrets
+- Fernet symmetric encryption (cryptography library)
+- Key rotation support
+
+**Implementation**:
+- `impl/backend/shared/config/security.py`: TLS configuration
+- `impl/backend/shared/utils/encryption.py`: Field-level encryption utilities
+
+**Encrypted Fields**:
+- Patient.ssn_encrypted
+- Insurance.policy_number_encrypted
+- User.mfa_secret_encrypted
+
+#### 3. RBAC Implementation
+
+**Requirements**:
+- 7 roles: REFERRING_PHYSICIAN, FRONT_DESK_ADMIN, TECHNOLOGIST, RADIOLOGIST, BILLING_SPECIALIST, PRACTICE_MANAGER, SYSTEM_ADMINISTRATOR
+- 60+ permissions (resource:action format)
+- Method-level decorators: `@require_permission("order:create")`
+- Role hierarchy: SYSTEM_ADMINISTRATOR inherits all permissions
+
+**Implementation**:
+- `impl/backend/shared/middleware/rbac_middleware.py`: Permission checking middleware
+- `impl/backend/auth-service/app/models/role.py`: Role and permission definitions
+
+**Permission Examples**:
+- REFERRING_PHYSICIAN: patient:read, patient:create, order:create
+- RADIOLOGIST: exam:read, report:create, report:sign
+- BILLING_SPECIALIST: invoice:create, invoice:submit, analytics:read
+
+### 9.4.2 Performance Optimization (3 items)
+
+#### 1. Database Indexes
+
+**Indexes Required**:
+- orders.status, orders.patient_id, orders.accession_number
+- appointments.scheduled_datetime, appointments.modality
+- exams.study_uid, exams.ai_priority, exams.pacs_archived
+- reports.signed_at, reports.radiologist_id
+- audit_logs.timestamp, audit_logs.user_id, audit_logs.phi_accessed
+
+**Implementation**: `impl/backend/shared/database/migrations/001_add_indexes.sql`
+
+#### 2. Redis Caching
+
+**Cache Strategy**:
+- AI appropriateness scores: 1-hour TTL
+- Insurance eligibility: 24-hour TTL
+- CPT/ICD-10 code lookup: 7-day TTL
+- User permissions: 15-minute TTL
+
+**Implementation**: `impl/backend/shared/cache/redis_client.py`
+
+**Cache Keys**:
+- `ai:appropriateness:{exam_type}:{indication_hash}` → score (int)
+- `eligibility:{patient_id}:{insurance_id}` → EligibilityResult (JSON)
+- `cpt:{code}` → CPTCode (JSON)
+- `user_permissions:{user_id}` → List[str]
+
+#### 3. Connection Pooling
+
+**Configuration**:
+- Pool size: 20 connections
+- Max overflow: 10 additional connections
+- Pool pre-ping: Verify connection before use
+- Pool recycle: 3600 seconds (1 hour)
+
+**Implementation**: `impl/backend/shared/database/connection.py`
+
+### 9.4.3 Operational Excellence (1 item)
+
+#### Structured Logging
+
+**Requirements**:
+- JSON format for machine parsing
+- Correlation IDs for request tracing across services
+- Log levels: DEBUG, INFO, WARNING, ERROR, CRITICAL
+- Contextual fields: service_name, user_id, correlation_id, timestamp
+
+**Implementation**:
+- `impl/backend/shared/logging/logger.py`: Structured JSON logger
+- `impl/backend/shared/middleware/correlation_middleware.py`: Correlation ID middleware
+
+**Log Format**:
+```json
+{
+  "timestamp": "2026-05-05T20:43:15.123Z",
+  "level": "INFO",
+  "service": "order-service",
+  "message": "Order created successfully",
+  "correlation_id": "abc123",
+  "user_id": "user456",
+  "extra": {
+    "order_id": "order789",
+    "appropriateness_score": 8
+  }
+}
+```
+
+### 9.4.4 Phase 6a Deliverables Summary
+
+**Total Items**: 7
+
+- ✅ 3 Security: HIPAA audit logging, encryption (TLS 1.3 + AES-256), RBAC with 7 roles
+- ✅ 3 Performance: Database indexes, Redis caching, connection pooling
+- ✅ 1 Operational: Structured JSON logging with correlation IDs
+
+**Definition of Done for Phase 6a**:
+1. All PHI access logged with 6-year retention
+2. SSN, insurance policy numbers, MFA secrets encrypted with AES-256
+3. TLS 1.3 configured on all services
+4. RBAC enforced on all protected endpoints
+5. Database query performance <100ms (95th percentile)
+6. Cache hit rate >60% for AI services, >80% for eligibility
+7. All logs in JSON format with correlation IDs
+8. 100% coverage gate passed (checklist validation)
+
+---
+
+## 9.5 Phase Summary and Timeline
+
+### Implementation Timeline
+
+| Phase | Duration | Items | Coverage Target | Key Deliverables |
+|---|---|---|---|---|
+| **Phase 4a** | 2 weeks | 48 | 80% | Entity models, REST endpoints, database, health checks |
+| **Phase 4b** | 3 weeks | 5 journeys | 100% | Complete end-to-end workflows with business logic |
+| **Phase 5a** | 1 week | 9 | 100% | Validation rules, error handlers, edge cases |
+| **Phase 6a** | 1 week | 7 | 100% | HIPAA security, performance optimization, operational excellence |
+| **Total** | **7 weeks** | **64+ items** | - | Production-ready Enterprise RIS system |
+
+### Checklist-Driven Quality Gates
+
+Each phase must pass its checklist gate before proceeding:
+
+1. **Phase 4a Gate** (80% threshold):
+   - Run: `checklist__report --phase 4a`
+   - Verify: 38+ of 48 items marked IMPLEMENTED with passing assertions
+   - Assertions: `file_exists`, `file_contains` for entity models and endpoints
+
+2. **Phase 4b Gate** (100% manual verification):
+   - Execute all 5 user journeys end-to-end
+   - Verify integration with external systems (Mirth, Orthanc, AWS)
+   - Smoke tests pass for happy paths
+
+3. **Phase 5a Gate** (100% threshold):
+   - Run: `checklist__report --phase 5a`
+   - Verify: All 9 validation/error handling items marked IMPLEMENTED
+   - Assertions: `method_non_stub` for validation and error handler methods
+
+4. **Phase 6a Gate** (100% threshold):
+   - Run: `checklist__report --phase 6a`
+   - Verify: All 7 security/performance/operational items marked IMPLEMENTED
+   - Assertions: `file_contains` for encryption, RBAC, caching, logging patterns
+
+---
+
+## 9.6 Risk Mitigation and Rollback Strategy
+
+### High-Risk Items
+
+| Risk | Impact | Mitigation | Rollback Plan |
+|---|---|---|---|
+| **AI service downtime** | Orders blocked, reports delayed | Timeout + fallback scores (Phase 5a) | Disable AI checks temporarily, manual scoring |
+| **PACS connectivity failure** | Worklist unavailable, images not accessible | Cached study list, retry logic (Phase 5a) | Manual worklist entry, defer image viewing |
+| **HL7 transmission failure** | EMR not notified of orders/results | Retry with exponential backoff (Phase 5a) | Queue messages for batch transmission |
+| **Database connection exhausted** | Services unavailable | Connection pooling (Phase 6a) | Increase pool size, scale horizontally |
+| **Redis cache failure** | Performance degradation | Graceful degradation, direct DB queries | Disable caching temporarily |
+
+### Deployment Strategy
+
+**Blue-Green Deployment**:
+1. Deploy new version (green) alongside current version (blue)
+2. Run smoke tests against green environment
+3. Route 10% traffic to green, monitor errors
+4. If errors <1%, route 100% traffic to green
+5. Keep blue environment running for 1 hour for rollback
+
+**Rollback Triggers**:
+- Error rate >5% (compared to baseline)
+- Response time >2 seconds (p95)
+- Health check failures
+- Database migration failures
+
+---
+
+## Summary
+
+The Enterprise RIS implementation follows a **4-phase delivery approach** aligned with checklist-driven quality gates:
+
+1. **Phase 4a (Skeleton)**: 48 items - Entity models, REST endpoints, database, health checks (80% gate)
+2. **Phase 4b (Happy Paths)**: 5 user journeys - Complete end-to-end workflows (100% manual verification)
+3. **Phase 5a (Edge Cases)**: 9 items - Validation rules, error handlers (100% gate)
+4. **Phase 6a (Production Ready)**: 7 items - HIPAA security, performance, operational excellence (100% gate)
+
+**Total timeline**: 7 weeks (2 + 3 + 1 + 1)
+
+**Key success factors**:
+- Checklist-driven development with automated assertion validation
+- Comprehensive testing at each phase (unit, integration, E2E)
+- Risk mitigation with fallback strategies for all external dependencies
+- Blue-green deployment with rollback capability
