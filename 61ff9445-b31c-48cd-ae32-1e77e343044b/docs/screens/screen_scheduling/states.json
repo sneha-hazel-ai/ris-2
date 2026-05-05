@@ -1,0 +1,563 @@
+{
+  "states": {
+    "default": {
+      "description": "Initial state - no patient selected, empty calendar view",
+      "data": {
+        "patient_selected": false,
+        "patient_data": null,
+        "insurance_verified": false,
+        "eligibility_results": null,
+        "selected_timeslot": null,
+        "calendar_view": "week",
+        "calendar_date": "2026-05-05",
+        "modality_filter": "all",
+        "location_filter": "all",
+        "ai_suggestions": [],
+        "conflict_detected": false,
+        "booking_status": "idle"
+      },
+      "ui_state": {
+        "left_pane": {
+          "search_input": "",
+          "demographics_visible": false,
+          "insurance_section_visible": false,
+          "eligibility_panel_visible": false,
+          "verify_button_enabled": false
+        },
+        "middle_pane": {
+          "calendar_loading": false,
+          "selected_slot": null,
+          "conflict_indicator": false
+        },
+        "right_pane": {
+          "suggestions_visible": false,
+          "ai_analysis_expanded": false
+        }
+      }
+    },
+    "patient_selected": {
+      "description": "Patient selected from search - demographics and insurance displayed",
+      "data": {
+        "patient_selected": true,
+        "patient_data": {
+          "name": "Sarah Johnson",
+          "dob": "1985-03-15",
+          "mrn": "12345678",
+          "phone": "(555) 123-4567",
+          "email": "sarah.johnson@email.com",
+          "address": "123 Main St, Anytown, ST 12345"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "BlueCross BlueShield",
+            "policy_number": "ABC123456",
+            "group_number": "GRP789",
+            "authorization_number": ""
+          },
+          "secondary": null
+        },
+        "insurance_verified": false,
+        "eligibility_results": null,
+        "selected_timeslot": null,
+        "calendar_view": "week",
+        "calendar_date": "2026-05-05",
+        "modality_filter": "all",
+        "location_filter": "all",
+        "ai_suggestions": [],
+        "conflict_detected": false,
+        "booking_status": "idle"
+      },
+      "ui_state": {
+        "left_pane": {
+          "search_input": "Sarah Johnson",
+          "demographics_visible": true,
+          "insurance_section_visible": true,
+          "eligibility_panel_visible": false,
+          "verify_button_enabled": true,
+          "edit_demographics_button_visible": true
+        },
+        "middle_pane": {
+          "calendar_loading": false,
+          "selected_slot": null,
+          "conflict_indicator": false
+        },
+        "right_pane": {
+          "suggestions_visible": false,
+          "ai_analysis_expanded": false
+        }
+      }
+    },
+    "insurance_verified": {
+      "description": "Eligibility verification completed - coverage status displayed",
+      "data": {
+        "patient_selected": true,
+        "patient_data": {
+          "name": "Sarah Johnson",
+          "dob": "1985-03-15",
+          "mrn": "12345678",
+          "phone": "(555) 123-4567",
+          "email": "sarah.johnson@email.com",
+          "address": "123 Main St, Anytown, ST 12345"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "BlueCross BlueShield",
+            "policy_number": "ABC123456",
+            "group_number": "GRP789",
+            "authorization_number": ""
+          },
+          "secondary": null
+        },
+        "insurance_verified": true,
+        "eligibility_results": {
+          "coverage_status": "Active",
+          "coverage_status_color": "green",
+          "copay_amount": "$25.00",
+          "deductible_remaining": "$500.00",
+          "benefits_summary": "Radiology services covered at 80% after deductible",
+          "authorization_required": false,
+          "verified_at": "2026-05-05T10:15:00Z"
+        },
+        "selected_timeslot": null,
+        "calendar_view": "week",
+        "calendar_date": "2026-05-05",
+        "modality_filter": "all",
+        "location_filter": "all",
+        "ai_suggestions": [
+          {
+            "rank": 1,
+            "datetime": "2026-05-12 14:00",
+            "modality_room": "MRI Suite A",
+            "rationale": "Optimal",
+            "rationale_color": "green",
+            "duration": "45 minutes",
+            "details": "No prior exams, full 60-min window available"
+          },
+          {
+            "rank": 2,
+            "datetime": "2026-05-13 10:00",
+            "modality_room": "MRI Suite B",
+            "rationale": "Good",
+            "rationale_color": "blue",
+            "duration": "45 minutes",
+            "details": "Back-to-back with similar exam type"
+          },
+          {
+            "rank": 3,
+            "datetime": "2026-05-14 16:00",
+            "modality_room": "MRI Suite A",
+            "rationale": "Adequate",
+            "rationale_color": "yellow",
+            "duration": "45 minutes",
+            "details": "End of day slot available"
+          }
+        ],
+        "conflict_detected": false,
+        "booking_status": "ready"
+      },
+      "ui_state": {
+        "left_pane": {
+          "search_input": "Sarah Johnson",
+          "demographics_visible": true,
+          "insurance_section_visible": true,
+          "eligibility_panel_visible": true,
+          "verify_button_enabled": false,
+          "edit_demographics_button_visible": true
+        },
+        "middle_pane": {
+          "calendar_loading": false,
+          "selected_slot": null,
+          "conflict_indicator": false
+        },
+        "right_pane": {
+          "suggestions_visible": true,
+          "ai_analysis_expanded": false,
+          "refresh_button_visible": true
+        }
+      }
+    },
+    "timeslot_selected": {
+      "description": "User selected a timeslot - ready to book appointment",
+      "data": {
+        "patient_selected": true,
+        "patient_data": {
+          "name": "Sarah Johnson",
+          "dob": "1985-03-15",
+          "mrn": "12345678",
+          "phone": "(555) 123-4567",
+          "email": "sarah.johnson@email.com",
+          "address": "123 Main St, Anytown, ST 12345"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "BlueCross BlueShield",
+            "policy_number": "ABC123456",
+            "group_number": "GRP789",
+            "authorization_number": ""
+          },
+          "secondary": null
+        },
+        "insurance_verified": true,
+        "eligibility_results": {
+          "coverage_status": "Active",
+          "coverage_status_color": "green",
+          "copay_amount": "$25.00",
+          "deductible_remaining": "$500.00",
+          "benefits_summary": "Radiology services covered at 80% after deductible",
+          "authorization_required": false,
+          "verified_at": "2026-05-05T10:15:00Z"
+        },
+        "selected_timeslot": {
+          "datetime": "2026-05-12 14:00",
+          "modality_room": "MRI Suite A",
+          "exam_type": "Lumbar MRI",
+          "duration": "45 minutes",
+          "prep_required": false,
+          "technologist": "TBD"
+        },
+        "calendar_view": "week",
+        "calendar_date": "2026-05-12",
+        "modality_filter": "MRI",
+        "location_filter": "all",
+        "ai_suggestions": [
+          {
+            "rank": 1,
+            "datetime": "2026-05-12 14:00",
+            "modality_room": "MRI Suite A",
+            "rationale": "Optimal",
+            "rationale_color": "green",
+            "duration": "45 minutes",
+            "details": "No prior exams, full 60-min window available",
+            "selected": true
+          },
+          {
+            "rank": 2,
+            "datetime": "2026-05-13 10:00",
+            "modality_room": "MRI Suite B",
+            "rationale": "Good",
+            "rationale_color": "blue",
+            "duration": "45 minutes",
+            "details": "Back-to-back with similar exam type"
+          },
+          {
+            "rank": 3,
+            "datetime": "2026-05-14 16:00",
+            "modality_room": "MRI Suite A",
+            "rationale": "Adequate",
+            "rationale_color": "yellow",
+            "duration": "45 minutes",
+            "details": "End of day slot available"
+          }
+        ],
+        "conflict_detected": false,
+        "booking_status": "ready"
+      },
+      "ui_state": {
+        "left_pane": {
+          "search_input": "Sarah Johnson",
+          "demographics_visible": true,
+          "insurance_section_visible": true,
+          "eligibility_panel_visible": true,
+          "verify_button_enabled": false,
+          "edit_demographics_button_visible": true
+        },
+        "middle_pane": {
+          "calendar_loading": false,
+          "selected_slot": {
+            "datetime": "2026-05-12 14:00",
+            "room": "MRI Suite A"
+          },
+          "conflict_indicator": false,
+          "booking_dialog_visible": true
+        },
+        "right_pane": {
+          "suggestions_visible": true,
+          "ai_analysis_expanded": true,
+          "refresh_button_visible": true,
+          "selected_suggestion_highlighted": true
+        }
+      }
+    },
+    "conflict_detected": {
+      "description": "Scheduling conflict detected - double booking or prep time overlap",
+      "data": {
+        "patient_selected": true,
+        "patient_data": {
+          "name": "Sarah Johnson",
+          "dob": "1985-03-15",
+          "mrn": "12345678",
+          "phone": "(555) 123-4567",
+          "email": "sarah.johnson@email.com",
+          "address": "123 Main St, Anytown, ST 12345"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "BlueCross BlueShield",
+            "policy_number": "ABC123456",
+            "group_number": "GRP789",
+            "authorization_number": ""
+          },
+          "secondary": null
+        },
+        "insurance_verified": true,
+        "eligibility_results": {
+          "coverage_status": "Active",
+          "coverage_status_color": "green",
+          "copay_amount": "$25.00",
+          "deductible_remaining": "$500.00",
+          "benefits_summary": "Radiology services covered at 80% after deductible",
+          "authorization_required": false,
+          "verified_at": "2026-05-05T10:15:00Z"
+        },
+        "selected_timeslot": {
+          "datetime": "2026-05-12 14:00",
+          "modality_room": "MRI Suite A",
+          "exam_type": "Lumbar MRI",
+          "duration": "45 minutes",
+          "prep_required": false,
+          "technologist": "TBD"
+        },
+        "calendar_view": "week",
+        "calendar_date": "2026-05-12",
+        "modality_filter": "MRI",
+        "location_filter": "all",
+        "ai_suggestions": [
+          {
+            "rank": 2,
+            "datetime": "2026-05-13 10:00",
+            "modality_room": "MRI Suite B",
+            "rationale": "Good",
+            "rationale_color": "blue",
+            "duration": "45 minutes",
+            "details": "Back-to-back with similar exam type"
+          },
+          {
+            "rank": 3,
+            "datetime": "2026-05-14 16:00",
+            "modality_room": "MRI Suite A",
+            "rationale": "Adequate",
+            "rationale_color": "yellow",
+            "duration": "45 minutes",
+            "details": "End of day slot available"
+          }
+        ],
+        "conflict_detected": true,
+        "conflict_details": {
+          "type": "double_booking",
+          "message": "This slot is already booked for another patient (John Doe, MRN 87654321)",
+          "severity": "error",
+          "alternative_slots": [
+            "2026-05-12 15:00 - MRI Suite A",
+            "2026-05-12 14:00 - MRI Suite B"
+          ]
+        },
+        "booking_status": "blocked"
+      },
+      "ui_state": {
+        "left_pane": {
+          "search_input": "Sarah Johnson",
+          "demographics_visible": true,
+          "insurance_section_visible": true,
+          "eligibility_panel_visible": true,
+          "verify_button_enabled": false,
+          "edit_demographics_button_visible": true
+        },
+        "middle_pane": {
+          "calendar_loading": false,
+          "selected_slot": {
+            "datetime": "2026-05-12 14:00",
+            "room": "MRI Suite A"
+          },
+          "conflict_indicator": true,
+          "conflict_warning_visible": true,
+          "booking_dialog_visible": false
+        },
+        "right_pane": {
+          "suggestions_visible": true,
+          "ai_analysis_expanded": false,
+          "refresh_button_visible": true,
+          "conflict_resolution_panel_visible": true
+        }
+      }
+    },
+    "booking_confirmed": {
+      "description": "Appointment successfully booked and added to DICOM Modality Worklist",
+      "data": {
+        "patient_selected": true,
+        "patient_data": {
+          "name": "Sarah Johnson",
+          "dob": "1985-03-15",
+          "mrn": "12345678",
+          "phone": "(555) 123-4567",
+          "email": "sarah.johnson@email.com",
+          "address": "123 Main St, Anytown, ST 12345"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "BlueCross BlueShield",
+            "policy_number": "ABC123456",
+            "group_number": "GRP789",
+            "authorization_number": ""
+          },
+          "secondary": null
+        },
+        "insurance_verified": true,
+        "eligibility_results": {
+          "coverage_status": "Active",
+          "coverage_status_color": "green",
+          "copay_amount": "$25.00",
+          "deductible_remaining": "$500.00",
+          "benefits_summary": "Radiology services covered at 80% after deductible",
+          "authorization_required": false,
+          "verified_at": "2026-05-05T10:15:00Z"
+        },
+        "selected_timeslot": null,
+        "booked_appointment": {
+          "appointment_id": "APT-2026-05-12-001",
+          "datetime": "2026-05-12 14:00",
+          "modality_room": "MRI Suite A",
+          "exam_type": "Lumbar MRI",
+          "duration": "45 minutes",
+          "prep_required": false,
+          "technologist": "TBD",
+          "status": "Scheduled",
+          "dicom_mwl_pushed": true,
+          "confirmation_sent": true,
+          "booked_at": "2026-05-05T10:20:00Z",
+          "booked_by": "Jessica Chen"
+        },
+        "calendar_view": "week",
+        "calendar_date": "2026-05-12",
+        "modality_filter": "all",
+        "location_filter": "all",
+        "ai_suggestions": [],
+        "conflict_detected": false,
+        "booking_status": "confirmed"
+      },
+      "ui_state": {
+        "left_pane": {
+          "search_input": "",
+          "demographics_visible": false,
+          "insurance_section_visible": false,
+          "eligibility_panel_visible": false,
+          "verify_button_enabled": false,
+          "success_message_visible": true
+        },
+        "middle_pane": {
+          "calendar_loading": false,
+          "selected_slot": null,
+          "conflict_indicator": false,
+          "new_appointment_visible": true,
+          "appointment_highlight": {
+            "datetime": "2026-05-12 14:00",
+            "room": "MRI Suite A"
+          }
+        },
+        "right_pane": {
+          "suggestions_visible": false,
+          "ai_analysis_expanded": false,
+          "booking_confirmation_panel_visible": true,
+          "print_confirmation_button_visible": true
+        }
+      }
+    },
+    "prep_time_warning": {
+      "description": "Selected exam requires prep time - warning displayed with prep instructions",
+      "data": {
+        "patient_selected": true,
+        "patient_data": {
+          "name": "Robert Martinez",
+          "dob": "1972-08-22",
+          "mrn": "98765432",
+          "phone": "(555) 987-6543",
+          "email": "robert.martinez@email.com",
+          "address": "456 Oak Ave, Somewhere, ST 67890"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "Aetna",
+            "policy_number": "XYZ789012",
+            "group_number": "GRP456",
+            "authorization_number": "AUTH123456"
+          },
+          "secondary": null
+        },
+        "insurance_verified": true,
+        "eligibility_results": {
+          "coverage_status": "Active",
+          "coverage_status_color": "green",
+          "copay_amount": "$50.00",
+          "deductible_remaining": "$1,200.00",
+          "benefits_summary": "CT/MRI requires prior authorization",
+          "authorization_required": true,
+          "authorization_number": "AUTH123456",
+          "verified_at": "2026-05-05T10:30:00Z"
+        },
+        "selected_timeslot": {
+          "datetime": "2026-05-15 08:00",
+          "modality_room": "CT Room 1",
+          "exam_type": "Abdomen/Pelvis CT with Contrast",
+          "duration": "30 minutes",
+          "prep_required": true,
+          "prep_instructions": "NPO (nothing by mouth) 4 hours before exam. Drink 32oz water 1 hour before. Arrive 30 minutes early for IV placement.",
+          "prep_time_buffer": "30 minutes",
+          "technologist": "TBD"
+        },
+        "calendar_view": "week",
+        "calendar_date": "2026-05-15",
+        "modality_filter": "CT",
+        "location_filter": "all",
+        "ai_suggestions": [
+          {
+            "rank": 1,
+            "datetime": "2026-05-15 08:00",
+            "modality_room": "CT Room 1",
+            "rationale": "Optimal",
+            "rationale_color": "green",
+            "duration": "30 minutes",
+            "details": "Morning slot allows for fasting prep, no prior exams",
+            "prep_warning": true,
+            "selected": true
+          }
+        ],
+        "conflict_detected": false,
+        "booking_status": "prep_warning"
+      },
+      "ui_state": {
+        "left_pane": {
+          "search_input": "Robert Martinez",
+          "demographics_visible": true,
+          "insurance_section_visible": true,
+          "eligibility_panel_visible": true,
+          "authorization_badge_visible": true,
+          "verify_button_enabled": false,
+          "edit_demographics_button_visible": true
+        },
+        "middle_pane": {
+          "calendar_loading": false,
+          "selected_slot": {
+            "datetime": "2026-05-15 08:00",
+            "room": "CT Room 1"
+          },
+          "conflict_indicator": false,
+          "prep_time_warning_visible": true,
+          "booking_dialog_visible": true
+        },
+        "right_pane": {
+          "suggestions_visible": true,
+          "ai_analysis_expanded": true,
+          "prep_instructions_panel_visible": true,
+          "print_prep_instructions_button_visible": true
+        }
+      }
+    }
+  },
+  "metadata": {
+    "screen_name": "screen_scheduling",
+    "screen_title": "3-Pane Scheduling Interface",
+    "user_role": "Front Desk Administrator",
+    "total_states": 7,
+    "created_date": "2026-05-05",
+    "version": "1.0"
+  }
+}
