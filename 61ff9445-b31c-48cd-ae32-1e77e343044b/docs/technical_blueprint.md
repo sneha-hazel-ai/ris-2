@@ -2186,3 +2186,1926 @@ ALTER TABLE orders ADD CONSTRAINT fk_orders_physician
 **Last Updated:** 2026-05-05  
 **Compliance:** HIPAA Security Rule § 164.312  
 **Next Section:** Section 2 - Application Architecture & APIs
+
+
+---
+
+# Section 2: HL7 Integration Service
+
+## 2.1 Architecture Overview
+
+### Summary
+
+The HL7 Integration Service provides a robust, HIPAA-compliant messaging infrastructure for bidirectional exchange of patient, order, result, appointment, and financial data with external systems (EMR, HIS, PACS, billing systems, and insurance clearinghouses). The architecture employs a three-tier messaging pattern with RabbitMQ for internal routing, Mirth Connect for HL7 protocol handling, and comprehensive audit logging for all PHI transmissions.
+
+### System Components
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        FastAPI Microservices Layer                       │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐ │
+│  │  Order   │  │  Report  │  │Scheduling│  │ Billing  │  │ Patient  │ │
+│  │ Service  │  │ Service  │  │ Service  │  │ Service  │  │ Service  │ │
+│  │ (5001)   │  │ (5003)   │  │ (5004)   │  │ (5005)   │  │ (5002)   │ │
+│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘ │
+│       │             │             │             │             │        │
+│       └─────────────┴─────────────┴─────────────┴─────────────┘        │
+│                                   │                                     │
+└───────────────────────────────────┼─────────────────────────────────────┘
+                                    ▼
+                    ┌───────────────────────────────┐
+                    │      RabbitMQ Message Broker   │
+                    │  ┌──────────────────────────┐ │
+                    │  │ hl7.outbound (Exchange)  │ │
+                    │  │  - orm, oru, siu, dft,   │ │
+                    │  │    qbp queues            │ │
+                    │  ├──────────────────────────┤ │
+                    │  │ hl7.inbound (Exchange)   │ │
+                    │  │  - adt, rsp queues       │ │
+                    │  ├──────────────────────────┤ │
+                    │  │ hl7.dlx (Dead Letter)    │ │
+                    │  │  - dlq.* queues          │ │
+                    │  └──────────────────────────┘ │
+                    └───────┬───────────────────┬───┘
+                            │                   │
+                    ┌───────▼───────┐   ┌───────▼────────┐
+                    │  PostgreSQL   │   │ Redis Cache    │
+                    │  Message Log  │   │ Deduplication  │
+                    │  Audit Trail  │   │ (24hr window)  │
+                    └───────────────┘   └────────────────┘
+                            │
+                            ▼
+                    ┌───────────────────────────────┐
+                    │   Mirth Connect HL7 Gateway   │
+                    │   (Port 6661 - MLLP/TLS)      │
+                    │  ┌──────────────────────────┐ │
+                    │  │ JSON → HL7 v2.5 Transformer│ │
+                    │  │ HL7 v2.x → JSON Parser     │ │
+                    │  │ MLLP Protocol Handler      │ │
+                    │  └──────────────────────────┘ │
+                    └───────┬───────────────────────┘
+                            │
+        ┌───────────────────┼───────────────────────┐
+        ▼                   ▼                       ▼
+┌───────────────┐  ┌────────────────┐   ┌─────────────────┐
+│  External EMR │  │  PACS/Modality │   │  Clearinghouse  │
+│    (HIS/ADT)  │  │    Systems     │   │  Payer Systems  │
+│  MLLP/TLS     │  │   MLLP/TLS     │   │   MLLP/TLS      │
+└───────────────┘  └────────────────┘   └─────────────────┘
+```
+
+### Message Flow Patterns
+
+**Outbound Flow (RIS → External Systems)**
+
+1. **Trigger Event**: FastAPI service business logic creates HL7 message payload (JSON format)
+2. **Message Publishing**: Service publishes JSON payload to RabbitMQ topic exchange with routing key
+3. **Queue Routing**: RabbitMQ routes message to appropriate queue based on message type
+4. **Mirth Consumption**: Mirth Connect consumer polls RabbitMQ queue via REST API
+5. **Transformation**: Mirth transforms JSON → HL7 v2.5 format using channel transformer
+6. **Transmission**: Mirth sends HL7 message via MLLP/TLS to external system
+7. **Acknowledgment**: External system returns ACK/NACK
+8. **Audit Logging**: ACK/NACK stored in audit log; NACK triggers retry logic
+9. **Deduplication**: Message ID cached in Redis (24hr TTL) to prevent duplicates
+
+**Inbound Flow (External Systems → RIS)**
+
+1. **Receipt**: External system sends HL7 v2.x message via MLLP/TLS to Mirth (port 6661)
+2. **Parsing**: Mirth parses HL7 message and validates structure
+3. **Transformation**: Mirth transforms HL7 → JSON format
+4. **Publishing**: Mirth publishes JSON to RabbitMQ inbound exchange
+5. **Routing**: RabbitMQ routes to appropriate FastAPI service queue
+6. **Processing**: FastAPI service consumes message and processes business logic
+7. **Response**: Service returns ACK/NACK to Mirth
+8. **Acknowledgment**: Mirth sends ACK/NACK back to external system
+9. **Audit Logging**: All inbound messages logged to audit trail
+
+### Technology Stack
+
+| Component | Technology | Version | Purpose | Justification |
+|-----------|-----------|---------|---------|---------------|
+| Message Broker | RabbitMQ | 3.12+ | Internal message queueing, routing, and buffering | Mature AMQP broker with native priority queues, dead letter exchanges, and high availability clustering |
+| HL7 Gateway | Mirth Connect | 4.4+ | HL7 v2.x transformation and MLLP protocol handling | Industry-standard HL7 integration engine with visual channel designer, extensive HL7 library support, and HIPAA compliance features |
+| Message Persistence | PostgreSQL | 15+ | Mirth message log and audit trail storage | ACID-compliant relational database with JSONB support for flexible audit logging |
+| Deduplication Cache | Redis | 7+ | Fast deduplication lookup (24hr sliding window) | In-memory key-value store with TTL support for high-performance duplicate detection |
+| Monitoring | Prometheus + Grafana | Latest | Queue depth, message rates, error rates, latency metrics | Open-source observability stack with native RabbitMQ and Mirth exporters |
+| TLS Certificates | Let's Encrypt / Internal PKI | - | MLLP/TLS encryption for HIPAA compliance | Automated certificate management for secure HL7 transmissions |
+
+### Key Architecture Decisions
+
+**1. Why RabbitMQ over Kafka?**
+- Lower operational complexity for message volumes (~100-200 messages/day per type)
+- Native support for message priority (STAT orders need immediate processing)
+- Built-in dead letter exchanges for failed message handling
+- Easier to configure per-message-type retry policies
+- Lower latency for real-time eligibility queries (QBP^Q11)
+
+**2. Why Mirth Connect over Custom HL7 Parser?**
+- Mature HL7 v2.x library with battle-tested parsing for all segment types
+- Visual channel designer reduces development time and errors
+- Built-in MLLP server/client with connection pooling
+- Extensive logging and message tracking for compliance
+- Active community and enterprise support available
+- FDA-cleared for healthcare integrations
+
+**3. Three-Tier Architecture Benefits**
+- **Decoupling**: FastAPI services don't need HL7 knowledge; they publish/consume JSON
+- **Scalability**: RabbitMQ provides buffer during traffic spikes or external system downtime
+- **Reliability**: Messages persist in queues if Mirth or external systems are offline
+- **Observability**: Clear separation of concerns for monitoring and troubleshooting
+- **Testing**: Can inject test messages at any tier without end-to-end connectivity
+
+---
+
+## 2.2 HL7 Message Specifications
+
+### Overview
+
+The RIS implements **9 HL7 v2.5 message types** across **5 outbound** and **4 inbound** interfaces. All messages follow HL7 2.5 standard encoding with MLLP (Minimal Lower Layer Protocol) framing over TLS 1.2+.
+
+### Message Type Summary
+
+| Message Type | Direction | Frequency | Priority | Purpose |
+|--------------|-----------|-----------|----------|---------|
+| ORM^O01 | Outbound | ~100/day | 5-9 | New imaging order notification |
+| ORU^R01 | Outbound | ~100/day | 7-9 | Results/report transmission |
+| SIU^S12 | Outbound | ~60/day | 5 | Appointment notification |
+| DFT^P03 | Outbound | ~100/day | 3 | Financial charge posting |
+| QBP^Q11 | Outbound | ~40/day | 7 | Eligibility verification query |
+| ADT^A04 | Inbound | ~40/day | 3 | Patient registration |
+| ADT^A08 | Inbound | ~20/day | 3 | Patient demographic update |
+| ADT^A40 | Inbound | ~0.3/day | 1 | Patient merge notification |
+| RSP^K11 | Inbound | ~40/day | 7 | Eligibility response |
+
+---
+
+### 2.2.1 ORM^O01 - Order Message
+
+**Purpose**: Communicates new imaging orders from RIS to PACS, modality systems, or HIS. Triggered when ordering physician creates a new imaging study order.
+
+**Direction**: Outbound (RIS → PACS/Modality/HIS)  
+**Frequency**: ~100 messages/day  
+**HL7 Version**: 2.5  
+**Trigger Events**: New order creation (`ORC.1 = "NW"`), order modification (`ORC.1 = "XO"`), order cancellation (`ORC.1 = "CA"`)
+
+#### Segment Structure
+
+```
+MSH  - Message Header (required)
+PID  - Patient Identification (required)
+PV1  - Patient Visit (optional)
+ORC  - Common Order (required)
+OBR  - Observation Request (required)
+OBX  - Observation/Result (optional, repeating)
+```
+
+#### Key Field Mappings
+
+| Segment | Field | HL7 Path | RIS Source | Example Value | Notes |
+|---------|-------|----------|------------|---------------|-------|
+| MSH.3 | Sending Application | MSH-3 | Fixed: "RIS_ENTERPRISE" | RIS_ENTERPRISE | RIS identifier |
+| MSH.9 | Message Type | MSH-9 | Fixed | ORM^O01^ORM_O01 | Message type |
+| MSH.10 | Message Control ID | MSH-10 | UUID | MSG20260505143022001 | Unique per message |
+| PID.3 | Patient MRN | PID-3 | patients.mrn | MRN123456^^^HOSPITAL^MR | Medical record number |
+| PID.5 | Patient Name | PID-5 | patients.last_name, first_name | DOE^JOHN^MICHAEL | Last^First^Middle |
+| PID.7 | Date of Birth | PID-7 | patients.date_of_birth | 19750315 | YYYYMMDD format |
+| PID.8 | Sex | PID-8 | patients.gender | M | M/F/O/U |
+| ORC.1 | Order Control | ORC-1 | Order action | NW | NW=New, XO=Change, CA=Cancel |
+| ORC.2 | Placer Order Number | ORC-2 | orders.order_id | ORD2026050501 | RIS order ID |
+| ORC.3 | Filler Order Number | ORC-3 | orders.accession_number | ACC2026050501 | Accession number |
+| ORC.12 | Ordering Provider | ORC-12 | users.npi_number, last_name | 1234567^SMITH^JANE^A^^DR^MD | NPI^Last^First |
+| OBR.4 | Universal Service ID | OBR-4 | orders.exam_type | 71020^CHEST 2 VIEWS^CPT4 | CPT code |
+| OBR.5 | Priority | OBR-5 | orders.priority | R | S=STAT, R=Routine, A=ASAP |
+| OBR.13 | Relevant Clinical Info | OBR-13 | orders.clinical_indication | Suspected pneumonia | Clinical indication |
+| OBR.36 | Scheduled DateTime | OBR-36 | appointments.scheduled_datetime | 20260505150000 | YYYYMMDDHHmmss |
+
+#### Sample Message
+
+```
+MSH|^~\&|RIS_ENTERPRISE|RADIOLOGY_DEPT|PACS_SYSTEM|HOSPITAL_MAIN|20260505143022||ORM^O01^ORM_O01|MSG20260505143022001|P|2.5
+PID|1||MRN123456^^^HOSPITAL^MR||DOE^JOHN^MICHAEL||19750315|M|||123 MAIN ST^^ANYTOWN^CA^90210^USA||555-123-4567||||||123-45-6789
+PV1|1|O|RAD_RM_101^^^^RADIOLOGY|||1234567^SMITH^JANE^A^^DR^MD|1234567^SMITH^JANE^A^^DR^MD||||||||||VISIT123456
+ORC|NW|ORD2026050501|ACC2026050501|||||20260505143022|||1234567^SMITH^JANE^A^^DR^MD
+OBR|1|ORD2026050501|ACC2026050501|71020^CHEST 2 VIEWS^CPT4|R|20260505150000|20260505143022|||||||Suspected pneumonia||1234567^SMITH^JANE^A^^DR^MD||||||20260505150000|||F
+OBX|1|TX|CLINICAL_INFO^Clinical Information^L||Patient presents with persistent cough and fever for 3 days||||||F
+```
+
+#### Expected Acknowledgment
+
+```
+MSH|^~\&|PACS_SYSTEM|HOSPITAL_MAIN|RIS_ENTERPRISE|RADIOLOGY_DEPT|20260505143023||ACK^O01^ACK|ACK20260505143023001|P|2.5
+MSA|AA|MSG20260505143022001|Order accepted and queued for processing
+```
+
+**ACK Codes**: `AA` = Application Accept, `AE` = Application Error, `AR` = Application Reject
+
+---
+
+### 2.2.2 ORU^R01 - Result Message
+
+**Purpose**: Transmits imaging results, reports, and preliminary/final interpretations from RIS to HIS/EMR. Triggered when radiologist completes and signs a report.
+
+**Direction**: Outbound (RIS → HIS/EMR)  
+**Frequency**: ~100 messages/day  
+**HL7 Version**: 2.5  
+**Trigger Events**: Report signing (`status='SIGNED'`), addendum creation, critical finding notification
+
+#### Segment Structure
+
+```
+MSH  - Message Header (required)
+PID  - Patient Identification (required)
+PV1  - Patient Visit (optional)
+ORC  - Common Order (required)
+OBR  - Observation Request (required)
+OBX  - Observation/Result (repeating for report sections: Technique, Findings, Impressions, CPT, ICD10)
+```
+
+#### Key Field Mappings
+
+| Segment | Field | HL7 Path | RIS Source | Example Value | Notes |
+|---------|-------|----------|------------|---------------|-------|
+| MSH.9 | Message Type | MSH-9 | Fixed | ORU^R01^ORU_R01 | Message type |
+| ORC.1 | Order Control | ORC-1 | Fixed: "RE" | RE | RE = Results |
+| ORC.5 | Order Status | ORC-5 | Fixed: "CM" | CM | CM = Complete |
+| OBR.7 | Observation DateTime | OBR-7 | reports.signed_at | 20260505160000 | When exam performed |
+| OBR.22 | Results DateTime | OBR-22 | reports.signed_at | 20260505163045 | When report finalized |
+| OBR.25 | Result Status | OBR-25 | reports.report_type | F | F=Final, P=Preliminary |
+| OBR.32 | Principal Result | OBR-32 | users.npi_number | 9876543^RADIOLOGY^ROBERT^L^^DR^MD | Interpreting radiologist |
+| OBX.2 | Value Type | OBX-2 | Segment type | TX | TX=Text, CE=Coded Element |
+| OBX.3 | Observation ID | OBX-3 | Report section | IMPRESSION^Impression^L | Section identifier |
+| OBX.5 | Observation Value | OBX-5 | Report content | No acute cardiopulmonary process identified | Report text |
+| OBX.11 | Result Status | OBX-11 | reports.status | F | F=Final, P=Preliminary |
+
+#### Sample Message
+
+```
+MSH|^~\&|RIS_ENTERPRISE|RADIOLOGY_DEPT|HIS_SYSTEM|HOSPITAL_MAIN|20260505163045||ORU^R01^ORU_R01|MSG20260505163045001|P|2.5
+PID|1||MRN123456^^^HOSPITAL^MR||DOE^JOHN^MICHAEL||19750315|M|||123 MAIN ST^^ANYTOWN^CA^90210^USA||555-123-4567
+PV1|1|O|RAD_RM_101^^^^RADIOLOGY|||1234567^SMITH^JANE^A^^DR^MD
+ORC|RE|ORD2026050501|ACC2026050501||CM||||20260505163045
+OBR|1|ORD2026050501|ACC2026050501|71020^CHEST 2 VIEWS^CPT4||20260505150000|20260505160000|||||||Suspected pneumonia||1234567^SMITH^JANE^A^^DR^MD||||||20260505163045|||F|||||||9876543^RADIOLOGY^ROBERT^L^^DR^MD
+OBX|1|TX|IMPRESSION^Impression^L||No acute cardiopulmonary process identified||||||F|||20260505163045||9876543^RADIOLOGY^ROBERT^L^^DR^MD
+OBX|2|TX|FINDINGS^Findings^L||The lungs are clear bilaterally without focal consolidation, pneumothorax, or pleural effusion. The cardiac silhouette and mediastinal contours are normal. No acute bony abnormalities.||||||F|||20260505163045||9876543^RADIOLOGY^ROBERT^L^^DR^MD
+OBX|3|TX|TECHNIQUE^Technique^L||PA and lateral chest radiographs acquired||||||F|||20260505163045||9876543^RADOLOGY^ROBERT^L^^DR^MD
+OBX|4|CE|CPT^CPT Code^L||71020^CHEST 2 VIEWS^CPT4||||||F
+OBX|5|CE|ICD10^Diagnosis^L||Z13.89^Encounter for screening for other disorder^ICD10||||||F
+```
+
+#### Critical Finding Flag
+
+For critical findings (`reports.critical_finding = true`), add:
+```
+OBX|6|ST|CRITICAL_FLAG^Critical Finding^L||CRITICAL: Possible pneumothorax identified. Ordering physician notified at 20260505160500||||||F
+```
+
+---
+
+### 2.2.3 ADT^A04 - Patient Registration
+
+**Purpose**: Receives patient registration information from HIS/ADT system when a patient registers for an outpatient radiology visit. Creates or updates patient demographics in RIS.
+
+**Direction**: Inbound (HIS/ADT → RIS)  
+**Frequency**: ~40 messages/day  
+**HL7 Version**: 2.5  
+**Trigger Events**: Patient outpatient registration, walk-in registration
+
+#### Segment Structure
+
+```
+MSH  - Message Header (required)
+EVN  - Event Type (required)
+PID  - Patient Identification (required)
+PD1  - Patient Additional Demographics (optional)
+NK1  - Next of Kin (optional, repeating)
+PV1  - Patient Visit (required)
+PV2  - Patient Visit Additional Info (optional)
+IN1  - Insurance (optional, repeating)
+```
+
+#### Key Field Mappings
+
+| Segment | Field | HL7 Path | Maps To RIS Field | Notes |
+|---------|-------|----------|-------------------|-------|
+| EVN.1 | Event Type Code | EVN-1 | - | "A04" = Registration |
+| PID.3 | Patient Identifier | PID-3 | patients.mrn | Extract MRN from CX data type |
+| PID.5 | Patient Name | PID-5 | patients.first_name, last_name | Parse XPN: Last^First^Middle |
+| PID.7 | Date of Birth | PID-7 | patients.date_of_birth | Convert YYYYMMDD to date |
+| PID.8 | Sex | PID-8 | patients.gender | M/F/O/U mapping |
+| PID.11 | Patient Address | PID-11 | patients.address | Parse XAD: Street^^City^State^Zip^Country |
+| PID.13 | Phone Home | PID-13 | patients.phone | Extract from XTN |
+| PID.19 | SSN | PID-19 | patients.ssn | Social Security Number |
+| PV1.19 | Visit Number | PV1-19 | - | Visit tracking (not stored) |
+| IN1.2 | Insurance Plan ID | IN1-2 | insurance.plan_id | Create insurance record |
+| IN1.3 | Insurance Company ID | IN1-3 | insurance.payer_id | Payer identifier |
+| IN1.4 | Insurance Company Name | IN1-4 | insurance.company_name | Insurance company |
+
+#### Sample Message
+
+```
+MSH|^~\&|HIS_SYSTEM|HOSPITAL_MAIN|RIS_ENTERPRISE|RADIOLOGY_DEPT|20260505090015||ADT^A04^ADT_A01|MSG20260505090015001|P|2.5
+EVN|A04|20260505090015
+PID|1||MRN789012^^^HOSPITAL^MR||JOHNSON^MARY^ELIZABETH||19820622|F|||456 OAK AVE^^RIVERSIDE^CA^92501^USA||555-987-6543||E|||||234-56-7890|||||||mary.johnson@email.com
+PD1|||FAMILY_PRACTICE_CLINIC^^12345
+NK1|1|JOHNSON^ROBERT^T|SPO|456 OAK AVE^^RIVERSIDE^CA^92501^USA|555-987-6544
+PV1|1|O|REG_DESK_1^^^^REGISTRATION||EL|||2345678^WILLIAMS^MICHAEL^D^^DR^MD|2345678^WILLIAMS^MICHAEL^D^^DR^MD||||||||2345678^WILLIAMS^MICHAEL^D^^DR^MD||VISIT20260505001|||||||||||||||||||HOSPITAL_MAIN||||||20260505090000
+IN1|1|PPO_PLAN_001^PPO Blue^L|BCBS12345|BLUE CROSS BLUE SHIELD|PO BOX 9999^^LOS ANGELES^CA^90001|||GRP123456||||20260101||||JOHNSON^MARY^ELIZABETH|SEL|19820622|456 OAK AVE^^RIVERSIDE^CA^92501^USA
+```
+
+#### Processing Logic
+
+```python
+async def process_adt_a04(hl7_message: str) -> str:
+    """Process ADT^A04 patient registration message."""
+    # Parse HL7 message
+    message = hl7.parse(hl7_message)
+    
+    # Extract patient demographics from PID segment
+    pid = message.segment('PID')
+    mrn = extract_mrn(pid[3])  # PID.3
+    last_name, first_name, middle_name = parse_name(pid[5])  # PID.5
+    dob = parse_date(pid[7])  # PID.7
+    gender = pid[8][0]  # PID.8
+    address = parse_address(pid[11])  # PID.11
+    phone = extract_phone(pid[13])  # PID.13
+    ssn = pid[19][0] if len(pid[19]) > 0 else None  # PID.19
+    
+    # Check if patient exists
+    patient = await patient_repository.get_by_mrn(mrn)
+    
+    if patient:
+        # Update existing patient
+        await patient_repository.update(
+            patient_id=patient.patient_id,
+            first_name=first_name,
+            last_name=last_name,
+            date_of_birth=dob,
+            gender=gender,
+            address=address,
+            phone=phone,
+            ssn=ssn
+        )
+    else:
+        # Create new patient
+        patient = await patient_repository.create(
+            mrn=mrn,
+            first_name=first_name,
+            last_name=last_name,
+            date_of_birth=dob,
+            gender=gender,
+            address=address,
+            phone=phone,
+            ssn=ssn
+        )
+    
+    # Process insurance segments (IN1)
+    for in1_segment in message.segments('IN1'):
+        await process_insurance(patient.patient_id, in1_segment)
+    
+    # Return ACK
+    return generate_ack(message, "AA", "Patient registered successfully in RIS")
+```
+
+---
+
+### 2.2.4 ADT^A08 - Patient Update
+
+**Purpose**: Receives patient demographic updates from HIS/ADT when patient information changes (address, phone, insurance, etc.). Updates existing patient record in RIS.
+
+**Direction**: Inbound (HIS/ADT → RIS)  
+**Frequency**: ~20 messages/day  
+**HL7 Version**: 2.5  
+**Trigger Events**: Address change, phone update, insurance change, name correction
+
+#### Key Differences from A04
+- MRN must match existing patient (reject if not found)
+- Update only changed fields (compare before/after state)
+- Audit log records all changes
+
+#### Sample Message
+
+```
+MSH|^~\&|HIS_SYSTEM|HOSPITAL_MAIN|RIS_ENTERPRISE|RADIOLOGY_DEPT|20260505111530||ADT^A08^ADT_A01|MSG20260505111530001|P|2.5
+EVN|A08|20260505111530
+PID|1||MRN789012^^^HOSPITAL^MR||JOHNSON^MARY^ELIZABETH||19820622|F|||789 MAPLE DR^^RIVERSIDE^CA^92502^USA||555-111-2222||E|||||234-56-7890|||||||mary.johnson.new@email.com
+PV1|1|O||||||||||||||||||||||||||||||||||||||||
+IN1|1|HMO_PLAN_002^HMO Gold^L|AETNA67890|AETNA HEALTH INSURANCE|PO BOX 8888^^HARTFORD^CT^06103|||GRP789012||||20260201||||JOHNSON^MARY^ELIZABETH|SEL|19820622|789 MAPLE DR^^RIVERSIDE^CA^92502^USA
+```
+
+---
+
+### 2.2.5 ADT^A40 - Merge Patient
+
+**Purpose**: Receives patient merge notifications from HIS/ADT when duplicate patient records are merged. RIS must merge all orders, reports, and historical data from the "incorrect" patient to the "correct" (surviving) patient.
+
+**Direction**: Inbound (HIS/ADT → RIS)  
+**Frequency**: ~0.3/day (1-2 per week)  
+**HL7 Version**: 2.5  
+**Trigger Events**: Duplicate patient identification, MRN consolidation
+
+#### Segment Structure
+
+```
+MSH  - Message Header
+EVN  - Event Type
+PID  - Patient Identification (SOURCE patient - to be merged FROM)
+MRG  - Merge Patient Information
+PV1  - Patient Visit (for source patient)
+PID  - Patient Identification (TARGET patient - surviving record)
+PV1  - Patient Visit (for target patient)
+```
+
+#### Critical Processing Notes
+
+The FIRST PID/MRG identifies the SOURCE (incorrect) patient to merge FROM.  
+The SECOND PID identifies the TARGET (surviving) patient to merge TO.
+
+#### Sample Message
+
+```
+MSH|^~\&|HIS_SYSTEM|HOSPITAL_MAIN|RIS_ENTERPRISE|RADIOLOGY_DEPT|20260505133045||ADT^A40^ADT_A39|MSG20260505133045001|P|2.5
+EVN|A40|20260505133045||01|ADMIN_USER^JANE^DOE^^
+PID|1||MRN999888^^^HOSPITAL^MR||SMITH^JOHN^A||19700101|M
+MRG|MRN999888^^^HOSPITAL^MR|PAT999888^^^HOSPITAL^PI||MRN999888^^^HOSPITAL^MR|||SMITH^JOHN^A
+PID|1||MRN123456^^^HOSPITAL^MR||SMITH^JOHN^ANDREW||19700101|M|||789 ELM ST^^ANYTOWN^CA^90210^USA||555-555-5555
+PV1|1|O
+```
+
+#### Merge Processing Logic
+
+```python
+async def process_adt_a40(hl7_message: str) -> str:
+    """Process ADT^A40 patient merge message."""
+    message = hl7.parse(hl7_message)
+    
+    # Extract source (incorrect) patient MRN from first PID
+    source_pid = message.segments('PID')[0]
+    source_mrn = extract_mrn(source_pid[3])
+    
+    # Extract target (surviving) patient MRN from second PID
+    target_pid = message.segments('PID')[1]
+    target_mrn = extract_mrn(target_pid[3])
+    
+    # Validate both patients exist
+    source_patient = await patient_repository.get_by_mrn(source_mrn)
+    target_patient = await patient_repository.get_by_mrn(target_mrn)
+    
+    if not source_patient or not target_patient:
+        return generate_ack(message, "AR", f"Patient merge rejected: Source or target patient not found")
+    
+    # Check for pending unsigned reports (business rule)
+    unsigned_reports = await report_repository.get_unsigned_by_patient(source_patient.patient_id)
+    if unsigned_reports:
+        return generate_ack(message, "AE", 
+            f"Patient merge rejected: Source patient {source_mrn} has {len(unsigned_reports)} unsigned reports")
+    
+    # Begin database transaction
+    async with db.transaction():
+        # Merge all related entities
+        orders_merged = await order_repository.reassign_patient(
+            from_patient_id=source_patient.patient_id,
+            to_patient_id=target_patient.patient_id
+        )
+        
+        appointments_merged = await appointment_repository.reassign_patient(
+            from_patient_id=source_patient.patient_id,
+            to_patient_id=target_patient.patient_id
+        )
+        
+        reports_merged = await report_repository.reassign_patient(
+            from_patient_id=source_patient.patient_id,
+            to_patient_id=target_patient.patient_id
+        )
+        
+        invoices_merged = await invoice_repository.reassign_patient(
+            from_patient_id=source_patient.patient_id,
+            to_patient_id=target_patient.patient_id
+        )
+        
+        # Mark source patient as merged/inactive
+        await patient_repository.mark_as_merged(
+            patient_id=source_patient.patient_id,
+            merged_into=target_patient.patient_id,
+            merge_timestamp=datetime.utcnow()
+        )
+        
+        # Create audit trail
+        await audit_logger.log_patient_merge(
+            source_mrn=source_mrn,
+            target_mrn=target_mrn,
+            orders_count=orders_merged,
+            appointments_count=appointments_merged,
+            reports_count=reports_merged,
+            invoices_count=invoices_merged
+        )
+    
+    return generate_ack(message, "AA", 
+        f"Patient merge completed successfully. {orders_merged} orders, {reports_merged} reports, and {appointments_merged} appointments transferred from {source_mrn} to {target_mrn}")
+```
+
+---
+
+### 2.2.6 SIU^S12 - Appointment Notification
+
+**Purpose**: Communicates new appointments, modifications, or cancellations from RIS to PACS, modality systems, or patient portals.
+
+**Direction**: Outbound (RIS → PACS/Modality/Portal)  
+**Frequency**: ~60 messages/day  
+**HL7 Version**: 2.5  
+**Trigger Events**: Appointment creation, modification, cancellation, rescheduling
+
+#### Segment Structure
+
+```
+MSH  - Message Header
+SCH  - Schedule Activity Information
+PID  - Patient Identification
+PV1  - Patient Visit (optional)
+RGS  - Resource Group
+AIS  - Appointment Information - Service
+AIL  - Appointment Information - Location Resource
+AIP  - Appointment Information - Personnel Resource
+```
+
+#### Sample Message
+
+```
+MSH|^~\&|RIS_ENTERPRISE|RADIOLOGY_DEPT|PACS_SYSTEM|HOSPITAL_MAIN|20260505102030||SIU^S12^SIU_S12|MSG20260505102030001|P|2.5
+SCH|APPT20260505001^RIS_ENTERPRISE|ACC2026050502|||||||||||BOOKED^^HL70276|||||||20260506100000|||30|MIN^Minutes^UCUM||||||||||SCHEDULER^ADMIN^MARY
+PID|1||MRN345678^^^HOSPITAL^MR||WILLIAMS^ROBERT^JAMES||19650420|M|||321 PINE ST^^ANYTOWN^CA^90210^USA||555-222-3333
+PV1|1|O|RAD_RM_102^^^^RADIOLOGY|||3456789^BROWN^THOMAS^J^^DR^MD
+RGS|1|A
+AIS|1|A|73610^ANKLE XR 2 VIEWS^CPT4|20260506100000||||||30
+AIL|1|A|RAD_RM_102^XRAY_ROOM_2^ROOM_2^HOSPITAL_MAIN^^^^^XRAY
+AIP|1|A|TECH456^ANDERSON^LISA^M^^TECH^RT
+```
+
+---
+
+### 2.2.7 DFT^P03 - Financial Transaction
+
+**Purpose**: Communicates detailed financial transactions and charge information from RIS to billing system.
+
+**Direction**: Outbound (RIS → Billing/Patient Accounting)  
+**Frequency**: ~100 messages/day  
+**HL7 Version**: 2.5  
+**Trigger Events**: Exam completion, charge posting
+
+#### Segment Structure
+
+```
+MSH  - Message Header
+EVN  - Event Type
+PID  - Patient Identification
+PV1  - Patient Visit
+FT1  - Financial Transaction (repeating for multiple line items)
+DG1  - Diagnosis (repeating)
+PR1  - Procedures (optional, repeating)
+```
+
+#### Sample Message
+
+```
+MSH|^~\&|RIS_ENTERPRISE|RADIOLOGY_DEPT|BILLING_SYSTEM|HOSPITAL_MAIN|20260505171545||DFT^P03^DFT_P03|MSG20260505171545001|P|2.5
+EVN|P03|20260505171545
+PID|1||MRN456789^^^HOSPITAL^MR||DAVIS^JENNIFER^LYNN||19880715|F|||654 MAPLE AVE^^RIVERSIDE^CA^92501^USA||555-444-5555
+PV1|1|O|RAD_CT_ROOM_1^^^^RADIOLOGY|||4567890^GARCIA^CARLOS^M^^DR^MD||||||||||4567890^GARCIA^CARLOS^M^^DR^MD||VISIT20260505002
+FT1|1|TXN20260505001||20260505140000^20260505150000|20260505171545|CG|71020^CHEST XRAY 2 VIEWS^CPT4|Chest X-Ray PA and Lateral||1|125.00^USD^ISO4217|||RADIOLOGY|||||||7890123^RADIOLOGY^ROBERT^L^^DR^MD|4567890^GARCIA^CARLOS^M^^DR^MD|||RAD_CT_ROOM_1^^^^RADIOLOGY
+FT1|2|TXN20260505002||20260505140000^20260505150000|20260505171545|CG|99070^SUPPLIES AND MATERIALS^CPT4|Radiology Supplies||1|15.00^USD^ISO4217|||RADIOLOGY||||||4567890^GARCIA^CARLOS^M^^DR^MD|||RAD_CT_ROOM_1^^^^RADIOLOGY
+DG1|1|I10|R05^Cough^ICD10|Cough|20260505150000|F
+DG1|2|I10|R50.9^Fever unspecified^ICD10|Fever|20260505150000|F
+PR1|1|C4|71020^CHEST XRAY 2 VIEWS^CPT4|Chest X-Ray PA and Lateral|20260505140000
+```
+
+---
+
+### 2.2.8 QBP^Q11 - Eligibility Query
+
+**Purpose**: Queries patient insurance eligibility and benefits from payer systems before exam scheduling.
+
+**Direction**: Outbound (RIS → Clearinghouse/Payer)  
+**Frequency**: ~40 messages/day  
+**HL7 Version**: 2.5  
+**Trigger Events**: Patient scheduling, registration, pre-authorization workflow
+
+#### Sample Message
+
+```
+MSH|^~\&|RIS_ENTERPRISE|RADIOLOGY_DEPT|CLEARINGHOUSE|PAYER_BCBS|20260505093015||QBP^Q11^QBP_Q11|MSG20260505093015001|P|2.5
+QPD|IHE PDQ Query^Query by Demographics^IHE PDQ|QRY20260505001|MRN567890^^^HOSPITAL^MR|MARTINEZ^CARLOS^ANTONIO|19700512|M|SUB123456789^^^BCBS^MB|30^Radiology^HL70276|20260506||5678901^LOPEZ^MARIA^D^^DR^MD
+RCP|I|1^RD|R
+```
+
+---
+
+### 2.2.9 RSP^K11 - Eligibility Response
+
+**Purpose**: Receives eligibility verification response from payer systems with coverage details, copay, deductible, and authorization requirements.
+
+**Direction**: Inbound (Clearinghouse/Payer → RIS)  
+**Frequency**: ~40 messages/day  
+**HL7 Version**: 2.5  
+**Trigger Events**: Response to QBP^Q11 query
+
+#### Sample Message - Active Coverage
+
+```
+MSH|^~\&|CLEARINGHOUSE|PAYER_BCBS|RIS_ENTERPRISE|RADIOLOGY_DEPT|20260505093016||RSP^K11^RSP_K11|RSP20260505093016001|P|2.5
+MSA|AA|MSG20260505093015001|Eligibility verification successful
+QAK|QRY20260505001|OK|IHE PDQ Query^Query by Demographics^IHE PDQ|1
+QPD|IHE PDQ Query^Query by Demographics^IHE PDQ|QRY20260505001|MRN567890^^^HOSPITAL^MR
+PID|1||MRN567890^^^HOSPITAL^MR||MARTINEZ^CARLOS^ANTONIO||19700512|M
+IN1|1|PPO_PLAN_001^PPO Network Blue^L|BCBS67890^^^PAYER^PAYERID|BLUE CROSS BLUE SHIELD|PO BOX 12345^^CHICAGO^IL^60601|||GRP987654||||||20260101||||MARTINEZ^CARLOS^ANTONIO|SEL|19700512||||SUB123456789|||||||||||||||||||20250101|20251231|||||1000.00^USD^ISO4217|250.00^USD^ISO4217
+IN2|1|||||||||||||||||||25.00^USD^ISO4217||||||1000.00^USD^ISO4217|250.00^USD^ISO4217|5000.00^USD^ISO4217|1200.00^USD^ISO4217||||||||||||||||||||||||||Y|Y||||30^Radiology Services^HL70276
+IN3|1|AUTH20260505001|||Y|REP123^JOHNSON^MARY^^|20260505|20260805
+```
+
+#### Processing Logic
+
+```python
+async def process_rsp_k11(hl7_message: str) -> None:
+    """Process RSP^K11 eligibility response."""
+    message = hl7.parse(hl7_message)
+    
+    # Extract query tag to correlate with original request
+    qak = message.segment('QAK')
+    query_tag = qak[1][0]
+    status = qak[2][0]  # OK, NF (Not Found), AE, AR
+    
+    if status != "OK":
+        await eligibility_service.mark_not_found(query_tag)
+        return
+    
+    # Extract patient MRN
+    pid = message.segment('PID')
+    mrn = extract_mrn(pid[3])
+    
+    # Extract insurance information
+    in1 = message.segment('IN1')
+    in2 = message.segment('IN2') if message.segment('IN2') else None
+    in3 = message.segment('IN3') if message.segment('IN3') else None
+    
+    # Parse coverage details
+    eligibility_data = {
+        "mrn": mrn,
+        "payer_id": in1[3][0],
+        "payer_name": in1[4][0],
+        "plan_id": in1[2][0],
+        "group_number": in1[8][0] if len(in1[8]) > 0 else None,
+        "policy_number": in1[36][0] if len(in1[36]) > 0 else None,
+        "coverage_start": parse_date(in1[12][0]) if len(in1[12]) > 0 else None,
+        "coverage_end": parse_date(in1[13][0]) if len(in1[13]) > 0 else None,
+        "copay_amount": parse_currency(in2[18]) if in2 and len(in2[18]) > 0 else None,
+        "deductible_amount": parse_currency(in2[22]) if in2 and len(in2[22]) > 0 else None,
+        "deductible_met": parse_currency(in2[23]) if in2 and len(in2[23]) > 0 else None,
+        "oop_max": parse_currency(in2[24]) if in2 and len(in2[24]) > 0 else None,
+        "oop_met": parse_currency(in2[25]) if in2 and len(in2[25]) > 0 else None,
+        "coverage_active": True,
+        "prior_auth_required": in3[4][0] == "Y" if in3 and len(in3[4]) > 0 else False,
+        "prior_auth_number": in3[2][0] if in3 and len(in3[2]) > 0 else None
+    }
+    
+    # Store eligibility result
+    await eligibility_service.store_result(query_tag, eligibility_data)
+    
+    # Update patient insurance if different
+    patient = await patient_repository.get_by_mrn(mrn)
+    if patient:
+        await insurance_repository.upsert(patient.patient_id, eligibility_data)
+```
+
+---
+
+## 2.3 RabbitMQ Queue Architecture
+
+### Exchange and Queue Topology
+
+```python
+# Exchange Configuration
+EXCHANGES = {
+    "hl7.outbound": {
+        "type": "topic",
+        "durable": True,
+        "auto_delete": False,
+        "arguments": {}
+    },
+    "hl7.inbound": {
+        "type": "topic",
+        "durable": True,
+        "auto_delete": False,
+        "arguments": {}
+    },
+    "hl7.dlx": {  # Dead Letter Exchange
+        "type": "topic",
+        "durable": True,
+        "auto_delete": False,
+        "arguments": {}
+    }
+}
+
+# Queue Configuration per Message Type
+QUEUES = {
+    # Outbound Queues
+    "hl7.outbound.orm": {
+        "durable": True,
+        "arguments": {
+            "x-message-ttl": 86400000,  # 24 hours (in milliseconds)
+            "x-max-priority": 9,
+            "x-dead-letter-exchange": "hl7.dlx",
+            "x-dead-letter-routing-key": "dlq.orm"
+        }
+    },
+    "hl7.outbound.oru": {
+        "durable": True,
+        "arguments": {
+            "x-message-ttl": 86400000,  # 24 hours
+            "x-max-priority": 9,
+            "x-dead-letter-exchange": "hl7.dlx",
+            "x-dead-letter-routing-key": "dlq.oru"
+        }
+    },
+    "hl7.outbound.siu": {
+        "durable": True,
+        "arguments": {
+            "x-message-ttl": 86400000,  # 24 hours
+            "x-max-priority": 5,
+            "x-dead-letter-exchange": "hl7.dlx",
+            "x-dead-letter-routing-key": "dlq.siu"
+        }
+    },
+    "hl7.outbound.dft": {
+        "durable": True,
+        "arguments": {
+            "x-message-ttl": 86400000,  # 24 hours
+            "x-max-priority": 3,
+            "x-dead-letter-exchange": "hl7.dlx",
+            "x-dead-letter-routing-key": "dlq.dft"
+        }
+    },
+    "hl7.outbound.qbp": {
+        "durable": True,
+        "arguments": {
+            "x-message-ttl": 30000,  # 30 seconds (eligibility queries are time-sensitive)
+            "x-max-priority": 7,
+            "x-dead-letter-exchange": "hl7.dlx",
+            "x-dead-letter-routing-key": "dlq.qbp"
+        }
+    },
+    
+    # Inbound Queues
+    "hl7.inbound.adt": {
+        "durable": True,
+        "arguments": {
+            "x-message-ttl": 86400000,  # 24 hours
+            "x-dead-letter-exchange": "hl7.dlx",
+            "x-dead-letter-routing-key": "dlq.adt"
+        }
+    },
+    "hl7.inbound.rsp": {
+        "durable": True,
+        "arguments": {
+            "x-message-ttl": 60000,  # 1 minute (responses should be processed quickly)
+            "x-dead-letter-exchange": "hl7.dlx",
+            "x-dead-letter-routing-key": "dlq.rsp"
+        }
+    },
+    
+    # Dead Letter Queues (no TTL, no DLX recursion)
+    "hl7.dlq.orm": {"durable": True},
+    "hl7.dlq.oru": {"durable": True},
+    "hl7.dlq.siu": {"durable": True},
+    "hl7.dlq.dft": {"durable": True},
+    "hl7.dlq.qbp": {"durable": True},
+    "hl7.dlq.adt": {"durable": True},
+    "hl7.dlq.rsp": {"durable": True}
+}
+
+# Routing Keys and Bindings
+ROUTING_KEYS = {
+    "ORM^O01": "outbound.order.orm",
+    "ORU^R01": "outbound.result.oru",
+    "SIU^S12": "outbound.appointment.siu",
+    "DFT^P03": "outbound.financial.dft",
+    "QBP^Q11": "outbound.eligibility.qbp",
+    "ADT^A04": "inbound.patient.adt.a04",
+    "ADT^A08": "inbound.patient.adt.a08",
+    "ADT^A40": "inbound.patient.adt.a40",
+    "RSP^K11": "inbound.eligibility.rsp"
+}
+
+BINDINGS = [
+    # Outbound bindings
+    ("hl7.outbound", "hl7.outbound.orm", "outbound.order.#"),
+    ("hl7.outbound", "hl7.outbound.oru", "outbound.result.#"),
+    ("hl7.outbound", "hl7.outbound.siu", "outbound.appointment.#"),
+    ("hl7.outbound", "hl7.outbound.dft", "outbound.financial.#"),
+    ("hl7.outbound", "hl7.outbound.qbp", "outbound.eligibility.#"),
+    
+    # Inbound bindings
+    ("hl7.inbound", "hl7.inbound.adt", "inbound.patient.#"),
+    ("hl7.inbound", "hl7.inbound.rsp", "inbound.eligibility.#"),
+    
+    # Dead letter bindings
+    ("hl7.dlx", "hl7.dlq.orm", "dlq.orm"),
+    ("hl7.dlx", "hl7.dlq.oru", "dlq.oru"),
+    ("hl7.dlx", "hl7.dlq.siu", "dlq.siu"),
+    ("hl7.dlx", "hl7.dlq.dft", "dlq.dft"),
+    ("hl7.dlx", "hl7.dlq.qbp", "dlq.qbp"),
+    ("hl7.dlx", "hl7.dlq.adt", "dlq.adt"),
+    ("hl7.dlx", "hl7.dlq.rsp", "dlq.rsp")
+]
+```
+
+### Message Priority Levels
+
+| Priority | Use Case | Message Types | Rationale |
+|----------|----------|---------------|-----------|
+| 9 (Highest) | STAT orders, Critical results | ORM^O01 (STAT), ORU^R01 (Critical) | Life-threatening findings require immediate transmission |
+| 7 | Urgent eligibility checks | QBP^Q11 (Pre-procedure) | Patient waiting; delays scheduling/registration |
+| 5 (Normal) | Routine orders, appointments | ORM^O01, SIU^S12 | Standard workflow processing |
+| 3 | Batch updates, financial | DFT^P03, ADT^A08 | Can tolerate delays; processed in batches |
+| 1 (Lowest) | Historical data sync | ADT^A40 (Merge) | Administrative cleanup; no patient impact |
+
+### Queue Configuration Rationale
+
+**Message TTL (Time-To-Live)**:
+- **24 hours** for clinical messages (ORM, ORU, SIU, DFT, ADT): Allows overnight batch retries if external system is down
+- **30 seconds** for eligibility queries (QBP): Real-time requirement; stale queries are useless
+- **1 minute** for eligibility responses (RSP): Must correlate with recent query; discard if too old
+
+**Dead Letter Exchange Strategy**:
+- Messages move to DLQ after max retries exhausted or TTL expires
+- DLQ messages require manual review and reprocessing
+- Alerting triggers when DLQ depth > 5 messages
+
+---
+
+## 2.4 Retry Logic and Error Handling
+
+### Exponential Backoff Strategy
+
+```python
+RETRY_CONFIG = {
+    "ORM^O01": {
+        "max_attempts": 5,
+        "initial_delay_seconds": 5,
+        "max_delay_seconds": 300,  # 5 minutes
+        "backoff_multiplier": 2,
+        "jitter_range": (0.8, 1.2),  # ±20% randomization to prevent thundering herd
+        "retry_on_errors": ["TIMEOUT", "CONNECTION_REFUSED", "NACK_TRANSIENT"]
+    },
+    "ORU^R01": {
+        "max_attempts": 7,  # Critical results need more retry attempts
+        "initial_delay_seconds": 10,
+        "max_delay_seconds": 600,  # 10 minutes
+        "backoff_multiplier": 2,
+        "jitter_range": (0.8, 1.2),
+        "retry_on_errors": ["TIMEOUT", "CONNECTION_REFUSED", "NACK_TRANSIENT"]
+    },
+    "SIU^S12": {
+        "max_attempts": 3,
+        "initial_delay_seconds": 5,
+        "max_delay_seconds": 120,  # 2 minutes
+        "backoff_multiplier": 2,
+        "jitter_range": (0.8, 1.2),
+        "retry_on_errors": ["TIMEOUT", "CONNECTION_REFUSED"]
+    },
+    "DFT^P03": {
+        "max_attempts": 5,
+        "initial_delay_seconds": 30,
+        "max_delay_seconds": 1800,  # 30 minutes
+        "backoff_multiplier": 3,
+        "jitter_range": (0.8, 1.2),
+        "retry_on_errors": ["TIMEOUT", "CONNECTION_REFUSED", "NACK_TRANSIENT"]
+    },
+    "QBP^Q11": {
+        "max_attempts": 2,  # Eligibility checks timeout quickly; don't retry extensively
+        "initial_delay_seconds": 2,
+        "max_delay_seconds": 10,
+        "backoff_multiplier": 2,
+        "jitter_range": (0.9, 1.1),
+        "retry_on_errors": ["TIMEOUT"]
+    },
+    "ADT^A04": {
+        "max_attempts": 3,
+        "initial_delay_seconds": 5,
+        "max_delay_seconds": 60,
+        "backoff_multiplier": 2,
+        "jitter_range": (0.8, 1.2),
+        "retry_on_errors": ["DATABASE_LOCK", "VALIDATION_ERROR"]
+    }
+}
+
+def calculate_retry_delay(attempt: int, config: dict) -> float:
+    """
+    Calculate retry delay with exponential backoff and jitter.
+    
+    Formula: delay = min(initial * (multiplier ^ attempt), max) * jitter
+    Jitter prevents multiple failed messages from retrying simultaneously.
+    """
+    base_delay = min(
+        config["initial_delay_seconds"] * (config["backoff_multiplier"] ** (attempt - 1)),
+        config["max_delay_seconds"]
+    )
+    jitter_min, jitter_max = config["jitter_range"]
+    jitter = random.uniform(jitter_min, jitter_max)
+    return base_delay * jitter
+
+
+# Example retry delays for ORU^R01 (critical results):
+# Attempt 1: 10s * (2^0) * jitter = 8-12s
+# Attempt 2: 10s * (2^1) * jitter = 16-24s
+# Attempt 3: 10s * (2^2) * jitter = 32-48s
+# Attempt 4: 10s * (2^3) * jitter = 64-96s
+# Attempt 5: 10s * (2^4) * jitter = 128-192s
+# Attempt 6: 10s * (2^5) * jitter = 256-384s (capped at 600s max)
+# Attempt 7: 10s * (2^6) * jitter = 480-720s (capped at 600s max)
+```
+
+### Circuit Breaker Pattern
+
+```python
+class CircuitBreaker:
+    """
+    Circuit breaker for external HL7 endpoints.
+    
+    States:
+    - CLOSED: Normal operation, all requests pass through
+    - OPEN: Too many failures, reject all requests immediately
+    - HALF_OPEN: Testing if endpoint recovered, allow limited requests
+    
+    Prevents cascading failures and allows graceful degradation.
+    """
+    
+    def __init__(self, endpoint: str):
+        self.endpoint = endpoint
+        self.state = "CLOSED"  # CLOSED, OPEN, HALF_OPEN
+        self.failure_count = 0
+        self.failure_threshold = 5  # Open circuit after 5 consecutive failures
+        self.success_threshold = 2  # Close circuit after 2 consecutive successes in HALF_OPEN
+        self.timeout_seconds = 60  # Time to wait in OPEN state before trying HALF_OPEN
+        self.last_failure_time = None
+        self.half_open_success_count = 0
+    
+    def call(self, func, *args, **kwargs):
+        """Execute function with circuit breaker protection."""
+        if self.state == "OPEN":
+            # Check if timeout expired → transition to HALF_OPEN
+            if time.time() - self.last_failure_time > self.timeout_seconds:
+                self.state = "HALF_OPEN"
+                self.half_open_success_count = 0
+                logger.info(f"Circuit breaker for {self.endpoint} transitioning to HALF_OPEN")
+            else:
+                raise CircuitBreakerOpenError(
+                    f"Circuit breaker open for {self.endpoint}. "
+                    f"Retry after {self.timeout_seconds - (time.time() - self.last_failure_time):.0f}s"
+                )
+        
+        try:
+            result = func(*args, **kwargs)
+            self._on_success()
+            return result
+        except Exception as e:
+            self._on_failure(e)
+            raise
+    
+    def _on_success(self):
+        """Handle successful call."""
+        if self.state == "HALF_OPEN":
+            self.half_open_success_count += 1
+            if self.half_open_success_count >= self.success_threshold:
+                self.state = "CLOSED"
+                self.failure_count = 0
+                logger.info(f"Circuit breaker for {self.endpoint} CLOSED (recovered)")
+        elif self.state == "CLOSED":
+            self.failure_count = 0  # Reset failure count on success
+    
+    def _on_failure(self, error):
+        """Handle failed call."""
+        self.failure_count += 1
+        self.last_failure_time = time.time()
+        
+        if self.state == "HALF_OPEN":
+            # Any failure in HALF_OPEN immediately opens circuit
+            self.state = "OPEN"
+            logger.warning(f"Circuit breaker for {self.endpoint} OPENED (half-open failure)")
+        elif self.failure_count >= self.failure_threshold:
+            self.state = "OPEN"
+            logger.error(f"Circuit breaker for {self.endpoint} OPENED ({self.failure_count} failures)")
+
+
+# Global circuit breaker instances per endpoint
+circuit_breakers = {
+    "PACS_SYSTEM": CircuitBreaker("PACS_SYSTEM"),
+    "HIS_SYSTEM": CircuitBreaker("HIS_SYSTEM"),
+    "BILLING_SYSTEM": CircuitBreaker("BILLING_SYSTEM"),
+    "CLEARINGHOUSE": CircuitBreaker("CLEARINGHOUSE")
+}
+```
+
+### Error Classification
+
+```python
+ERROR_TYPES = {
+    # Transient Errors (Safe to Retry)
+    "TRANSIENT": [
+        "TIMEOUT",                  # Network timeout
+        "CONNECTION_REFUSED",       # Remote system temporarily down
+        "CONNECTION_RESET",         # Connection dropped mid-transmission
+        "SOCKET_ERROR",            # Low-level network error
+        "NACK_TRANSIENT",          # HL7 AE acknowledgment with retryable error
+        "DATABASE_LOCK",           # Database locked (inbound processing)
+        "RATE_LIMIT_EXCEEDED"      # Too many requests, retry after backoff
+    ],
+    
+    # Permanent Errors (Do Not Retry)
+    "PERMANENT": [
+        "INVALID_MESSAGE_FORMAT",   # Malformed HL7 message
+        "SCHEMA_VALIDATION_ERROR",  # Missing required fields
+        "NACK_PERMANENT",           # HL7 AR acknowledgment (rejected)
+        "AUTHENTICATION_FAILED",    # Invalid credentials
+        "AUTHORIZATION_DENIED",     # No permission to send message
+        "PATIENT_NOT_FOUND",        # Patient doesn't exist in target system
+        "DUPLICATE_MESSAGE",        # Message already processed (idempotency check)
+        "INVALID_CPT_CODE",         # Unknown procedure code
+        "INSURANCE_NOT_ACTIVE"      # Coverage expired
+    ]
+}
+
+def should_retry(error_code: str, attempt: int, max_attempts: int) -> bool:
+    """
+    Determine if message should be retried based on error type and attempt count.
+    
+    Returns:
+        True if retry should be attempted, False otherwise
+    """
+    if attempt >= max_attempts:
+        logger.warning(f"Max retry attempts ({max_attempts}) reached for error: {error_code}")
+        return False
+    
+    if error_code in ERROR_TYPES["PERMANENT"]:
+        logger.error(f"Permanent error {error_code}, will not retry")
+        return False
+    
+    if error_code in ERROR_TYPES["TRANSIENT"]:
+        logger.info(f"Transient error {error_code}, will retry (attempt {attempt}/{max_attempts})")
+        return True
+    
+    # Unknown errors default to no retry (fail-safe)
+    logger.error(f"Unknown error code {error_code}, will not retry")
+    return False
+```
+
+### Idempotency and Deduplication
+
+```python
+class MessageDeduplicator:
+    """
+    Redis-based message deduplication to prevent duplicate processing.
+    
+    Use deterministic message IDs based on business keys (order_id, report_id, etc.)
+    to ensure same message sent twice is detected and ignored.
+    """
+    
+    def __init__(self, redis_client):
+        self.redis = redis_client
+        self.ttl_seconds = 86400  # 24 hours
+    
+    def generate_message_id(self, message_type: str, payload: dict) -> str:
+        """
+        Generate deterministic message ID based on message type and business key.
+        
+        Different message types use different business keys for uniqueness:
+        - ORM^O01: order_id (order can only be sent once)
+        - ORU^R01: report_id (report can only be signed once)
+        - ADT^A04: patient_mrn + timestamp (patient can register multiple times)
+        - SIU^S12: appointment_id (appointment notification is unique)
+        - DFT^P03: invoice_id (invoice can only be posted once)
+        - QBP^Q11: patient_mrn + query_timestamp (queries are time-bound)
+        """
+        if message_type == "ORM^O01":
+            key = f"{message_type}:{payload['order_id']}"
+        elif message_type == "ORU^R01":
+            key = f"{message_type}:{payload['report_id']}"
+        elif message_type == "ADT^A04":
+            key = f"{message_type}:{payload['patient_mrn']}:{payload['timestamp']}"
+        elif message_type == "SIU^S12":
+            key = f"{message_type}:{payload['appointment_id']}"
+        elif message_type == "DFT^P03":
+            key = f"{message_type}:{payload['invoice_id']}"
+        elif message_type == "QBP^Q11":
+            key = f"{message_type}:{payload['patient_mrn']}:{payload['query_timestamp']}"
+        else:
+            # Fallback: hash entire payload (not ideal for idempotency)
+            key = f"{message_type}:{hash(json.dumps(payload, sort_keys=True))}"
+        
+        return hashlib.sha256(key.encode()).hexdigest()
+    
+    def is_duplicate(self, message_id: str) -> bool:
+        """Check if message has been processed within TTL window."""
+        return self.redis.exists(f"hl7:processed:{message_id}")
+    
+    def mark_processed(self, message_id: str):
+        """Mark message as processed with TTL expiration."""
+        self.redis.setex(f"hl7:processed:{message_id}", self.ttl_seconds, "1")
+    
+    async def check_and_mark(self, message_type: str, payload: dict) -> bool:
+        """
+        Check if message is duplicate and mark as processed if not.
+        
+        Returns:
+            True if message is new (should be processed), False if duplicate
+        """
+        message_id = self.generate_message_id(message_type, payload)
+        
+        if self.is_duplicate(message_id):
+            logger.warning(f"Duplicate message detected: {message_type} {message_id}")
+            return False
+        
+        self.mark_processed(message_id)
+        return True
+```
+
+---
+
+## 2.5 HIPAA Audit Implementation
+
+### Audit Event Structure
+
+```python
+@dataclass
+class HL7AuditEvent:
+    """
+    HL7 message transmission audit event.
+    
+    All HL7 messages contain PHI and must be audited per HIPAA § 164.312(b).
+    Audit logs retained for 6 years per HIPAA requirements.
+    """
+    audit_id: str  # UUID
+    timestamp: datetime
+    user_id: str  # User who triggered the message (or "SYSTEM" for inbound)
+    message_type: str  # ORM^O01, ORU^R01, etc.
+    direction: str  # OUTBOUND, INBOUND
+    message_id: str  # Unique message identifier
+    message_control_id: str  # MSH-10 field (HL7 message control ID)
+    source_system: str  # RIS service name (e.g., "order_service")
+    destination_system: str  # External EMR, PACS, clearinghouse identifier
+    patient_mrn: str  # PHI - encrypted at rest
+    hl7_payload: str  # Full HL7 message - encrypted at rest
+    json_payload: str  # JSON representation - encrypted at rest
+    result: str  # SUCCESS, FAILURE, PENDING
+    ack_message: str  # ACK/NACK response text
+    error_code: str  # Error code if failed
+    error_message: str  # Error details
+    retry_attempt: int  # 0 for first attempt, 1-N for retries
+    ip_address: str  # Source/destination IP
+    session_id: str  # User session ID (outbound) or N/A (inbound)
+    
+    # HIPAA-specific fields
+    phi_accessed: bool = True  # All HL7 messages contain PHI
+    access_justification: str = ""  # Why message was sent (e.g., "Clinical workflow: order placement")
+    
+    def to_audit_log(self) -> dict:
+        """Convert to audit_logs table format."""
+        return {
+            "audit_id": self.audit_id,
+            "timestamp": self.timestamp,
+            "user_id": self.user_id,
+            "action": f"HL7_{self.direction}_{self.message_type.replace('^', '_')}",
+            "resource_type": "HL7_MESSAGE",
+            "resource_id": self.message_id,
+            "phi_accessed": self.phi_accessed,
+            "ip_address": self.ip_address,
+            "result": self.result,
+            "metadata": {
+                "message_type": self.message_type,
+                "direction": self.direction,
+                "message_control_id": self.message_control_id,
+                "patient_mrn": self.patient_mrn,
+                "source_system": self.source_system,
+                "destination_system": self.destination_system,
+                "retry_attempt": self.retry_attempt,
+                "ack_message": self.ack_message,
+                "error_code": self.error_code,
+                "error_message": self.error_message,
+                "hl7_payload": self.hl7_payload,  # Encrypted column
+                "json_payload": self.json_payload  # Encrypted column
+            }
+        }
+```
+
+### Audit Logging Implementation
+
+```python
+class HL7AuditLogger:
+    """Audit logger for HL7 message transmissions."""
+    
+    def __init__(self, db_session, redis_client):
+        self.db = db_session
+        self.redis = redis_client
+    
+    async def log_outbound_message(
+        self,
+        message_type: str,
+        payload: dict,
+        user_id: str,
+        ip_address: str,
+        session_id: str
+    ) -> str:
+        """
+        Log outbound HL7 message attempt.
+        
+        Returns:
+            audit_id for correlating with result update
+        """
+        audit_event = HL7AuditEvent(
+            audit_id=str(uuid.uuid4()),
+            timestamp=datetime.utcnow(),
+            user_id=user_id,
+            message_type=message_type,
+            direction="OUTBOUND",
+            message_id=payload.get("message_id"),
+            message_control_id=payload.get("message_control_id"),
+            source_system=payload.get("source_service"),
+            destination_system=payload.get("destination"),
+            patient_mrn=payload.get("patient_mrn"),
+            hl7_payload="",  # Will be populated after transformation by Mirth
+            json_payload=json.dumps(payload),
+            result="PENDING",
+            ack_message="",
+            error_code="",
+            error_message="",
+            retry_attempt=0,
+            ip_address=ip_address,
+            session_id=session_id,
+            access_justification=f"Clinical workflow: {message_type}"
+        )
+        
+        # Store in PostgreSQL audit_logs table
+        await self.db.execute(
+            """
+            INSERT INTO audit_logs (
+                audit_id, timestamp, user_id, action, resource_type, resource_id,
+                phi_accessed, ip_address, result, metadata
+            ) VALUES (:audit_id, :timestamp, :user_id, :action, :resource_type,
+                     :resource_id, :phi_accessed, :ip_address, :result, :metadata::jsonb)
+            """,
+            audit_event.to_audit_log()
+        )
+        await self.db.commit()
+        
+        return audit_event.audit_id
+    
+    async def log_message_result(
+        self,
+        audit_id: str,
+        result: str,
+        ack_message: str = "",
+        error_code: str = "",
+        error_message: str = ""
+    ):
+        """Update audit log with message transmission result."""
+        await self.db.execute(
+            """
+            UPDATE audit_logs
+            SET result = :result,
+                metadata = jsonb_set(
+                    jsonb_set(
+                        jsonb_set(metadata, '{ack_message}', to_jsonb(:ack_message::text)),
+                        '{error_code}', to_jsonb(:error_code::text)
+                    ),
+                    '{error_message}', to_jsonb(:error_message::text)
+                )
+            WHERE audit_id = :audit_id
+            """,
+            {
+                "audit_id": audit_id,
+                "result": result,
+                "ack_message": ack_message,
+                "error_code": error_code,
+                "error_message": error_message
+            }
+        )
+        await self.db.commit()
+    
+    async def log_inbound_message(
+        self,
+        message_type: str,
+        hl7_message: str,
+        source_system: str,
+        ip_address: str
+    ) -> str:
+        """Log inbound HL7 message receipt."""
+        # Parse HL7 to extract patient MRN and message control ID
+        patient_mrn = self._extract_mrn_from_hl7(hl7_message)
+        message_control_id = self._extract_control_id_from_hl7(hl7_message)
+        
+        audit_event = HL7AuditEvent(
+            audit_id=str(uuid.uuid4()),
+            timestamp=datetime.utcnow(),
+            user_id="SYSTEM",  # Inbound messages are system-initiated
+            message_type=message_type,
+            direction="INBOUND",
+            message_id=str(uuid.uuid4()),
+            message_control_id=message_control_id,
+            source_system=source_system,
+            destination_system="RIS",
+            patient_mrn=patient_mrn,
+            hl7_payload=hl7_message,
+            json_payload="",  # Will be populated after transformation
+            result="PENDING",
+            ack_message="",
+            error_code="",
+            error_message="",
+            retry_attempt=0,
+            ip_address=ip_address,
+            session_id="N/A",
+            access_justification=f"Inbound interface: {message_type}"
+        )
+        
+        await self.db.execute(
+            """
+            INSERT INTO audit_logs (
+                audit_id, timestamp, user_id, action, resource_type, resource_id,
+                phi_accessed, ip_address, result, metadata
+            ) VALUES (:audit_id, :timestamp, :user_id, :action, :resource_type,
+                     :resource_id, :phi_accessed, :ip_address, :result, :metadata::jsonb)
+            """,
+            audit_event.to_audit_log()
+        )
+        await self.db.commit()
+        
+        return audit_event.audit_id
+    
+    def _extract_mrn_from_hl7(self, hl7_message: str) -> str:
+        """Extract patient MRN from PID-3 segment."""
+        for line in hl7_message.split('\n'):
+            if line.startswith('PID|'):
+                fields = line.split('|')
+                if len(fields) > 3:
+                    # PID.3 format: MRN123456^^^HOSPITAL^MR
+                    return fields[3].split('^')[0]
+        return "UNKNOWN"
+    
+    def _extract_control_id_from_hl7(self, hl7_message: str) -> str:
+        """Extract message control ID from MSH-10 segment."""
+        for line in hl7_message.split('\n'):
+            if line.startswith('MSH|'):
+                fields = line.split('|')
+                if len(fields) > 10:
+                    return fields[10]
+        return "UNKNOWN"
+```
+
+### Tiered Retention Strategy
+
+```python
+# HIPAA requires 6-year minimum retention for PHI access logs
+AUDIT_RETENTION_TIERS = {
+    "hot": {
+        "storage": "PostgreSQL",
+        "duration_months": 12,
+        "query_performance": "< 100ms",
+        "description": "Recent audit logs for active investigation and reporting"
+    },
+    "warm": {
+        "storage": "AWS S3 Glacier",
+        "duration_months": 60,  # 5 years
+        "query_performance": "< 5 minutes",
+        "description": "Compliance retention for historical queries"
+    },
+    "cold": {
+        "storage": "AWS S3 Deep Archive",
+        "duration_months": 12,  # Final year (total = 6 years)
+        "query_performance": "< 12 hours",
+        "description": "Long-term archival for regulatory compliance"
+    }
+}
+
+# Monthly archival job (runs on 1st of each month)
+async def archive_old_audit_logs():
+    """
+    Move audit logs older than 12 months to S3 Glacier.
+    
+    Process:
+    1. Query audit logs older than 12 months
+    2. Export to JSON, compress with gzip
+    3. Encrypt with AWS KMS
+    4. Upload to S3 with Glacier storage class
+    5. Delete from PostgreSQL after successful upload
+    6. Retain metadata in archive_index table for fast lookup
+    """
+    cutoff_date = datetime.utcnow() - timedelta(days=365)
+    
+    logger.info(f"Starting audit log archival for records before {cutoff_date}")
+    
+    # Query audit logs to archive
+    audit_logs = await db.execute(
+        """
+        SELECT audit_id, timestamp, user_id, action, resource_type, resource_id,
+               phi_accessed, ip_address, result, metadata
+        FROM audit_logs
+        WHERE timestamp < :cutoff_date
+        AND archived = false
+        ORDER BY timestamp
+        """,
+        {"cutoff_date": cutoff_date}
+    )
+    
+    total_archived = 0
+    
+    # Process in batches of 1000 to avoid memory issues
+    for batch in chunk(audit_logs, 1000):
+        s3_key = f"audit-logs/{cutoff_date.year}/{cutoff_date.month}/batch_{uuid.uuid4()}.json.gz"
+        
+        # Compress batch
+        compressed_data = gzip.compress(json.dumps(batch).encode())
+        
+        # Upload to S3 with encryption
+        s3_client.put_object(
+            Bucket="ris-audit-logs-archive",
+            Key=s3_key,
+            Body=compressed_data,
+            ServerSideEncryption="aws:kms",
+            SSEKMSKeyId="arn:aws:kms:us-east-1:123456789:key/hl7-audit-key",
+            StorageClass="GLACIER"  # Immediate Glacier storage
+        )
+        
+        # Create archive index entry
+        await db.execute(
+            """
+            INSERT INTO audit_log_archive_index (
+                archive_id, s3_bucket, s3_key, start_timestamp, end_timestamp,
+                record_count, compressed_size_bytes, created_at
+            ) VALUES (:archive_id, :bucket, :key, :start_ts, :end_ts, :count, :size, :created)
+            """,
+            {
+                "archive_id": str(uuid.uuid4()),
+                "bucket": "ris-audit-logs-archive",
+                "key": s3_key,
+                "start_ts": batch[0]["timestamp"],
+                "end_ts": batch[-1]["timestamp"],
+                "count": len(batch),
+                "size": len(compressed_data),
+                "created": datetime.utcnow()
+            }
+        )
+        
+        # Mark audit logs as archived
+        audit_ids = [log["audit_id"] for log in batch]
+        await db.execute(
+            """
+            UPDATE audit_logs
+            SET archived = true, archived_at = :archived_at, archived_s3_key = :s3_key
+            WHERE audit_id = ANY(:audit_ids)
+            """,
+            {
+                "archived_at": datetime.utcnow(),
+                "s3_key": s3_key,
+                "audit_ids": audit_ids
+            }
+        )
+        
+        total_archived += len(batch)
+    
+    await db.commit()
+    logger.info(f"Archived {total_archived} audit log records to S3 Glacier")
+
+# Transition to Deep Archive after 5 years
+async def transition_to_deep_archive():
+    """
+    Move audit logs from Glacier to Deep Archive after 5 years.
+    
+    Deep Archive is 75% cheaper than Glacier but has 12-hour retrieval time.
+    Acceptable for 5+ year old logs that are rarely accessed.
+    """
+    cutoff_date = datetime.utcnow() - timedelta(days=365 * 5)
+    
+    # Query S3 objects in Glacier older than 5 years
+    archives = await db.execute(
+        """
+        SELECT archive_id, s3_bucket, s3_key
+        FROM audit_log_archive_index
+        WHERE end_timestamp < :cutoff_date
+        AND storage_class = 'GLACIER'
+        """,
+        {"cutoff_date": cutoff_date}
+    )
+    
+    for archive in archives:
+        # Transition to Deep Archive using S3 lifecycle policy
+        # (configured in Terraform/CloudFormation)
+        s3_client.copy_object(
+            Bucket=archive["s3_bucket"],
+            Key=archive["s3_key"],
+            CopySource={"Bucket": archive["s3_bucket"], "Key": archive["s3_key"]},
+            StorageClass="DEEP_ARCHIVE",
+            MetadataDirective="COPY"
+        )
+        
+        # Update index
+        await db.execute(
+            """
+            UPDATE audit_log_archive_index
+            SET storage_class = 'DEEP_ARCHIVE', transitioned_at = :now
+            WHERE archive_id = :archive_id
+            """,
+            {"archive_id": archive["archive_id"], "now": datetime.utcnow()}
+        )
+    
+    await db.commit()
+    logger.info(f"Transitioned {len(archives)} archives to Deep Archive")
+```
+
+---
+
+## 2.6 Implementation Examples
+
+### FastAPI Producer Example (Order Service)
+
+```python
+# services/order_service/hl7_publisher.py
+from typing import Optional
+import uuid
+from datetime import datetime
+import aio_pika
+import json
+
+class HL7MessagePublisher:
+    """Publishes HL7 messages to RabbitMQ for Mirth processing."""
+    
+    def __init__(self, rabbitmq_connection, audit_logger, deduplicator):
+        self.connection = rabbitmq_connection
+        self.audit_logger = audit_logger
+        self.deduplicator = deduplicator
+    
+    async def publish_order_message(
+        self,
+        order_id: str,
+        accession_number: str,
+        patient_mrn: str,
+        patient_name: dict,
+        patient_dob: str,
+        patient_gender: str,
+        exam_type: str,
+        priority: str,
+        clinical_indication: str,
+        ordering_physician: dict,
+        scheduled_datetime: datetime,
+        user_id: str,
+        ip_address: str,
+        session_id: str
+    ) -> str:
+        """
+        Publish ORM^O01 order message to RabbitMQ.
+        
+        Returns:
+            audit_id for tracking message transmission
+        """
+        message_type = "ORM^O01"
+        message_control_id = f"MSG{datetime.utcnow().strftime('%Y%m%d%H%M%S')}{uuid.uuid4().hex[:6].upper()}"
+        
+        # Build JSON payload
+        payload = {
+            "message_id": str(uuid.uuid4()),
+            "message_control_id": message_control_id,
+            "message_type": message_type,
+            "source_service": "order_service",
+            "destination": "PACS_SYSTEM",
+            "patient_mrn": patient_mrn,
+            "timestamp": datetime.utcnow().isoformat(),
+            "order_id": order_id,
+            "accession_number": accession_number,
+            "patient": {
+                "mrn": patient_mrn,
+                "last_name": patient_name["last_name"],
+                "first_name": patient_name["first_name"],
+                "middle_name": patient_name.get("middle_name", ""),
+                "dob": patient_dob,  # YYYYMMDD
+                "gender": patient_gender  # M/F/O/U
+            },
+            "order": {
+                "order_control": "NW",  # New order
+                "placer_order_number": order_id,
+                "filler_order_number": accession_number,
+                "exam_type": exam_type,  # CPT code
+                "priority": priority,  # S=STAT, R=Routine, A=ASAP
+                "clinical_indication": clinical_indication,
+                "scheduled_datetime": scheduled_datetime.strftime("%Y%m%d%H%M%S"),
+                "ordering_physician": {
+                    "npi": ordering_physician["npi_number"],
+                    "last_name": ordering_physician["last_name"],
+                    "first_name": ordering_physician["first_name"]
+                }
+            }
+        }
+        
+        # Check for duplicates
+        if not await self.deduplicator.check_and_mark(message_type, payload):
+            logger.warning(f"Duplicate ORM^O01 message for order {order_id}, skipping")
+            return None
+        
+        # Create audit log entry
+        audit_id = await self.audit_logger.log_outbound_message(
+            message_type=message_type,
+            payload=payload,
+            user_id=user_id,
+            ip_address=ip_address,
+            session_id=session_id
+        )
+        
+        # Determine message priority
+        if priority == "STAT":
+            rabbitmq_priority = 9  # Highest priority
+        elif priority == "ASAP":
+            rabbitmq_priority = 7
+        else:  # Routine
+            rabbitmq_priority = 5
+        
+        # Publish to RabbitMQ
+        channel = await self.connection.channel()
+        exchange = await channel.get_exchange("hl7.outbound")
+        
+        message = aio_pika.Message(
+            body=json.dumps(payload).encode(),
+            content_type="application/json",
+            delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+            priority=rabbitmq_priority,
+            headers={
+                "message_type": message_type,
+                "audit_id": audit_id,
+                "retry_count": 0
+            }
+        )
+        
+        routing_key = "outbound.order.orm"
+        await exchange.publish(message, routing_key=routing_key)
+        
+        logger.info(f"Published ORM^O01 message for order {order_id} (audit_id={audit_id})")
+        
+        return audit_id
+
+
+# Usage in order creation endpoint
+@router.post("/orders", status_code=status.HTTP_201_CREATED)
+async def create_order(
+    order_data: OrderCreateRequest,
+    current_user: User = Depends(get_current_user),
+    hl7_publisher: HL7MessagePublisher = Depends(get_hl7_publisher)
+):
+    """Create new imaging order and send HL7 ORM^O01 message."""
+    # Create order in database
+    order = await order_repository.create(order_data)
+    
+    # Generate accession number
+    accession_number = await generate_accession_number(order.order_id)
+    
+    # Publish HL7 message
+    audit_id = await hl7_publisher.publish_order_message(
+        order_id=str(order.order_id),
+        accession_number=accession_number,
+        patient_mrn=order.patient.mrn,
+        patient_name={
+            "last_name": order.patient.last_name,
+            "first_name": order.patient.first_name,
+            "middle_name": order.patient.middle_name
+        },
+        patient_dob=order.patient.date_of_birth.strftime("%Y%m%d"),
+        patient_gender=order.patient.gender,
+        exam_type=order.exam_type,
+        priority=order.priority,
+        clinical_indication=order.clinical_indication,
+        ordering_physician={
+            "npi_number": order.ordering_physician.npi_number,
+            "last_name": order.ordering_physician.last_name,
+            "first_name": order.ordering_physician.first_name
+        },
+        scheduled_datetime=order.scheduled_datetime,
+        user_id=str(current_user.user_id),
+        ip_address=request.client.host,
+        session_id=request.state.session_id
+    )
+    
+    return {
+        "order_id": order.order_id,
+        "accession_number": accession_number,
+        "status": "PENDING",
+        "hl7_audit_id": audit_id
+    }
+```
+
+### RabbitMQ Consumer Example (Mirth Gateway)
+
+```javascript
+// Mirth Connect Channel: HL7 Outbound Order Processor
+// Source: RabbitMQ Reader (REST API polling)
+// Destination: MLLP Sender to PACS
+
+// Source Transformer (JSON → HL7 v2.5)
+function transformToHL7(jsonPayload) {
+    var msg = createHL7Message('ORM', 'O01');
+    var payload = JSON.parse(jsonPayload);
+    
+    // MSH - Message Header
+    msg.addSegment('MSH');
+    msg.setValue('MSH.3', 'RIS_ENTERPRISE');
+    msg.setValue('MSH.4', 'RADIOLOGY_DEPT');
+    msg.setValue('MSH.5', payload.destination);
+    msg.setValue('MSH.6', 'HOSPITAL_MAIN');
+    msg.setValue('MSH.7', getCurrentTimestamp());
+    msg.setValue('MSH.9', 'ORM^O01^ORM_O01');
+    msg.setValue('MSH.10', payload.message_control_id);
+    msg.setValue('MSH.11', 'P');  // Production
+    msg.setValue('MSH.12', '2.5');
+    
+    // PID - Patient Identification
+    msg.addSegment('PID');
+    msg.setValue('PID.1', '1');
+    msg.setValue('PID.3', payload.patient.mrn + '^^^HOSPITAL^MR');
+    msg.setValue('PID.5', payload.patient.last_name + '^' + payload.patient.first_name + '^' + payload.patient.middle_name);
+    msg.setValue('PID.7', payload.patient.dob);
+    msg.setValue('PID.8', payload.patient.gender);
+    
+    // PV1 - Patient Visit (optional)
+    msg.addSegment('PV1');
+    msg.setValue('PV1.1', '1');
+    msg.setValue('PV1.2', 'O');  // Outpatient
+    
+    // ORC - Common Order
+    msg.addSegment('ORC');
+    msg.setValue('ORC.1', payload.order.order_control);
+    msg.setValue('ORC.2', payload.order.placer_order_number);
+    msg.setValue('ORC.3', payload.order.filler_order_number);
+    msg.setValue('ORC.9', getCurrentTimestamp());
+    msg.setValue('ORC.12', payload.order.ordering_physician.npi + '^' + 
+                          payload.order.ordering_physician.last_name + '^' + 
+                          payload.order.ordering_physician.first_name + '^^^DR^MD');
+    
+    // OBR - Observation Request
+    msg.addSegment('OBR');
+    msg.setValue('OBR.1', '1');
+    msg.setValue('OBR.2', payload.order.placer_order_number);
+    msg.setValue('OBR.3', payload.order.filler_order_number);
+    msg.setValue('OBR.4', payload.order.exam_type + '^EXAM_TYPE^CPT4');
+    msg.setValue('OBR.5', payload.order.priority);
+    msg.setValue('OBR.7', payload.order.scheduled_datetime);
+    msg.setValue('OBR.13', payload.order.clinical_indication);
+    msg.setValue('OBR.16', payload.order.ordering_physician.npi + '^' + 
+                          payload.order.ordering_physician.last_name + '^' + 
+                          payload.order.ordering_physician.first_name + '^^^DR^MD');
+    msg.setValue('OBR.36', payload.order.scheduled_datetime);
+    
+    return msg.toString();
+}
+
+// Destination Connector: MLLP Sender
+// Host: pacs-server.hospital.local
+// Port: 6661
+// TLS: Enabled (TLS 1.2+)
+// Certificate: /opt/mirth/certs/pacs-client.p12
+
+// Destination Response Transformer (process ACK/NACK)
+function processAck(ackMessage) {
+    var msa = ackMessage.getSegment('MSA');
+    var ackCode = msa.getValue('MSA.1');  // AA, AE, AR
+    var messageId = msa.getValue('MSA.2');
+    var textMessage = msa.getValue('MSA.3');
+    
+    var auditId = $('message_headers')['audit_id'];
+    var retryCount = parseInt($('message_headers')['retry_count']);
+    
+    if (ackCode === 'AA') {
+        // Application Accept - success
+        updateAuditLog(auditId, 'SUCCESS', textMessage, '', '');
+        logger.info('ORM^O01 message ' + messageId + ' accepted by PACS');
+    } else if (ackCode === 'AE') {
+        // Application Error - transient, retry
+        updateAuditLog(auditId, 'FAILURE', '', 'NACK_TRANSIENT', textMessage);
+        logger.warn('ORM^O01 message ' + messageId + ' rejected (transient): ' + textMessage);
+        
+        if (retryCount < 5) {
+            // Requeue with retry
+            requeueMessage($('originalMessage'), retryCount + 1);
+        } else {
+            // Max retries exceeded, send to DLQ
+            sendToDLQ($('originalMessage'), 'Max retries exceeded');
+        }
+    } else {
+        // Application Reject - permanent error
+        updateAuditLog(auditId, 'FAILURE', '', 'NACK_PERMANENT', textMessage);
+        logger.error('ORM^O01 message ' + messageId + ' permanently rejected: ' + textMessage);
+        sendToDLQ($('originalMessage'), 'Permanent rejection');
+    }
+}
+
+function getCurrentTimestamp() {
+    return new java.text.SimpleDateFormat('yyyyMMddHHmmss').format(new Date());
+}
+
+function updateAuditLog(auditId, result, ackMessage, errorCode, errorMessage) {
+    // Call FastAPI audit service to update audit log
+    var url = 'http://audit-service:5000/api/audit/hl7/' + auditId;
+    var payload = JSON.stringify({
+        result: result,
+        ack_message: ackMessage,
+        error_code: errorCode,
+        error_message: errorMessage
+    });
+    
+    var http = new org.apache.http.client.methods.HttpPost(url);
+    http.setHeader('Content-Type', 'application/json');
+    http.setEntity(new org.apache.http.entity.StringEntity(payload));
+    
+    var client = org.apache.http.impl.client.HttpClients.createDefault();
+    var response = client.execute(http);
+    client.close();
+}
+
+function requeueMessage(originalMessage, retryCount) {
+    // Publish back to RabbitMQ with incremented retry count
+    var headers = {'retry_count': retryCount.toString()};
+    publishToRabbitMQ('hl7.outbound', 'outbound.order.orm', originalMessage, headers);
+}
+
+function sendToDLQ(originalMessage, reason) {
+    // Publish to dead letter queue
+    publishToRabbitMQ('hl7.dlx', 'dlq.orm', originalMessage, {'dlq_reason': reason});
+}
+```
+
+### Mirth Connect Channel Configuration
+
+```xml
+<!-- Mirth Connect Channel Export -->
+<channel version="4.4.0">
+  <id>hl7-outbound-orm-processor</id>
+  <name>HL7 Outbound ORM Processor</name>
+  <description>Process ORM^O01 order messages from RabbitMQ and send to PACS via MLLP</description>
+  
+  <sourceConnector version="4.4.0">
+    <name>RabbitMQ Reader</name>
+    <properties class="com.mirth.connect.connectors.http.HttpReceiverProperties">
+      <pluginPointName>HTTP Listener</pluginPointName>
+      <host>0.0.0.0</host>
+      <port>8081</port>
+      <responseContentType>application/json</responseContentType>
+      <bodyOnly>true</bodyOnly>
+    </properties>
+    <transformer>
+      <steps>
+        <step>
+          <name>JSON to HL7 ORM</name>
+          <script>transformToHL7(msg)</script>
+          <type>JavaScript</type>
+        </step>
+      </steps>
+    </transformer>
+  </sourceConnector>
+  
+  <destinationConnectors>
+    <connector version="4.4.0">
+      <name>PACS MLLP Sender</name>
+      <properties class="com.mirth.connect.connectors.tcp.TcpSenderProperties">
+        <pluginPointName>MLLP Sender</pluginPointName>
+        <remoteAddress>pacs-server.hospital.local</remoteAddress>
+        <remotePort>6661</remotePort>
+        <transmissionMode>MLLP</transmissionMode>
+        <secure>true</secure>
+        <tlsVersion>TLSv1.2</tlsVersion>
+        <keyStore>/opt/mirth/certs/pacs-client.p12</keyStore>
+        <keyStorePassword>ENCRYPTED:1a2b3c4d5e6f</keyStorePassword>
+        <trustStore>/opt/mirth/certs/truststore.jks</trustStore>
+        <responseTimeout>30000</responseTimeout>
+        <keepConnectionOpen>true</keepConnectionOpen>
+      </properties>
+      <responseTransformer>
+        <steps>
+          <step>
+            <name>Process ACK</name>
+            <script>processAck(msg)</script>
+            <type>JavaScript</type>
+          </step>
+        </steps>
+      </responseTransformer>
+    </connector>
+  </destinationConnectors>
+  
+  <deployScript>
+    logger.info('HL7 Outbound ORM Processor channel deployed');
+  </deployScript>
+  
+  <undeployScript>
+    logger.info('HL7 Outbound ORM Processor channel undeployed');
+  </undeployScript>
+</channel>
+```
+
+---
+
+## End of Section 2
+
+**Document Version:** 1.0  
+**Last Updated:** 2026-05-05  
+**Compliance:** HIPAA Security Rule § 164.312(b) - Audit Controls  
+**HL7 Standard Version:** 2.5  
+**Next Section:** Section 3 - DICOM Integration & PACS Workflow
