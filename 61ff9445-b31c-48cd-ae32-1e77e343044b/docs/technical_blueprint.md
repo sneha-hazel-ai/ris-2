@@ -5840,3 +5840,832 @@ async def search_studies(request: Request):
 **Compliance:** HIPAA Security Rule § 164.312(b) - Audit Controls  
 **DICOM Standard Version:** DICOM PS3.4-2023d  
 **Next Section:** Section 4 - AI/ML Integration & Triage System
+# Section 4: AI Integration Patterns Architecture
+
+## 4.1 Architecture Overview
+
+### System Context
+The Enterprise RIS integrates three AI services for clinical decision support:
+1. **AI Appropriateness Service (Port 5000)**: Order appropriateness scoring (1-9 scale)
+2. **AI Triage Service (Port 5001)**: Worklist prioritization (P5-P1 priority)
+3. **NLP Medical Coding Service (Port 5002)**: CPT/ICD-10 code suggestions
+
+### Integration Pattern
+All AI services follow a consistent integration pattern:
+```
+Core Service (Order/Exam/Reporting) 
+  → Circuit Breaker Wrapper 
+  → Redis Cache Layer (optional)
+  → AI Service HTTP Client
+  → AI Service (FastAPI)
+  → Response Validation
+  → Cache Update (on success)
+  → Return to Core Service
+```
+
+### Key Design Principles
+1. **Graceful Degradation**: Core workflows continue if AI services are unavailable
+2. **Circuit Breaker Protection**: Prevent cascading failures with automatic circuit breaking
+3. **Response Caching**: Reduce latency and AI service load with Redis caching
+4. **Retry with Backoff**: Transient failures handled with exponential backoff
+5. **Timeout Enforcement**: All AI calls timeout after 3 seconds (appropriateness/triage) or 2 seconds (NLP)
+
+### Technology Stack
+- **HTTP Client**: httpx (async support, connection pooling)
+- **Circuit Breaker**: pybreaker library
+- **Cache**: Redis 7+ with redis-py client
+- **Retry Logic**: tenacity library
+- **Monitoring**: Prometheus metrics for success/failure/latency
+
+---
+
+## 4.2 Appropriateness Check Service Integration
+
+### Workflow
+```
+Order Service: Create Order Form
+  ↓
+User clicks "Check Appropriateness"
+  ↓
+Order Service: POST /ai/appropriateness/score
+  ↓
+Circuit Breaker: Check state (CLOSED/OPEN/HALF_OPEN)
+  ↓ (if CLOSED or HALF_OPEN)
+Redis Cache: Check cache key = hash(exam_type, clinical_indication)
+  ↓ (if cache miss)
+HTTP Client: POST to AI Service (timeout 3s)
+  ↓
+AI Service: Score order (1-9 scale)
+  ↓ (on success)
+Redis Cache: Store result (TTL 24 hours)
+Circuit Breaker: Record success
+  ↓
+Order Service: Display score with color coding
+  ↓ (if score < 7)
+Order Service: Show alternative exams
+User: Accept alternative OR Override with justification
+  ↓
+Order Service: Submit order with appropriateness metadata
+```
+
+### Request/Response Contract
+**Request:**
+```python
+{
+    "exam_type": "MRI Brain without contrast",
+    "clinical_indication": "Severe headache for 3 weeks",
+    "patient_age": 45,
+    "patient_gender": "M",
+    "ordering_physician_id": "uuid",
+    "previous_exams": []
+}
+```
+
+**Response (Success):**
+```python
+{
+    "score": 8,
+    "category": "Usually Appropriate",
+    "rationale": "MRI preferred for persistent headache evaluation",
+    "alternatives": [],
+    "guideline_reference": "ACR-2023-HEAD-001",
+    "confidence": 0.92,
+    "cached": False,
+    "response_time_ms": 145
+}
+```
+
+**Response (Low Score with Alternatives):**
+```python
+{
+    "score": 3,
+    "category": "Usually Not Appropriate",
+    "rationale": "MRI not indicated for mild headache without red flags",
+    "alternatives": [
+        {
+            "exam_type": "CT Head without contrast",
+            "score": 6,
+            "rationale": "CT appropriate for initial evaluation"
+        },
+        {
+            "exam_type": "X-Ray Skull",
+            "score": 4,
+            "rationale": "Consider if trauma suspected"
+        }
+    ],
+    "guideline_reference": "ACR-2023-HEAD-002",
+    "confidence": 0.88,
+    "cached": False,
+    "response_time_ms": 210
+}
+```
+
+### Cache Key Strategy
+```python
+cache_key = f"appropriateness:{hashlib.sha256(f'{exam_type}|{clinical_indication}'.encode()).hexdigest()}"
+# Example: "appropriateness:a3f5c8d2e1b4..."
+```
+
+### Cache TTL: 24 hours (86400 seconds)
+
+### Error Handling
+| Error Scenario | Action | User Impact |
+|---|---|---|
+| Timeout (>3s) | Log error, proceed without score | Order continues, manual review flagged |
+| AI Service unavailable (503) | Circuit breaker opens, return cached result if available | Degraded functionality, order continues |
+| Invalid response format | Log error, proceed without score | Order continues, alert sent to admin |
+| Low confidence (<0.7) | Return score with manual review flag | User sees score but flag for review |
+| Cache unavailable | Call AI service directly | Slower response, no caching benefit |
+
+---
+
+## 4.3 Triage Scoring Service Integration
+
+### Workflow
+```
+Exam Service: DICOM images received webhook
+  ↓
+Exam Service: Update exam status = "COMPLETED"
+  ↓
+Exam Service: POST /ai/triage/score
+  ↓
+Circuit Breaker: Check state (CLOSED/OPEN/HALF_OPEN)
+  ↓ (if CLOSED or HALF_OPEN)
+HTTP Client: POST to AI Service (timeout 3s)
+  ↓
+AI Triage Service: Phase 1 - Keyword detection (<1s)
+  ↓
+AI Triage Service: Phase 2 - Computer vision analysis (<2s)
+  ↓
+AI Triage Service: Return priority (P5-P1) with rationale
+  ↓ (on success)
+Circuit Breaker: Record success
+Exam Service: Add exam to Reporting Service worklist with priority
+  ↓
+Reporting Service: Broadcast worklist update via WebSocket
+  ↓
+Radiologist Portal: Display exam with priority badge (🔴 P5, 🟠 P4, 🟡 P3, 🟢 P2, ⚪ P1)
+```
+
+### Request/Response Contract
+**Request:**
+```python
+{
+    "exam_id": "uuid",
+    "study_uid": "1.2.840.113619.2.xxx",
+    "clinical_indication": "Severe headache, acute onset",
+    "exam_type": "CT Head",
+    "patient_age": 68,
+    "ordering_priority": "STAT",
+    "orthanc_url": "http://localhost:8042"
+}
+```
+
+**Response (P5 Critical - ICH Detected):**
+```python
+{
+    "priority": "P5",
+    "priority_label": "Critical",
+    "rationale": "ICH detected with high confidence. Urgent radiologist review required.",
+    "keyword_matches": [
+        {"keyword": "acute", "confidence": 0.95},
+        {"keyword": "severe", "confidence": 0.88}
+    ],
+    "cv_analysis": {
+        "performed": True,
+        "ich_detected": True,
+        "confidence": 0.92,
+        "regions": [
+            {
+                "series_number": 2,
+                "instance_number": 15,
+                "bounding_box": {"x": 120, "y": 85, "width": 45, "height": 38}
+            }
+        ]
+    },
+    "recommended_reading_time": "Within 1 hour",
+    "response_time_ms": 2850
+}
+```
+
+**Response (P3 Semi-Urgent - Keyword Only):**
+```python
+{
+    "priority": "P3",
+    "priority_label": "Semi-Urgent",
+    "rationale": "Severe symptoms detected. Standard urgent review.",
+    "keyword_matches": [
+        {"keyword": "severe", "confidence": 0.88},
+        {"keyword": "headache", "confidence": 0.91}
+    ],
+    "cv_analysis": {
+        "performed": True,
+        "ich_detected": False,
+        "confidence": 0.05,
+        "regions": []
+    },
+    "recommended_reading_time": "Within 4 hours",
+    "response_time_ms": 2410
+}
+```
+
+### Priority Scale
+| Priority | Label | Criteria | Reading Time | Badge |
+|---|---|---|---|---|
+| P5 | Critical | Stroke/trauma/hemorrhage keywords OR ICH detected (>0.7 confidence) | Within 1 hour | 🔴 |
+| P4 | Urgent | PE, acute symptoms | Within 2 hours | 🟠 |
+| P3 | Semi-Urgent | Severe symptoms, pain level 7+ | Within 4 hours | 🟡 |
+| P2 | Routine | Standard follow-up | Within 24 hours | 🟢 |
+| P1 | Low Priority | Historical/comparison exams | Within 48 hours | ⚪ |
+
+### Error Handling
+| Error Scenario | Action | User Impact |
+|---|---|---|
+| Timeout (>3s) | Log error, default to P3 (semi-urgent) | Exam prioritized as semi-urgent for safety |
+| AI Service unavailable (503) | Circuit breaker opens, default to P3 | Degraded functionality, safe default priority |
+| DICOM retrieval failure | Skip CV analysis, use keyword-only priority | Priority based on clinical indication only |
+| Invalid response format | Log error, default to P3 | Safe default, alert sent to admin |
+| Orthanc unavailable | Skip CV analysis, use keyword-only priority | Degraded functionality, keyword-based priority |
+
+### Cache Strategy
+**Note**: Triage results are NOT cached because:
+1. CV analysis is image-specific (different DICOM instances → different results)
+2. Priority may change if additional images arrive
+3. Results must reflect latest clinical context
+
+---
+
+## 4.4 Circuit Breaker Pattern
+
+### States
+```
+CLOSED (Normal Operation)
+  ↓ (failure_count >= failure_threshold)
+OPEN (Fail Fast)
+  ↓ (after recovery_timeout seconds)
+HALF_OPEN (Test Recovery)
+  ↓ (success_count >= success_threshold)
+CLOSED (Recovery Complete)
+  
+  OR
+  
+HALF_OPEN (Test Recovery)
+  ↓ (failure detected)
+OPEN (Back to Fail Fast)
+```
+
+### Configuration
+```python
+CIRCUIT_BREAKER_CONFIG = {
+    "appropriateness_service": {
+        "failure_threshold": 5,        # Open after 5 consecutive failures
+        "recovery_timeout": 60,        # Try half-open after 60 seconds
+        "success_threshold": 2,        # Close after 2 consecutive successes in half-open
+        "expected_exception": (TimeoutError, httpx.HTTPStatusError),
+    },
+    "triage_service": {
+        "failure_threshold": 5,
+        "recovery_timeout": 60,
+        "success_threshold": 2,
+        "expected_exception": (TimeoutError, httpx.HTTPStatusError),
+    },
+    "coding_service": {
+        "failure_threshold": 3,        # More sensitive - open after 3 failures
+        "recovery_timeout": 30,        # Shorter recovery timeout
+        "success_threshold": 2,
+        "expected_exception": (TimeoutError, httpx.HTTPStatusError),
+    }
+}
+```
+
+### Failure Detection
+A failure is counted when:
+1. HTTP request times out (>3s for AI services, >2s for NLP)
+2. HTTP status code is 5xx (500-599)
+3. Connection error (service unreachable)
+4. Response validation fails (invalid JSON or missing required fields)
+
+### Half-Open Behavior
+When circuit breaker enters HALF_OPEN state:
+1. Allow ONE request through to test service recovery
+2. If request succeeds → increment success_count
+3. If success_count >= success_threshold → transition to CLOSED
+4. If request fails → transition back to OPEN, reset recovery timer
+
+### Monitoring
+```python
+# Prometheus metrics
+circuit_breaker_state = Gauge(
+    "circuit_breaker_state",
+    "Circuit breaker state (0=CLOSED, 1=OPEN, 2=HALF_OPEN)",
+    ["service_name"]
+)
+
+circuit_breaker_failures = Counter(
+    "circuit_breaker_failures_total",
+    "Total circuit breaker failures",
+    ["service_name"]
+)
+
+circuit_breaker_opens = Counter(
+    "circuit_breaker_opens_total",
+    "Total circuit breaker open events",
+    ["service_name"]
+)
+```
+
+---
+
+## 4.5 Response Caching Strategy with Redis
+
+### Cache Architecture
+```
+Client Request
+  ↓
+Service Layer: Check circuit breaker
+  ↓ (if CLOSED or HALF_OPEN)
+Cache Layer: Generate cache key
+  ↓
+Redis: GET cache_key
+  ↓ (if HIT)
+Return cached response (update metrics)
+  
+  ↓ (if MISS)
+AI Service: Call HTTP endpoint
+  ↓ (on success)
+Redis: SET cache_key value EX ttl
+  ↓
+Return response
+```
+
+### Cache Key Patterns
+```python
+# Appropriateness scores
+appropriateness:{sha256(exam_type|clinical_indication)}
+
+# CPT/ICD-10 code lookups
+cpt_code:{cpt_code}
+icd10_code:{icd10_code}
+
+# Insurance eligibility (if cached)
+eligibility:{patient_id}:{payer_id}
+```
+
+### TTL Strategy
+| Cache Type | TTL | Rationale |
+|---|---|---|
+| Appropriateness scores | 24 hours (86400s) | Clinical guidelines change infrequently |
+| CPT code descriptions | 7 days (604800s) | CPT codes are stable year-round |
+| ICD-10 code descriptions | 7 days (604800s) | ICD-10 codes are stable year-round |
+| Insurance eligibility | 1 hour (3600s) | Eligibility can change daily |
+| Triage results | NOT CACHED | Image-specific analysis |
+
+### Cache Invalidation
+**Manual Invalidation Triggers:**
+1. ACR guidelines updated → Invalidate all `appropriateness:*` keys
+2. CPT/ICD-10 codes updated → Invalidate specific code keys
+3. Admin override → Invalidate specific cache key
+
+**Automatic Expiration:**
+All keys expire automatically based on TTL (no need for explicit invalidation in most cases)
+
+### Redis Configuration
+```python
+# Redis connection pool
+redis_pool = redis.ConnectionPool(
+    host=os.getenv("REDIS_HOST", "localhost"),
+    port=int(os.getenv("REDIS_PORT", 4379)),
+    db=0,
+    max_connections=50,
+    socket_connect_timeout=2,
+    socket_timeout=2,
+    decode_responses=True
+)
+
+redis_client = redis.Redis(connection_pool=redis_pool)
+```
+
+### Cache Miss Handling
+```python
+async def get_with_cache(cache_key: str, fetch_fn: Callable, ttl: int = 3600):
+    """Get value from cache or fetch and cache"""
+    # Try cache first
+    cached_value = redis_client.get(cache_key)
+    if cached_value:
+        cache_hit_counter.inc()
+        return json.loads(cached_value)
+    
+    # Cache miss - fetch from source
+    cache_miss_counter.inc()
+    value = await fetch_fn()
+    
+    # Store in cache
+    redis_client.setex(cache_key, ttl, json.dumps(value))
+    return value
+```
+
+### Cache Monitoring
+```python
+# Prometheus metrics
+cache_hits = Counter("cache_hits_total", "Total cache hits", ["cache_type"])
+cache_misses = Counter("cache_misses_total", "Total cache misses", ["cache_type"])
+cache_hit_rate = Gauge("cache_hit_rate", "Cache hit rate percentage", ["cache_type"])
+
+# Calculate hit rate every 60 seconds
+def update_cache_hit_rate():
+    for cache_type in ["appropriateness", "cpt_code", "icd10_code"]:
+        hits = cache_hits.labels(cache_type=cache_type)._value.get()
+        misses = cache_misses.labels(cache_type=cache_type)._value.get()
+        total = hits + misses
+        if total > 0:
+            hit_rate = (hits / total) * 100
+            cache_hit_rate.labels(cache_type=cache_type).set(hit_rate)
+```
+
+---
+
+## 4.6 Retry Logic with Exponential Backoff
+
+### Retry Strategy
+```
+Attempt 1: Call AI service immediately
+  ↓ (if transient failure)
+Wait 2 seconds
+  ↓
+Attempt 2: Retry call
+  ↓ (if transient failure)
+Wait 4 seconds (2 * 2)
+  ↓
+Attempt 3: Retry call
+  ↓ (if transient failure)
+Wait 8 seconds (4 * 2)
+  ↓
+Final failure: Return error to caller
+```
+
+### Retry Configuration
+```python
+RETRY_CONFIG = {
+    "appropriateness_service": {
+        "max_attempts": 3,
+        "initial_delay": 2.0,        # seconds
+        "max_delay": 10.0,           # seconds
+        "backoff_multiplier": 2.0,
+        "jitter": 0.2,               # ±20% randomness
+        "retry_on": (TimeoutError, httpx.ConnectError, httpx.HTTPStatusError),
+        "retry_on_status": [429, 500, 502, 503, 504],  # HTTP status codes to retry
+    },
+    "triage_service": {
+        "max_attempts": 3,
+        "initial_delay": 2.0,
+        "max_delay": 10.0,
+        "backoff_multiplier": 2.0,
+        "jitter": 0.2,
+        "retry_on": (TimeoutError, httpx.ConnectError, httpx.HTTPStatusError),
+        "retry_on_status": [429, 500, 502, 503, 504],
+    },
+    "coding_service": {
+        "max_attempts": 2,           # Fewer retries - faster failure for manual fallback
+        "initial_delay": 1.0,
+        "max_delay": 5.0,
+        "backoff_multiplier": 2.0,
+        "jitter": 0.2,
+        "retry_on": (TimeoutError, httpx.ConnectError, httpx.HTTPStatusError),
+        "retry_on_status": [429, 500, 502, 503, 504],
+    }
+}
+```
+
+### Transient vs Permanent Failures
+**Transient Failures (RETRY):**
+- Timeout errors (service temporarily slow)
+- Connection errors (network blip)
+- HTTP 429 (rate limit - temporary)
+- HTTP 500, 502, 503, 504 (temporary server issues)
+
+**Permanent Failures (DO NOT RETRY):**
+- HTTP 400 (bad request - won't succeed on retry)
+- HTTP 401, 403 (authentication/authorization - needs config fix)
+- HTTP 404 (endpoint not found - wrong URL)
+- Validation errors (invalid response format)
+
+### Jitter
+Add randomness to prevent thundering herd:
+```python
+actual_delay = base_delay * (1 + random.uniform(-jitter, +jitter))
+# Example: base_delay=4s, jitter=0.2 → actual_delay between 3.2s and 4.8s
+```
+
+### Retry Monitoring
+```python
+# Prometheus metrics
+retry_attempts = Counter(
+    "ai_service_retry_attempts_total",
+    "Total retry attempts",
+    ["service_name", "attempt_number"]
+)
+
+retry_success_after_retry = Counter(
+    "ai_service_retry_success_total",
+    "Successful requests after retry",
+    ["service_name", "attempt_number"]
+)
+
+retry_exhausted = Counter(
+    "ai_service_retry_exhausted_total",
+    "Requests that exhausted all retries",
+    ["service_name"]
+)
+```
+
+---
+
+## 4.7 Error Handling Matrix
+
+### Error Classification
+| Error Type | HTTP Status | Action | Retry | Circuit Breaker | User Impact |
+|---|---|---|---|---|---|
+| **Timeout** | - | Log, proceed with degradation | YES (3 attempts) | Count as failure | Workflow continues without AI score |
+| **Connection Error** | - | Log, proceed with degradation | YES (3 attempts) | Count as failure | Workflow continues without AI score |
+| **Rate Limit** | 429 | Wait and retry | YES (3 attempts) | NO | Delayed response, eventual success |
+| **Bad Request** | 400 | Log, return error | NO | NO | Developer error, needs fix |
+| **Unauthorized** | 401 | Log, alert admin | NO | Count as failure | Configuration issue, needs admin fix |
+| **Forbidden** | 403 | Log, alert admin | NO | Count as failure | Authorization issue, needs admin fix |
+| **Not Found** | 404 | Log, return error | NO | NO | Endpoint configuration error |
+| **Internal Server Error** | 500 | Log, retry | YES (3 attempts) | Count as failure | Temporary AI service issue |
+| **Bad Gateway** | 502 | Log, retry | YES (3 attempts) | Count as failure | Temporary network issue |
+| **Service Unavailable** | 503 | Log, retry | YES (3 attempts) | Count as failure | AI service overloaded or down |
+| **Gateway Timeout** | 504 | Log, retry | YES (3 attempts) | Count as failure | AI service slow or unreachable |
+| **Invalid Response** | 200 | Log, return error | NO | Count as failure | AI service bug, needs investigation |
+| **Low Confidence** | 200 | Flag for manual review | NO | NO | Valid response, needs human verification |
+
+### Graceful Degradation Strategies
+| Service | Degradation Strategy | User Experience |
+|---|---|---|
+| **Appropriateness Service** | Proceed without score, flag for manual review | Order continues, physician sees "AI unavailable - manual review required" |
+| **Triage Service** | Default to P3 (semi-urgent) priority | Exam added to worklist with safe default priority |
+| **Coding Service** | Allow manual code entry | Radiologist/billing specialist enters codes manually |
+
+### Error Response Format
+```python
+{
+    "error": {
+        "code": "AI_SERVICE_TIMEOUT",
+        "message": "AI appropriateness service timed out after 3 seconds",
+        "service": "appropriateness",
+        "timestamp": "2026-05-05T20:15:30Z",
+        "request_id": "uuid",
+        "retry_attempted": True,
+        "retry_count": 3,
+        "fallback_applied": True,
+        "fallback_reason": "Proceeded without AI score - manual review required"
+    }
+}
+```
+
+### Alerting Rules
+**Critical Alerts (PagerDuty):**
+1. Circuit breaker OPEN for >5 minutes
+2. Error rate >10% over 5-minute window
+3. All retries exhausted for >10 requests in 1 minute
+
+**Warning Alerts (Slack):**
+1. Cache hit rate <70% (expected 80%)
+2. Average response time >2 seconds (expected <1s with cache)
+3. Low confidence responses (confidence <0.7) >5% of requests
+
+**Info Alerts (Logs only):**
+1. Individual request retries
+2. Cache misses
+3. Successful recovery from errors
+
+---
+
+## 4.8 Production Code Examples
+
+### Circuit Breaker Wrapper
+```python
+from pybreaker import CircuitBreaker
+from typing import Callable, TypeVar, Any
+import logging
+
+logger = logging.getLogger(__name__)
+
+T = TypeVar('T')
+
+class AIServiceCircuitBreaker:
+    """Circuit breaker wrapper for AI service calls"""
+    
+    def __init__(self, service_name: str, failure_threshold: int = 5, 
+                 recovery_timeout: int = 60, success_threshold: int = 2):
+        self.service_name = service_name
+        self.breaker = CircuitBreaker(
+            fail_max=failure_threshold,
+            reset_timeout=recovery_timeout,
+            success_threshold=success_threshold,
+            listeners=[self._on_open, self._on_close, self._on_half_open]
+        )
+    
+    def _on_open(self, breaker, last_failure):
+        logger.error(f"Circuit breaker OPEN for {self.service_name}: {last_failure}")
+        circuit_breaker_state.labels(service_name=self.service_name).set(1)
+        circuit_breaker_opens.labels(service_name=self.service_name).inc()
+    
+    def _on_close(self, breaker):
+        logger.info(f"Circuit breaker CLOSED for {self.service_name}")
+        circuit_breaker_state.labels(service_name=self.service_name).set(0)
+    
+    def _on_half_open(self, breaker):
+        logger.info(f"Circuit breaker HALF_OPEN for {self.service_name}")
+        circuit_breaker_state.labels(service_name=self.service_name).set(2)
+    
+    async def call(self, fn: Callable[..., T], *args, **kwargs) -> T:
+        """Execute function with circuit breaker protection"""
+        try:
+            return await self.breaker.call_async(fn, *args, **kwargs)
+        except Exception as e:
+            logger.error(f"Circuit breaker failure for {self.service_name}: {e}")
+            circuit_breaker_failures.labels(service_name=self.service_name).inc()
+            raise
+```
+
+### AI Service Client with Retry and Caching
+```python
+import httpx
+import hashlib
+import json
+from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+from typing import Optional, Dict, Any
+
+class AIAppropriatenessClient:
+    """Client for AI Appropriateness Service with caching and retry"""
+    
+    def __init__(self, base_url: str, redis_client, circuit_breaker: AIServiceCircuitBreaker):
+        self.base_url = base_url
+        self.redis = redis_client
+        self.circuit_breaker = circuit_breaker
+        self.client = httpx.AsyncClient(timeout=3.0)
+    
+    def _generate_cache_key(self, exam_type: str, clinical_indication: str) -> str:
+        """Generate cache key from exam type and indication"""
+        key_data = f"{exam_type}|{clinical_indication}"
+        hash_value = hashlib.sha256(key_data.encode()).hexdigest()
+        return f"appropriateness:{hash_value}"
+    
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(multiplier=2, min=2, max=10),
+        retry=retry_if_exception_type((TimeoutError, httpx.ConnectError, httpx.HTTPStatusError)),
+        reraise=True
+    )
+    async def _call_ai_service(self, request_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Call AI service with retry logic"""
+        response = await self.client.post(
+            f"{self.base_url}/ai/appropriateness/score",
+            json=request_data
+        )
+        response.raise_for_status()
+        return response.json()
+    
+    async def check_appropriateness(
+        self,
+        exam_type: str,
+        clinical_indication: str,
+        patient_age: int,
+        patient_gender: str,
+        ordering_physician_id: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Check order appropriateness with caching"""
+        
+        # Generate cache key
+        cache_key = self._generate_cache_key(exam_type, clinical_indication)
+        
+        # Try cache first
+        cached_result = self.redis.get(cache_key)
+        if cached_result:
+            logger.info(f"Cache HIT for {cache_key}")
+            cache_hits.labels(cache_type="appropriateness").inc()
+            result = json.loads(cached_result)
+            result["cached"] = True
+            return result
+        
+        logger.info(f"Cache MISS for {cache_key}")
+        cache_misses.labels(cache_type="appropriateness").inc()
+        
+        # Prepare request
+        request_data = {
+            "exam_type": exam_type,
+            "clinical_indication": clinical_indication,
+            "patient_age": patient_age,
+            "patient_gender": patient_gender,
+            "ordering_physician_id": ordering_physician_id,
+            "previous_exams": []
+        }
+        
+        try:
+            # Call AI service through circuit breaker
+            result = await self.circuit_breaker.call(
+                self._call_ai_service,
+                request_data
+            )
+            
+            # Cache successful result
+            result["cached"] = False
+            self.redis.setex(cache_key, 86400, json.dumps(result))  # 24 hour TTL
+            
+            return result
+            
+        except CircuitBreakerError:
+            logger.error("Circuit breaker OPEN - AI service unavailable")
+            return {
+                "error": {
+                    "code": "AI_SERVICE_UNAVAILABLE",
+                    "message": "AI appropriateness service is temporarily unavailable",
+                    "fallback_applied": True
+                }
+            }
+        except Exception as e:
+            logger.error(f"AI service call failed after retries: {e}")
+            return {
+                "error": {
+                    "code": "AI_SERVICE_ERROR",
+                    "message": str(e),
+                    "fallback_applied": True
+                }
+            }
+```
+
+### Order Service Integration
+```python
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from typing import Optional
+
+router = APIRouter(prefix="/orders", tags=["orders"])
+
+class AppropriatenessCheckRequest(BaseModel):
+    exam_type: str
+    clinical_indication: str
+    patient_age: int
+    patient_gender: str
+
+class AppropriatenessCheckResponse(BaseModel):
+    score: Optional[int] = None
+    category: Optional[str] = None
+    rationale: Optional[str] = None
+    alternatives: list = []
+    confidence: Optional[float] = None
+    cached: bool = False
+    ai_available: bool = True
+    manual_review_required: bool = False
+
+@router.post("/check-appropriateness", response_model=AppropriatenessCheckResponse)
+async def check_appropriateness(
+    request: AppropriatenessCheckRequest,
+    ai_client: AIAppropriatenessClient = Depends(get_ai_client),
+    current_user: User = Depends(get_current_user)
+):
+    """Check order appropriateness using AI service"""
+    
+    # Call AI service
+    result = await ai_client.check_appropriateness(
+        exam_type=request.exam_type,
+        clinical_indication=request.clinical_indication,
+        patient_age=request.patient_age,
+        patient_gender=request.patient_gender,
+        ordering_physician_id=str(current_user.user_id)
+    )
+    
+    # Handle error response
+    if "error" in result:
+        logger.warning(f"AI service unavailable: {result['error']}")
+        return AppropriatenessCheckResponse(
+            ai_available=False,
+            manual_review_required=True
+        )
+    
+    # Handle low confidence
+    if result.get("confidence", 1.0) < 0.7:
+        result["manual_review_required"] = True
+    
+    return AppropriatenessCheckResponse(**result)
+```
+
+---
+
+## Summary
+
+This AI Integration Patterns architecture provides:
+
+1. **Graceful Degradation**: Core workflows continue if AI services fail
+2. **Circuit Breaker Protection**: Prevents cascading failures with automatic recovery
+3. **Response Caching**: 80% cache hit rate reduces AI service load and latency
+4. **Retry with Backoff**: Transient failures handled automatically
+5. **Comprehensive Error Handling**: All error scenarios mapped to user-friendly outcomes
+6. **Production-Ready Code**: Complete implementations with monitoring and observability
+
+**Key Metrics:**
+- Cache hit rate: 80% target (24-hour TTL for appropriateness scores)
+- Response time: <50ms (cache hit), <3s (cache miss)
+- Error rate: <1% with circuit breaker and retry logic
+- Availability: 99.9% (graceful degradation ensures workflows continue)
