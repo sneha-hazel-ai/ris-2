@@ -1,0 +1,73 @@
+sequenceDiagram
+    participant Physician as Referring Physician
+    participant Portal as Referring Portal
+    participant Kong as API Gateway
+    participant Auth as Auth Service
+    participant Order as Order Service
+    participant AI as Appropriateness AI
+    participant Patient as Patient Service
+    participant Scheduling as Scheduling Service
+    participant HL7 as HL7 Broker
+    participant EMR as External EMR
+    participant DB as PostgreSQL
+    participant Audit as Audit Logger
+    
+    %% Authentication
+    Physician->>Portal: Login with credentials
+    Portal->>Kong: POST /auth/login
+    Kong->>Auth: Authenticate
+    Auth->>DB: Verify credentials + MFA
+    Auth->>Audit: Log LOGIN event
+    Auth-->>Kong: JWT token
+    Kong-->>Portal: Access token
+    Portal-->>Physician: Dashboard view
+    
+    %% Patient Search
+    Physician->>Portal: Search patient by MRN
+    Portal->>Kong: GET /patients?mrn=123456
+    Kong->>Auth: Verify JWT
+    Kong->>Patient: Query patient
+    Patient->>DB: SELECT patient WHERE mrn=123456
+    DB-->>Patient: Patient record
+    Patient->>Audit: Log VIEW_PATIENT (PHI)
+    Patient-->>Portal: Patient demographics
+    Portal-->>Physician: Display patient info
+    
+    %% Order Creation
+    Physician->>Portal: Create imaging order<br/>(Exam: MRI Brain, Indication: "severe headache")
+    Portal->>Kong: POST /orders
+    Kong->>Auth: Verify JWT + permission (orders:create)
+    Kong->>Order: Create order
+    
+    %% AI Appropriateness Check
+    Order->>AI: POST /appropriateness/score<br/>(exam_type, clinical_indication, patient_age)
+    AI->>DB: Query clinical guidelines
+    AI->>AI: Match keywords: "severe headache"<br/>Score exam appropriateness (1-9)
+    AI-->>Order: Score: 8 (Usually Appropriate)<br/>Rationale: "MRI preferred for headache"
+    
+    alt Appropriateness Score < 7 (Usually Not Appropriate)
+        Order-->>Portal: Show warning + alternatives
+        Portal-->>Physician: Review alternatives
+        Physician->>Portal: Override with justification
+        Portal->>Order: Proceed with justification
+    end
+    
+    %% Store Order
+    Order->>DB: INSERT INTO orders<br/>(patient_id, exam_type, indication,<br/>appropriateness_score, status='PENDING')
+    Order->>Audit: Log CREATE_ORDER (PHI)
+    
+    %% Generate HL7 ORM
+    Order->>HL7: Generate HL7 ORM^O01 message
+    HL7->>HL7: Transform to HL7 v2.x format<br/>(MSH, PID, ORC, OBR segments)
+    HL7->>EMR: Send ORM via MLLP/TLS
+    EMR-->>HL7: ACK (acknowledgment)
+    HL7-->>Order: HL7 transmission confirmed
+    
+    %% Trigger Scheduling
+    Order->>Scheduling: Notify new order ready for scheduling
+    Scheduling->>DB: Update order status='SCHEDULED_PENDING'
+    
+    Order-->>Portal: Order created successfully<br/>Order ID: ORD-2026-001
+    Portal-->>Physician: Confirmation + next steps
+    
+    Note over Physician,Audit: Total time: ~5 seconds<br/>(3s for AI appropriateness check)

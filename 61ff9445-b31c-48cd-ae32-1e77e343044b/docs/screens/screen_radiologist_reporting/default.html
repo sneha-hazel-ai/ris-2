@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radiologist Portal - 3-Pane Reporting Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #212529;
+            overflow: hidden;
+        }
+        
+        /* 3-Pane Layout Container */
+        .reporting-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        /* LEFT PANE - Patient Information */
+        .left-pane {
+            width: 350px;
+            min-width: 350px;
+            background-color: #FFFFFF;
+            border-left: 4px solid #007BFF;
+            padding: 16px;
+            overflow-y: auto;
+            border-right: 1px solid #E0E0E0;
+            /* Resize handle indicator */
+        }
+        
+        /* MIDDLE PANE - PACS Viewer */
+        .middle-pane {
+            flex: 1;
+            background-color: #000000;
+            display: flex;
+            flex-direction: column;
+            min-width: 600px;
+            border-right: 1px solid #E0E0E0;
+            /* Resize handle indicator */
+        }
+        
+        /* RIGHT PANE - Structured Reporting */
+        .right-pane {
+            width: 400px;
+            min-width: 400px;
+            background-color: #FFFFFF;
+            padding: 16px;
+            overflow-y: auto;
+        }
+        
+        /* Left Pane Sections */
+        .section {
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #E9ECEF;
+        }
+        
+        .section:last-child {
+            border-bottom: none;
+        }
+        
+        .section-title {
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            color: #495057;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+        
+        .patient-info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        
+        .patient-info-label {
+            font-weight: 500;
+            color: #6C757D;
+        }
+        
+        .patient-info-value {
+            font-weight: 600;
+            color: #212529;
+        }
+        
+        .clinical-history {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #CED4DA;
+            border-radius: 4px;
+            font-size: 13px;
+            line-height: 1.5;
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        /* Accordion for Prior Exams */
+        .accordion-item {
+            border: 1px solid #DEE2E6;
+            border-radius: 4px;
+            margin-bottom: 8px;
+        }
+        
+        .accordion-header {
+            background-color: #F8F9FA;
+            padding: 10px 12px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .accordion-header:hover {
+            background-color: #E9ECEF;
+        }
+        
+        .accordion-content {
+            padding: 12px;
+            display: block;
+        }
+        
+        .prior-exam-item {
+            padding: 8px;
+            background-color: #F8F9FA;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .compare-link {
+            color: #007BFF;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 13px;
+        }
+        
+        .compare-link:hover {
+            text-decoration: underline;
+        }
+        
+        .lab-value {
+            padding: 8px;
+            background-color: #FFF3CD;
+            border-left: 3px solid #FFC107;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        
+        .lab-elevated {
+            color: #856404;
+            font-weight: 500;
+        }
+        
+        .alert-box {
+            background-color: #F8D7DA;
+            border: 1px solid #F5C2C7;
+            border-left: 3px solid #DC3545;
+            padding: 10px;
+            border-radius: 4px;
+            color: #842029;
+            font-weight: 500;
+        }
+        
+        .physician-info {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .physician-name {
+            font-weight: 600;
+            color: #212529;
+        }
+        
+        .physician-specialty {
+            color: #6C757D;
+            font-size: 13px;
+        }
+        
+        .physician-phone {
+            color: #007BFF;
+            margin-top: 4px;
+        }
+        
+        /* Middle Pane - PACS Viewer */
+        .viewer-toolbar {
+            background-color: #1A1A1A;
+            padding: 10px 16px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #333333;
+        }
+        
+        .toolbar-btn {
+            background-color: #343A40;
+            color: #FFFFFF;
+            border: 1px solid #495057;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        
+        .toolbar-btn:hover {
+            background-color: #495057;
+        }
+        
+        .toolbar-btn.active {
+            background-color: #007BFF;
+            border-color: #007BFF;
+        }
+        
+        .viewer-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+        
+        .pacs-placeholder {
+            background-color: #2A2A2A;
+            width: 100%;
+            max-width: 800px;
+            height: 600px;
+            border: 2px solid #444444;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .pacs-label {
+            color: #AAAAAA;
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+        
+        .series-thumbnails {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        
+        .thumbnail {
+            width: 100px;
+            height: 100px;
+            background-color: #444444;
+            border: 2px solid #666666;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #CCCCCC;
+            font-size: 11px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        
+        .thumbnail:hover {
+            border-color: #007BFF;
+        }
+        
+        .thumbnail.active {
+            border-color: #007BFF;
+            background-color: #1A3A5A;
+        }
+        
+        .measurement-overlay {
+            position: absolute;
+            top: 100px;
+            left: 150px;
+            background-color: rgba(0, 123, 255, 0.9);
+            color: #FFFFFF;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .series-navigator {
+            background-color: #1A1A1A;
+            padding: 12px 16px;
+            border-top: 1px solid #333333;
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+        }
+        
+        .series-item {
+            background-color: #343A40;
+            padding: 8px 16px;
+            border-radius: 4px;
+            color: #FFFFFF;
+            font-size: 12px;
+            white-space: nowrap;
+            cursor: pointer;
+            border: 1px solid #495057;
+            transition: background-color 0.2s;
+        }
+        
+        .series-item:hover {
+            background-color: #495057;
+        }
+        
+        .series-item.active {
+            background-color: #007BFF;
+            border-color: #007BFF;
+        }
+        
+        .series-frames {
+            color: #ADB5BD;
+            font-size: 11px;
+        }
+        
+        /* Right Pane - Structured Reporting */
+        .reporting-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #007BFF;
+        }
+        
+        .reporting-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #212529;
+        }
+        
+        .auto-save-indicator {
+            color: #28A745;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .template-selector {
+            margin-bottom: 20px;
+        }
+        
+        .template-label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: #495057;
+        }
+        
+        .template-dropdown {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #CED4DA;
+            border-radius: 4px;
+            font-size: 14px;
+            background-color: #FFFFFF;
+        }
+        
+        /* Voice-to-Text Integration */
+        .voice-dictation {
+            margin-bottom: 24px;
+            padding: 16px;
+            background-color: #F8F9FA;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .mic-button-container {
+            margin-bottom: 12px;
+        }
+        
+        .mic-button {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .mic-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Mic Button States */
+        .mic-button.inactive {
+            background-color: #6C757D;
+            color: #FFFFFF;
+        }
+        
+        .mic-button.listening {
+            background-color: #007BFF;
+            color: #FFFFFF;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .mic-button.processing {
+            background-color: #FF9800;
+            color: #FFFFFF;
+        }
+        
+        .mic-button.active {
+            background-color: #28A745;
+            color: #FFFFFF;
+        }
+        
+        .mic-button.error {
+            background-color: #DC3545;
+            color: #FFFFFF;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 4px 8px rgba(0, 123, 255, 0.4);
+            }
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 8px 16px rgba(0, 123, 255, 0.6);
+            }
+        }
+        
+        .mic-status {
+            font-size: 13px;
+            color: #495057;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+        
+        .voice-command-note {
+            font-size: 11px;
+            color: #6C757D;
+            font-style: italic;
+            margin-top: 8px;
+        }
+        
+        /* Report Sections */
+        .report-sections {
+            margin-bottom: 20px;
+        }
+        
+        .report-section {
+            margin-bottom: 16px;
+        }
+        
+        .report-section-header {
+            background-color: #E9ECEF;
+            padding: 10px 12px;
+            cursor: pointer;
+            font-weight: 600;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.2s;
+        }
+        
+        .report-section-header:hover {
+            background-color: #DEE2E6;
+        }
+        
+        .report-section-content {
+            padding: 12px 0;
+            display: block;
+        }
+        
+        .report-textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #CED4DA;
+            border-radius: 4px;
+            font-size: 13px;
+            line-height: 1.6;
+            resize: vertical;
+            font-family: "Courier New", monospace;
+        }
+        
+        .report-textarea.large {
+            min-height: 200px;
+        }
+        
+        .report-textarea:focus {
+            outline: none;
+            border-color: #007BFF;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+        }
+        
+        .critical-finding {
+            margin-bottom: 16px;
+            padding: 12px;
+            background-color: #FFF3CD;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .critical-checkbox {
+            margin-right: 8px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .critical-label {
+            font-weight: 500;
+            color: #856404;
+            cursor: pointer;
+        }
+        
+        .addendum-note {
+            font-size: 12px;
+            color: #6C757D;
+            padding: 10px;
+            background-color: #F8F9FA;
+            border-radius: 4px;
+            margin-bottom: 16px;
+        }
+        
+        .report-actions {
+            display: flex;
+            gap: 12px;
+            padding-top: 16px;
+            border-top: 1px solid #DEE2E6;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 4px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+        
+        .btn-secondary {
+            background-color: #6C757D;
+            color: #FFFFFF;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5A6268;
+        }
+        
+        .btn-primary {
+            background-color: #007BFF;
+            color: #FFFFFF;
+        }
+        
+        .btn-primary:hover {
+            background-color: #0069D9;
+        }
+        
+        /* Responsive - Tablet View */
+        @media (max-width: 1200px) {
+            .reporting-container {
+                flex-direction: column;
+                overflow-y: auto;
+                height: auto;
+            }
+            
+            .left-pane,
+            .middle-pane,
+            .right-pane {
+                width: 100%;
+                min-width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #E0E0E0;
+            }
+            
+            .middle-pane {
+                min-height: 600px;
+            }
+            
+            .pacs-placeholder {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Dark Mode Theme Toggle -->
+    <button id="theme-toggle" style="position: fixed; top: 20px; right: 20px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #007BFF; background: white; cursor: pointer; z-index: 1000; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: all 0.3s;" onclick="toggleTheme()">
+        <span id="theme-icon">🌙</span>
+    </button>
+
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f5;
+            --bg-card: #ffffff;
+            --text-primary: #1a202c;
+            --text-secondary: #718096;
+            --border-color: #e0e0e0;
+        }
+        
+        body.dark-mode {
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #2d2d2d;
+            --bg-card: #3a3a3a;
+            --text-primary: #ffffff;
+            --text-secondary: #e0e0e0;
+            --border-color: #4a4a4a;
+        }
+        
+        body.dark-mode {
+            background: var(--bg-primary) !important;
+            color: var(--text-primary) !important;
+        }
+        
+        body.dark-mode #theme-toggle {
+            background: #2d2d2d;
+            border-color: #007BFF;
+        }
+    </style>
+
+    <script>
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+        
+        // Load saved theme
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+            document.getElementById('theme-icon').textContent = '☀️';
+        }
+    </script>
+
+    <div class="reporting-container">
+        <!-- LEFT PANE: Patient Information -->
+        <div class="left-pane">
+            <!-- Patient Demographics -->
+            <div class="section">
+                <div class="section-title">Patient Demographics</div>
+                <div class="patient-info-row">
+                    <span class="patient-info-label">Name:</span>
+                    <span class="patient-info-value">Robert Martinez</span>
+                </div>
+                <div class="patient-info-row">
+                    <span class="patient-info-label">Age:</span>
+                    <span class="patient-info-value">58</span>
+                </div>
+                <div class="patient-info-row">
+                    <span class="patient-info-label">Sex:</span>
+                    <span class="patient-info-value">Male</span>
+                </div>
+                <div class="patient-info-row">
+                    <span class="patient-info-label">MRN:</span>
+                    <span class="patient-info-value">99887766</span>
+                </div>
+            </div>
+            
+            <!-- Clinical Indication/History -->
+            <div class="section">
+                <div class="section-title">Clinical Indication/History</div>
+                <textarea class="clinical-history" readonly>Chest pain, rule out pulmonary embolism. Patient with risk factors including recent long flight and positive family history of thromboembolic disease. Presenting with acute onset dyspnea and pleuritic chest pain.</textarea>
+            </div>
+            
+            <!-- Prior Relevant Exams -->
+            <div class="section">
+                <div class="section-title">Prior Relevant Exams</div>
+                <div class="accordion-item">
+                    <div class="accordion-header">
+                        <span>Prior Examinations (2)</span>
+                        <span>▼</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="prior-exam-item">
+                            <span>CT Chest 03/15/2024</span>
+                            <a href="#" class="compare-link">Compare</a>
+                        </div>
+                        <div class="prior-exam-item">
+                            <span>Chest X-Ray 01/10/2024</span>
+                            <a href="#" class="compare-link">Compare</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Relevant Lab Values -->
+            <div class="section">
+                <div class="section-title">Relevant Lab Values</div>
+                <div class="lab-value">
+                    <div>D-Dimer: <strong>850 ng/mL</strong></div>
+                    <div class="lab-elevated">(Elevated - Normal &lt;500 ng/mL)</div>
+                </div>
+            </div>
+            
+            <!-- Allergies/Precautions -->
+            <div class="section">
+                <div class="section-title">Allergies/Precautions</div>
+                <div class="alert-box">
+                    ⚠️ Contrast allergy - use low-osmolar agent
+                </div>
+            </div>
+            
+            <!-- Referring Physician -->
+            <div class="section">
+                <div class="section-title">Referring Physician</div>
+                <div class="physician-info">
+                    <div class="physician-name">Dr. Sarah Miller</div>
+                    <div class="physician-specialty">Primary Care</div>
+                    <div class="physician-phone">Phone: (555) 123-4567</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- MIDDLE PANE: PACS Viewer -->
+        <div class="middle-pane">
+            <!-- Viewer Toolbar -->
+            <div class="viewer-toolbar">
+                <button class="toolbar-btn">Window/Level</button>
+                <button class="toolbar-btn">Zoom</button>
+                <button class="toolbar-btn">Pan</button>
+                <button class="toolbar-btn active">Measure</button>
+                <button class="toolbar-btn">Annotations</button>
+                <button class="toolbar-btn">Cine Loop</button>
+                <button class="toolbar-btn">Hanging Protocols</button>
+                <button class="toolbar-btn">Compare</button>
+                <button class="toolbar-btn">Full Screen</button>
+            </div>
+            
+            <!-- Image Display Area -->
+            <div class="viewer-area">
+                <div class="pacs-placeholder">
+                    <div class="pacs-label">PACS Viewer - CT Chest with contrast</div>
+                    
+                    <!-- Measurement Overlay Example -->
+                    <div class="measurement-overlay">
+                        📏 Distance: 2.4 cm
+                    </div>
+                    
+                    <!-- Series Thumbnails -->
+                    <div class="series-thumbnails">
+                        <div class="thumbnail active">
+                            Axial<br>Series 2
+                        </div>
+                        <div class="thumbnail">
+                            Coronal<br>Series 3
+                        </div>
+                        <div class="thumbnail">
+                            Sagittal<br>Series 4
+                        </div>
+                        <div class="thumbnail">
+                            3D<br>Reconstruction
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Series Navigator -->
+            <div class="series-navigator">
+                <div class="series-item active">
+                    <div>Series 2: Axial</div>
+                    <div class="series-frames">120 frames</div>
+                </div>
+                <div class="series-item">
+                    <div>Series 3: Coronal</div>
+                    <div class="series-frames">80 frames</div>
+                </div>
+                <div class="series-item">
+                    <div>Series 4: Sagittal</div>
+                    <div class="series-frames">80 frames</div>
+                </div>
+                <div class="series-item">
+                    <div>Series 5: 3D Volume</div>
+                    <div class="series-frames">1 volume</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- RIGHT PANE: Structured Reporting -->
+        <div class="right-pane">
+            <!-- Header -->
+            <div class="reporting-header">
+                <div class="reporting-title">Structured Reporting</div>
+                <div class="auto-save-indicator">Last saved: 3:45 PM ✓</div>
+            </div>
+            
+            <!-- Template Selector -->
+            <div class="template-selector">
+                <label class="template-label">Report Template</label>
+                <select class="template-dropdown">
+                    <option>Brain MRI</option>
+                    <option selected>Chest CT</option>
+                    <option>Abdominal CT</option>
+                    <option>MSK MRI</option>
+                    <option>Breast MRI</option>
+                </select>
+            </div>
+            
+            <!-- Voice-to-Text Integration -->
+            <div class="voice-dictation">
+                <div class="mic-button-container">
+                    <button class="mic-button inactive" id="micButton" onclick="toggleDictation()">
+                        🎤
+                    </button>
+                </div>
+                <div class="mic-status" id="micStatus">Click to start dictation</div>
+                <div class="voice-command-note">💡 Say "Go to Findings" to switch sections</div>
+            </div>
+            
+            <!-- Structured Reporting Sections -->
+            <div class="report-sections">
+                <!-- Clinical History -->
+                <div class="report-section">
+                    <div class="report-section-header">
+                        <span><strong>Clinical History</strong></span>
+                        <span>▼</span>
+                    </div>
+                    <div class="report-section-content">
+                        <textarea class="report-textarea" rows="3" readonly>Chest pain, rule out pulmonary embolism. Patient with risk factors including recent long flight and positive family history of thromboembolic disease. Presenting with acute onset dyspnea and pleuritic chest pain.</textarea>
+                    </div>
+                </div>
+                
+                <!-- Technique -->
+                <div class="report-section">
+                    <div class="report-section-header">
+                        <span><strong>Technique</strong></span>
+                        <span>▼</span>
+                    </div>
+                    <div class="report-section-content">
+                        <textarea class="report-textarea" rows="4">CT chest performed with IV contrast using low-osmolar contrast agent due to patient's documented contrast allergy. Images acquired in arterial phase optimized for pulmonary embolism detection. Axial, coronal, and sagittal reformations obtained. Total DLP: 350 mGy·cm.</textarea>
+                    </div>
+                </div>
+                
+                <!-- Findings -->
+                <div class="report-section">
+                    <div class="report-section-header">
+                        <span><strong>Findings</strong></span>
+                        <span>▼</span>
+                    </div>
+                    <div class="report-section-content">
+                        <textarea class="report-textarea large" rows="10">Lungs: No pulmonary embolism identified. The main, lobar, segmental, and subsegmental pulmonary arteries are patent bilaterally without filling defects.
+
+Airways: The trachea and mainstem bronchi are patent. No significant bronchial wall thickening.
+
+Parenchyma: Mild centrilobular emphysema predominantly in the upper lobes. No focal consolidation, mass, or nodule. No pleural effusion or pneumothorax.
+
+Heart: Normal size. No pericardial effusion.
+
+Mediastinum: Normal caliber mediastinal vessels. No significant lymphadenopathy. The thyroid gland appears normal.
+
+Chest Wall: Unremarkable. No suspicious osseous lesion.
+
+Upper Abdomen: Limited views of the upper abdomen are unremarkable.</textarea>
+                    </div>
+                </div>
+                
+                <!-- Impression -->
+                <div class="report-section">
+                    <div class="report-section-header">
+                        <span><strong>Impression</strong></span>
+                        <span>▼</span>
+                    </div>
+                    <div class="report-section-content">
+                        <textarea class="report-textarea" rows="5">1. No acute pulmonary embolism.
+
+2. Mild centrilobular emphysema, predominantly upper lobe distribution.
+
+3. No other acute cardiopulmonary abnormality.</textarea>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Critical Finding Checkbox -->
+            <div class="critical-finding">
+                <input type="checkbox" id="criticalFinding" class="critical-checkbox">
+                <label for="criticalFinding" class="critical-label">⚠ Mark as Critical Finding</label>
+            </div>
+            
+            <!-- Addendum History -->
+            <div class="addendum-note">
+                <strong>Addendum History:</strong> No prior addenda
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="report-actions">
+                <button class="btn btn-secondary">Save Draft</button>
+                <button class="btn btn-primary">Preview Report</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- JavaScript for Interactive Features -->
+    <script>
+        // Voice Dictation State Management
+        // Note: This is a simulation. Real implementation would integrate with Web Speech API
+        let dictationState = 'inactive'; // inactive, listening, processing, active, error
+        const states = ['inactive', 'listening', 'processing', 'active', 'error'];
+        const stateMessages = {
+            'inactive': 'Click to start dictation',
+            'listening': 'Listening...',
+            'processing': 'Transcribing...',
+            'active': 'Recording',
+            'error': 'Microphone error'
+        };
+        const stateIcons = {
+            'inactive': '🎤',
+            'listening': '🎤',
+            'processing': '⏳',
+            'active': '🎤',
+            'error': '❌'
+        };
+        
+        function toggleDictation() {
+            const micButton = document.getElementById('micButton');
+            const micStatus = document.getElementById('micStatus');
+            
+            // Cycle through states for demonstration
+            let currentIndex = states.indexOf(dictationState);
+            let nextIndex = (currentIndex + 1) % states.length;
+            dictationState = states[nextIndex];
+            
+            // Update button appearance
+            micButton.className = 'mic-button ' + dictationState;
+            micButton.textContent = stateIcons[dictationState];
+            micStatus.textContent = stateMessages[dictationState];
+            
+            // Simulate state transitions
+            if (dictationState === 'listening') {
+                setTimeout(() => {
+                    if (dictationState === 'listening') {
+                        dictationState = 'active';
+                        micButton.className = 'mic-button active';
+                        micButton.textContent = stateIcons['active'];
+                        micStatus.textContent = stateMessages['active'];
+                    }
+                }, 1500);
+            }
+            
+            // Real implementation notes:
+            // - Use Web Speech API (SpeechRecognition)
+            // - Handle browser permissions for microphone access
+            // - Implement voice commands for section navigation
+            // - Stream transcription to active textarea
+            // - Handle continuous vs. single-shot recognition
+        }
+        
+        // Auto-save functionality (simulated)
+        // Real implementation would save to backend every 30 seconds
+        setInterval(() => {
+            const autoSaveIndicator = document.querySelector('.auto-save-indicator');
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', { 
+                hour: 'numeric', 
+                minute: '2-digit',
+                hour12: true 
+            });
+            autoSaveIndicator.innerHTML = `Last saved: ${timeString} ✓`;
+            
+            // Note: Real implementation would:
+            // - Collect all form data
+            // - Send POST request to /api/reports/autosave
+            // - Handle network errors gracefully
+            // - Show pending state during save
+        }, 30000);
+        
+        // Accordion toggle functionality
+        document.querySelectorAll('.accordion-header, .report-section-header').forEach(header => {
+            header.addEventListener('click', function() {
+                const content = this.nextElementSibling;
+                const arrow = this.querySelector('span:last-child');
+                
+                if (content.style.display === 'none') {
+                    content.style.display = 'block';
+                    arrow.textContent = '▼';
+                } else {
+                    content.style.display = 'none';
+                    arrow.textContent = '▶';
+                }
+            });
+        });
+        
+        // Full screen toggle for PACS viewer
+        document.querySelectorAll('.toolbar-btn').forEach(btn => {
+            if (btn.textContent === 'Full Screen') {
+                btn.addEventListener('click', function() {
+                    const middlePane = document.querySelector('.middle-pane');
+                    
+                    if (!document.fullscreenElement) {
+                        middlePane.requestFullscreen().catch(err => {
+                            console.error('Error attempting to enable fullscreen:', err);
+                        });
+                    } else {
+                        document.exitFullscreen();
+                    }
+                    
+                    // Note: Real implementation would:
+                    // - Adjust PACS viewer layout for fullscreen
+                    // - Show fullscreen-specific controls
+                    // - Handle keyboard shortcuts (ESC to exit)
+                });
+            }
+        });
+        
+        // Resizable panes functionality
+        // Note: Real implementation would add drag handles between panes
+        // and allow users to resize by dragging. This would require:
+        // - Mouse event listeners (mousedown, mousemove, mouseup)
+        // - Calculate and update flex-basis or width values
+        // - Store user preferences in localStorage
+        // - Add visual indicators for resize handles
+        
+        // Series thumbnail click handlers
+        document.querySelectorAll('.thumbnail').forEach(thumb => {
+            thumb.addEventListener('click', function() {
+                document.querySelectorAll('.thumbnail').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Note: Real implementation would:
+                // - Load corresponding DICOM series into viewer
+                // - Update main viewport with selected series
+                // - Sync with series navigator
+            });
+        });
+        
+        // Series navigator click handlers
+        document.querySelectorAll('.series-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.series-item').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Note: Real implementation would:
+                // - Load corresponding series into PACS viewer
+                // - Update thumbnail selection
+                // - Reset viewer tools and measurements
+            });
+        });
+        
+        // Toolbar button interactions
+        document.querySelectorAll('.toolbar-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                // Toggle active state for tool buttons
+                if (!this.textContent.includes('Full Screen')) {
+                    document.querySelectorAll('.toolbar-btn').forEach(b => {
+                        if (!b.textContent.includes('Full Screen')) {
+                            b.classList.remove('active');
+                        }
+                    });
+                    this.classList.add('active');
+                }
+                
+                // Note: Real implementation would:
+                // - Enable corresponding PACS tool (zoom, measure, etc.)
+                // - Update cursor style
+                // - Handle tool-specific interactions on image
+            });
+        });
+        
+        // Compare link functionality
+        document.querySelectorAll('.compare-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                // Note: Real implementation would:
+                // - Load prior exam into side-by-side view
+                // - Sync scrolling and windowing between views
+                // - Show temporal comparison controls
+                alert('Compare functionality would load: ' + this.previousElementSibling.textContent);
+            });
+        });
+        
+        // Report action buttons
+        document.querySelector('.btn-secondary').addEventListener('click', function() {
+            // Save draft functionality
+            // Note: Real implementation would:
+            // - Validate required fields
+            // - POST to /api/reports/draft
+            // - Show success/error notification
+            alert('Draft saved successfully');
+        });
+        
+        document.querySelector('.btn-primary').addEventListener('click', function() {
+            // Preview report functionality
+            // Note: Real implementation would:
+            // - Generate formatted report preview
+            // - Open modal or new window with preview
+            // - Include print and finalize options
+            alert('Opening report preview...');
+        });
+        
+        // Critical finding checkbox handler
+        document.getElementById('criticalFinding').addEventListener('change', function() {
+            if (this.checked) {
+                // Note: Real implementation would:
+                // - Trigger critical finding notification workflow
+                // - Require radiologist to confirm recipients
+                // - Send immediate notifications to ordering physician
+                // - Log critical finding in audit trail
+                alert('Critical finding workflow would be initiated');
+            }
+        });
+    </script>
+</body>
+</html>

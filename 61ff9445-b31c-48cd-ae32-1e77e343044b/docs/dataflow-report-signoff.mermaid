@@ -1,0 +1,119 @@
+sequenceDiagram
+    participant Rad as Radiologist
+    participant Portal as Radiologist Portal
+    participant Kong as API Gateway
+    participant Reporting as Reporting Service
+    participant Voice as AWS Transcribe Medical
+    participant NLP as NLP Coding AI
+    participant Orthanc as Orthanc DICOM Server
+    participant HL7 as HL7 Broker
+    participant EMR as External EMR
+    participant Billing as Billing Service
+    participant DB as PostgreSQL
+    participant Audit as Audit Logger
+    
+    %% Worklist Selection
+    Rad->>Portal: View prioritized worklist<br/>(sorted by P5→P1, then time)
+    Portal->>Kong: GET /worklist
+    Kong->>Reporting: Query worklist
+    Reporting->>DB: SELECT FROM worklist<br/>ORDER BY priority DESC, created_at ASC
+    DB-->>Reporting: Worklist (50 exams)
+    Reporting-->>Portal: Prioritized list
+    Portal-->>Rad: Display worklist with AI badges
+    
+    %% Exam Selection
+    Rad->>Portal: Select exam from worklist<br/>"MRI Brain - P3 - Severe headache"
+    Portal->>Kong: POST /worklist/{id}/assign
+    Kong->>Reporting: Assign to radiologist
+    Reporting->>DB: UPDATE worklist<br/>SET assigned_to='Dr. Smith',<br/>status='IN_PROGRESS'
+    Reporting->>Audit: Log WORKLIST_ASSIGN
+    
+    %% Image Viewing
+    Portal->>Orthanc: GET /osimis-viewer/app/index.html?study={study_id}
+    Orthanc-->>Portal: Embedded DICOM viewer
+    Portal-->>Rad: Display images in viewer pane
+    
+    Note over Rad: Radiologist reviews 200 images<br/>using multi-planar reconstruction
+    
+    %% Voice Dictation
+    Rad->>Portal: Start voice dictation<br/>(click microphone icon)
+    Portal->>Portal: Open WebSocket connection<br/>to /ws/dictation
+    Portal->>Kong: WebSocket upgrade request
+    Kong->>Reporting: Forward WebSocket
+    
+    Reporting->>Voice: Start streaming transcription<br/>AWS Transcribe Medical
+    
+    loop Real-time dictation (5 minutes)
+        Rad->>Portal: Speak: "MRI of the brain..."
+        Portal->>Reporting: Audio chunk (PCM 16kHz)
+        Reporting->>Voice: Forward audio stream
+        Voice-->>Reporting: Partial transcript
+        Reporting-->>Portal: Text fragment
+        Portal-->>Rad: Display live transcript
+    end
+    
+    Rad->>Portal: Stop dictation
+    Voice-->>Reporting: Final complete transcript
+    Reporting-->>Portal: Full report text
+    
+    %% Report Editing
+    Portal-->>Rad: Show editable report<br/>(TECHNIQUE, FINDINGS, IMPRESSION)
+    
+    Note over Rad: Radiologist reviews and edits<br/>AI-generated transcript
+    
+    %% NLP Coding Suggestions
+    Rad->>Portal: Request coding suggestions
+    Portal->>Kong: POST /nlp/suggest-codes
+    Kong->>NLP: Extract codes from report text
+    NLP->>NLP: BioBERT analysis<br/>TECHNIQUE → CPT codes<br/>FINDINGS → ICD-10 codes
+    NLP-->>Reporting: Suggested codes<br/>CPT: 70551 (confidence: 0.95)<br/>ICD-10: R51 (confidence: 0.88)
+    Reporting-->>Portal: Display suggestions
+    Portal-->>Rad: Show code recommendations
+    
+    Rad->>Portal: Accept/modify codes
+    
+    %% Report Save (Draft)
+    Rad->>Portal: Save draft report
+    Portal->>Kong: PUT /reports/{id}
+    Kong->>Reporting: Update report
+    Reporting->>DB: UPDATE reports<br/>SET report_text=...,<br/>cpt_codes=...,<br/>icd10_codes=...,<br/>status='DRAFT'
+    Reporting->>Audit: Log UPDATE_REPORT (PHI)
+    
+    %% Digital Signature
+    Rad->>Portal: Sign report<br/>(enter PIN or MFA)
+    Portal->>Kong: POST /reports/{id}/sign
+    Kong->>Reporting: Sign report
+    
+    Reporting->>Reporting: Verify radiologist credentials<br/>Check license status
+    
+    Reporting->>DB: BEGIN TRANSACTION
+    Reporting->>DB: UPDATE reports<br/>SET status='SIGNED',<br/>signed_by='Dr. Smith',<br/>signed_at=NOW(),<br/>signature_hash=SHA256(...)
+    
+    Reporting->>DB: INSERT INTO report_signatures<br/>(report_id, radiologist_id,<br/>signature_method='PIN',<br/>ip_address, timestamp)
+    
+    Reporting->>DB: COMMIT TRANSACTION
+    Reporting->>Audit: Log SIGN_REPORT (PHI)
+    
+    %% Generate HL7 ORU
+    Reporting->>HL7: Generate HL7 ORU^R01 message<br/>(Report text, CPT codes, ICD-10)
+    HL7->>HL7: Transform to HL7 v2.x format<br/>(MSH, PID, OBR, OBX segments)
+    HL7->>EMR: Send ORU via MLLP/TLS
+    EMR-->>HL7: ACK (acknowledgment)
+    HL7-->>Reporting: HL7 transmission confirmed
+    
+    Reporting->>DB: UPDATE reports<br/>SET hl7_transmitted=TRUE,<br/>hl7_transmitted_at=NOW()
+    
+    %% Trigger Billing
+    Reporting->>Billing: POST /billing/create-invoice<br/>{report_id, cpt_codes, icd10_codes}
+    Billing->>DB: INSERT INTO invoices
+    Billing-->>Reporting: Invoice created
+    
+    %% Complete Worklist Item
+    Reporting->>DB: UPDATE worklist<br/>SET status='COMPLETED',<br/>completed_at=NOW()
+    
+    Reporting->>Reporting: Broadcast worklist update<br/>Remove from active worklist
+    
+    Reporting-->>Portal: Report signed and transmitted
+    Portal-->>Rad: Confirmation + next exam
+    
+    Note over Rad,Audit: Total reporting time: ~8 minutes<br/>(5 min dictation, 3 min review/sign)

@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard - Billing Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        /* Header Section */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 40px;
+            border-bottom: 4px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin: 0;
+        }
+        
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .export-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .export-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .time-period-selector {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .period-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .period-btn.active,
+        .period-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .date-range {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+        
+        .comparison {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            margin-left: 10px;
+        }
+        
+        /* Main Content */
+        .content {
+            padding: 40px;
+        }
+        
+        /* KPI Cards Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .kpi-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+            height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .kpi-card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .kpi-label {
+            font-size: 14px;
+            color: #6b7280;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+        
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 10px;
+        }
+        
+        .kpi-trend {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .trend-indicator {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .trend-indicator.positive {
+            color: #10b981;
+        }
+        
+        .trend-indicator.negative {
+            color: #ef4444;
+        }
+        
+        .arrow {
+            font-size: 16px;
+        }
+        
+        .sparkline {
+            width: 100%;
+            height: 30px;
+            background: linear-gradient(to right, #f3f4f6, #e5e7eb);
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .sparkline::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60%;
+            background: linear-gradient(to top, rgba(102, 126, 234, 0.3), transparent);
+            clip-path: polygon(0 100%, 10% 80%, 20% 85%, 30% 70%, 40% 75%, 50% 60%, 60% 65%, 70% 50%, 80% 55%, 90% 45%, 100% 40%);
+        }
+        
+        /* Chart Sections */
+        .chart-section {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .chart-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 20px;
+        }
+        
+        .chart-placeholder {
+            background: #f9fafb;
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        /* Revenue by Modality Bar Chart */
+        .bar-chart {
+            height: 400px;
+            width: 100%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            padding: 40px 20px 60px;
+            gap: 30px;
+        }
+        
+        .bar-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .bar {
+            width: 100%;
+            max-width: 120px;
+            border-radius: 8px 8px 0 0;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .bar:hover {
+            opacity: 0.8;
+            transform: translateY(-5px);
+        }
+        
+        .bar-value {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 16px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        
+        .bar-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #6b7280;
+            text-align: center;
+        }
+        
+        .bar.mri {
+            background: linear-gradient(to top, #3b82f6, #60a5fa);
+            height: 85%;
+        }
+        
+        .bar.ct {
+            background: linear-gradient(to top, #8b5cf6, #a78bfa);
+            height: 58%;
+        }
+        
+        .bar.xray {
+            background: linear-gradient(to top, #14b8a6, #5eead4);
+            height: 40%;
+        }
+        
+        .bar.ultrasound {
+            background: linear-gradient(to top, #10b981, #6ee7b7);
+            height: 20%;
+        }
+        
+        /* Line Chart */
+        .line-chart {
+            height: 300px;
+            width: 100%;
+            padding: 20px;
+            position: relative;
+        }
+        
+        .line-chart svg {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .chart-legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #6b7280;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 3px;
+            border-radius: 2px;
+        }
+        
+        /* Table Section */
+        .table-section {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background: #f9fafb;
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        
+        td {
+            padding: 16px;
+            border-bottom: 1px solid #f3f4f6;
+            font-size: 14px;
+            color: #1f2937;
+        }
+        
+        tr:hover {
+            background: #f9fafb;
+        }
+        
+        .physician-name {
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .specialty {
+            color: #6b7280;
+            font-size: 13px;
+        }
+        
+        .score-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        
+        .score-high {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .score-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        /* Drill-Down Navigation Cards */
+        .drilldown-section {
+            margin-top: 40px;
+        }
+        
+        .section-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 20px;
+        }
+        
+        .drilldown-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .drilldown-card {
+            background: linear-gradient(135deg, #f9fafb 0%, #ffffff 100%);
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .drilldown-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.2);
+            transform: translateY(-3px);
+        }
+        
+        .drilldown-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+        
+        .icon-noshow {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+        }
+        
+        .icon-tat {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+        }
+        
+        .icon-referral {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+        
+        .icon-productivity {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+        }
+        
+        .icon-financial {
+            background: linear-gradient(135deg, #06b6d4, #0891b2);
+        }
+        
+        .icon-denial {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+        
+        .drilldown-content {
+            flex: 1;
+        }
+        
+        .drilldown-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 5px;
+        }
+        
+        .drilldown-description {
+            font-size: 13px;
+            color: #6b7280;
+        }
+        
+        .drilldown-arrow {
+            color: #9ca3af;
+            font-size: 20px;
+            transition: transform 0.3s ease;
+        }
+        
+        .drilldown-card:hover .drilldown-arrow {
+            transform: translateX(5px);
+            color: #667eea;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .header-top {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .time-period-selector {
+                flex-wrap: wrap;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .bar-chart {
+                padding: 20px 10px 40px;
+                gap: 15px;
+            }
+            
+            .drilldown-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-top">
+                <h1>📊 Analytics Dashboard</h1>
+                <div class="export-buttons">
+                    <button class="export-btn">📄 Export to PDF</button>
+                    <button class="export-btn">📊 Export to Excel</button>
+                </div>
+            </div>
+            
+            <div class="time-period-selector">
+                <button class="period-btn">Today</button>
+                <button class="period-btn">Week</button>
+                <button class="period-btn active">Month</button>
+                <button class="period-btn">Quarter</button>
+                <button class="period-btn">Year</button>
+                <button class="period-btn">Custom</button>
+            </div>
+            
+            <div class="date-range">
+                📅 April 1-29, 2024
+                <span class="comparison">vs. March 2024</span>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="content">
+            <!-- KPI Cards Grid -->
+            <div class="kpi-grid">
+                <!-- Card 1: Total Exams -->
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Exams</div>
+                    <div class="kpi-value">1,247</div>
+                    <div class="kpi-trend">
+                        <div class="trend-indicator positive">
+                            <span class="arrow">↑</span>
+                            <span>+8%</span>
+                        </div>
+                        <span style="color: #9ca3af; font-size: 12px;">vs prior period</span>
+                    </div>
+                    <div class="sparkline"></div>
+                </div>
+                
+                <!-- Card 2: Revenue by Modality -->
+                <div class="kpi-card">
+                    <div class="kpi-label">Revenue by Modality</div>
+                    <div class="kpi-value" style="font-size: 30px;">$342,850</div>
+                    <div class="kpi-trend">
+                        <div class="trend-indicator positive">
+                            <span class="arrow">↑</span>
+                            <span>+12%</span>
+                        </div>
+                        <span style="color: #9ca3af; font-size: 12px;">vs prior period</span>
+                    </div>
+                    <div class="sparkline" style="background: linear-gradient(to right, #dbeafe, #bfdbfe);"></div>
+                </div>
+                
+                <!-- Card 3: Average TAT -->
+                <div class="kpi-card">
+                    <div class="kpi-label">Average TAT (Order to Report)</div>
+                    <div class="kpi-value">8.2<span style="font-size: 18px; font-weight: 400; color: #6b7280;"> hrs</span></div>
+                    <div class="kpi-trend">
+                        <div class="trend-indicator positive">
+                            <span class="arrow">↓</span>
+                            <span>-12%</span>
+                        </div>
+                        <span style="color: #9ca3af; font-size: 12px;">improvement</span>
+                    </div>
+                    <div class="sparkline" style="background: linear-gradient(to right, #d1fae5, #a7f3d0);"></div>
+                </div>
+                
+                <!-- Card 4: AI Appropriateness Adherence -->
+                <div class="kpi-card">
+                    <div class="kpi-label">AI Appropriateness Adherence</div>
+                    <div class="kpi-value">94<span style="font-size: 24px; font-weight: 400;">%</span></div>
+                    <div class="kpi-trend">
+                        <div class="trend-indicator positive">
+                            <span class="arrow">↑</span>
+                            <span>+3%</span>
+                        </div>
+                        <span style="color: #9ca3af; font-size: 12px;">vs prior period</span>
+                    </div>
+                    <div class="sparkline" style="background: linear-gradient(to right, #e0e7ff, #c7d2fe);"></div>
+                </div>
+                
+                <!-- Card 5: Claim Denial Rate -->
+                <div class="kpi-card">
+                    <div class="kpi-label">Claim Denial Rate</div>
+                    <div class="kpi-value">4.2<span style="font-size: 24px; font-weight: 400;">%</span></div>
+                    <div class="kpi-trend">
+                        <div class="trend-indicator positive">
+                            <span class="arrow">↓</span>
+                            <span>-0.8%</span>
+                        </div>
+                        <span style="color: #9ca3af; font-size: 12px;">improvement</span>
+                    </div>
+                    <div class="sparkline" style="background: linear-gradient(to right, #fef3c7, #fde68a);"></div>
+                </div>
+                
+                <!-- Card 6: Days in A/R -->
+                <div class="kpi-card">
+                    <div class="kpi-label">Days in A/R</div>
+                    <div class="kpi-value">28<span style="font-size: 18px; font-weight: 400; color: #6b7280;"> days</span></div>
+                    <div class="kpi-trend">
+                        <div class="trend-indicator positive">
+                            <span class="arrow">↓</span>
+                            <span>-2 days</span>
+                        </div>
+                        <span style="color: #9ca3af; font-size: 12px;">improvement</span>
+                    </div>
+                    <div class="sparkline" style="background: linear-gradient(to right, #ddd6fe, #c4b5fd);"></div>
+                </div>
+            </div>
+            
+            <!-- Revenue by Modality Chart -->
+            <div class="chart-section">
+                <h2 class="chart-title">💰 Revenue by Modality</h2>
+                <div class="bar-chart">
+                    <div class="bar-container">
+                        <div class="bar mri">
+                            <div class="bar-value">$145K</div>
+                        </div>
+                        <div class="bar-label">MRI</div>
+                    </div>
+                    <div class="bar-container">
+                        <div class="bar ct">
+                            <div class="bar-value">$98K</div>
+                        </div>
+                        <div class="bar-label">CT</div>
+                    </div>
+                    <div class="bar-container">
+                        <div class="bar xray">
+                            <div class="bar-value">$67K</div>
+                        </div>
+                        <div class="bar-label">X-Ray</div>
+                    </div>
+                    <div class="bar-container">
+                        <div class="bar ultrasound">
+                            <div class="bar-value">$33K</div>
+                        </div>
+                        <div class="bar-label">Ultrasound</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Exam Volume Trend -->
+            <div class="chart-section">
+                <h2 class="chart-title">📈 Exam Volume Trend - Last 30 Days</h2>
+                <div class="line-chart">
+                    <svg viewBox="0 0 600 250" preserveAspectRatio="none">
+                        <!-- Grid lines -->
+                        <line x1="0" y1="50" x2="600" y2="50" stroke="#e5e7eb" stroke-width="1"/>
+                        <line x1="0" y1="100" x2="600" y2="100" stroke="#e5e7eb" stroke-width="1"/>
+                        <line x1="0" y1="150" x2="600" y2="150" stroke="#e5e7eb" stroke-width="1"/>
+                        <line x1="0" y1="200" x2="600" y2="200" stroke="#e5e7eb" stroke-width="1"/>
+                        
+                        <!-- MRI Line (Blue) -->
+                        <polyline
+                            fill="none"
+                            stroke="#3b82f6"
+                            stroke-width="3"
+                            points="0,180 50,170 100,175 150,160 200,165 250,150 300,155 350,145 400,140 450,135 500,130 550,125 600,120"
+                        />
+                        
+                        <!-- CT Line (Purple) -->
+                        <polyline
+                            fill="none"
+                            stroke="#8b5cf6"
+                            stroke-width="3"
+                            points="0,190 50,185 100,188 150,175 200,180 250,170 300,175 350,165 400,160 450,155 500,150 550,145 600,140"
+                        />
+                        
+                        <!-- X-Ray Line (Teal) -->
+                        <polyline
+                            fill="none"
+                            stroke="#14b8a6"
+                            stroke-width="3"
+                            points="0,200 50,198 100,195 150,190 200,192 250,185 300,188 350,180 400,178 450,175 500,170 550,168 600,165"
+                        />
+                        
+                        <!-- Ultrasound Line (Green) -->
+                        <polyline
+                            fill="none"
+                            stroke="#10b981"
+                            stroke-width="3"
+                            points="0,210 50,208 100,205 150,203 200,200 250,198 300,195 350,193 400,190 450,188 500,185 550,183 600,180"
+                        />
+                    </svg>
+                </div>
+                <div class="chart-legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #3b82f6;"></div>
+                        <span>MRI</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #8b5cf6;"></div>
+                        <span>CT</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #14b8a6;"></div>
+                        <span>X-Ray</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #10b981;"></div>
+                        <span>Ultrasound</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Top Referring Physicians Table -->
+            <div class="table-section">
+                <h2 class="chart-title">👨‍⚕️ Top Referring Physicians</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Physician Name</th>
+                            <th>Specialty</th>
+                            <th>Orders This Period</th>
+                            <th>Revenue Generated</th>
+                            <th>Avg Appropriateness Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <div class="physician-name">Dr. Sarah Mitchell</div>
+                                <div class="specialty">Orthopedic Surgery</div>
+                            </td>
+                            <td>Orthopedic Surgery</td>
+                            <td><strong>187</strong> orders</td>
+                            <td><strong>$52,340</strong></td>
+                            <td><span class="score-badge score-high">96%</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="physician-name">Dr. James Rodriguez</div>
+                                <div class="specialty">Internal Medicine</div>
+                            </td>
+                            <td>Internal Medicine</td>
+                            <td><strong>164</strong> orders</td>
+                            <td><strong>$48,920</strong></td>
+                            <td><span class="score-badge score-high">94%</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="physician-name">Dr. Emily Chen</div>
+                                <div class="specialty">Neurology</div>
+                            </td>
+                            <td>Neurology</td>
+                            <td><strong>142</strong> orders</td>
+                            <td><strong>$45,680</strong></td>
+                            <td><span class="score-badge score-high">98%</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="physician-name">Dr. Michael Thompson</div>
+                                <div class="specialty">Cardiology</div>
+                            </td>
+                            <td>Cardiology</td>
+                            <td><strong>128</strong> orders</td>
+                            <td><strong>$41,240</strong></td>
+                            <td><span class="score-badge score-high">92%</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="physician-name">Dr. Amanda Foster</div>
+                                <div class="specialty">Family Medicine</div>
+                            </td>
+                            <td>Family Medicine</td>
+                            <td><strong>115</strong> orders</td>
+                            <td><strong>$36,890</strong></td>
+                            <td><span class="score-badge score-medium">89%</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Drill-Down Navigation Cards -->
+            <div class="drilldown-section">
+                <h2 class="section-title">🔍 Detailed Analysis & Reports</h2>
+                <div class="drilldown-grid">
+                    <!-- No-Show Analysis -->
+                    <div class="drilldown-card">
+                        <div class="drilldown-icon icon-noshow">📅</div>
+                        <div class="drilldown-content">
+                            <div class="drilldown-title">No-Show Analysis</div>
+                            <div class="drilldown-description">Track appointment no-shows and cancellation patterns</div>
+                        </div>
+                        <div class="drilldown-arrow">→</div>
+                    </div>
+                    
+                    <!-- Turnaround Time Breakdown -->
+                    <div class="drilldown-card">
+                        <div class="drilldown-icon icon-tat">⏱️</div>
+                        <div class="drilldown-content">
+                            <div class="drilldown-title">Turnaround Time Breakdown</div>
+                            <div class="drilldown-description">Detailed TAT metrics by modality and radiologist</div>
+                        </div>
+                        <div class="drilldown-arrow">→</div>
+                    </div>
+                    
+                    <!-- Referral Pattern Analysis -->
+                    <div class="drilldown-card">
+                        <div class="drilldown-icon icon-referral">🔗</div>
+                        <div class="drilldown-content">
+                            <div class="drilldown-title">Referral Pattern Analysis</div>
+                            <div class="drilldown-description">Analyze referral sources and ordering trends</div>
+                        </div>
+                        <div class="drilldown-arrow">→</div>
+                    </div>
+                    
+                    <!-- Technologist Productivity -->
+                    <div class="drilldown-card">
+                        <div class="drilldown-icon icon-productivity">👥</div>
+                        <div class="drilldown-content">
+                            <div class="drilldown-title">Technologist Productivity</div>
+                            <div class="drilldown-description">Staff performance and efficiency metrics</div>
+                        </div>
+                        <div class="drilldown-arrow">→</div>
+                    </div>
+                    
+                    <!-- Financial Performance -->
+                    <div class="drilldown-card">
+                        <div class="drilldown-icon icon-financial">💵</div>
+                        <div class="drilldown-content">
+                            <div class="drilldown-title">Financial Performance</div>
+                            <div class="drilldown-description">Revenue trends, payer mix, and reimbursement analysis</div>
+                        </div>
+                        <div class="drilldown-arrow">→</div>
+                    </div>
+                    
+                    <!-- Denial Analysis -->
+                    <div class="drilldown-card">
+                        <div class="drilldown-icon icon-denial">⚠️</div>
+                        <div class="drilldown-content">
+                            <div class="drilldown-title">Denial Analysis</div>
+                            <div class="drilldown-description">Claim denials by reason code and payer</div>
+                        </div>
+                        <div class="drilldown-arrow">→</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

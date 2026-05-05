@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Search - Front Desk Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+
+        /* Header Section */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .btn-create-patient {
+            background-color: #28A745;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+            box-shadow: 0 2px 4px rgba(40, 167, 69, 0.3);
+        }
+
+        .btn-create-patient:hover {
+            background-color: #218838;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(40, 167, 69, 0.4);
+        }
+
+        .btn-create-patient:active {
+            transform: translateY(0);
+        }
+
+        .btn-create-patient::before {
+            content: "+";
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        /* Search Form Section */
+        .search-section {
+            background-color: #f8f9fa;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .search-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 6px;
+        }
+
+        .form-group input {
+            padding: 10px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 15px;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #007BFF;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+        }
+
+        .form-group input::placeholder {
+            color: #adb5bd;
+        }
+
+        .suggestion-note {
+            font-size: 13px;
+            color: #6c757d;
+            font-style: italic;
+            margin-top: 8px;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-start;
+        }
+
+        .btn-search {
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            padding: 11px 28px;
+            border-radius: 5px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+        }
+
+        .btn-search:hover {
+            background-color: #0056b3;
+            transform: translateY(-1px);
+        }
+
+        .btn-clear {
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            padding: 11px 28px;
+            border-radius: 5px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+        }
+
+        .btn-clear:hover {
+            background-color: #5a6268;
+            transform: translateY(-1px);
+        }
+
+        /* Recent Patients Section */
+        .recent-patients {
+            margin-bottom: 30px;
+        }
+
+        .recent-patients h2 {
+            font-size: 20px;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .patient-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .patient-card {
+            background-color: #ffffff;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .patient-card:hover {
+            border-color: #007BFF;
+            box-shadow: 0 4px 8px rgba(0, 123, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .patient-card-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+
+        .patient-card-info {
+            font-size: 13px;
+            color: #6c757d;
+            line-height: 1.5;
+        }
+
+        .patient-card-info div {
+            margin-bottom: 4px;
+        }
+
+        /* Search Results Section */
+        .results-section {
+            margin-bottom: 20px;
+        }
+
+        .results-section h2 {
+            font-size: 20px;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .results-table-container {
+            overflow-x: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .results-table thead {
+            background-color: #f8f9fa;
+        }
+
+        .results-table th {
+            padding: 14px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+            white-space: nowrap;
+        }
+
+        .results-table td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #e9ecef;
+            color: #495057;
+        }
+
+        .results-table tbody tr {
+            transition: background-color 0.2s ease;
+        }
+
+        .results-table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .results-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .btn-select {
+            background-color: #28A745;
+            color: white;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn-select:hover {
+            background-color: #218838;
+        }
+
+        .btn-edit {
+            background-color: transparent;
+            color: #6c757d;
+            border: 1px solid #6c757d;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-edit:hover {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .btn-edit::before {
+            content: "✎";
+            font-size: 16px;
+        }
+
+        /* Performance Note */
+        .performance-note {
+            text-align: right;
+            font-size: 13px;
+            color: #6c757d;
+            font-style: italic;
+            margin-top: 15px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .form-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .patient-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .patient-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .results-table {
+                font-size: 12px;
+            }
+
+            .results-table th,
+            .results-table td {
+                padding: 10px 8px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .btn-create-patient {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .button-row {
+                flex-direction: column;
+            }
+
+            .btn-search,
+            .btn-clear {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <header class="header">
+            <h1>Patient Search</h1>
+            <button class="btn-create-patient">Create New Patient</button>
+        </header>
+
+        <!-- Search Form Section -->
+        <section class="search-section">
+            <form class="search-form" action="#" method="get">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="patient-name">Name</label>
+                        <input 
+                            type="text" 
+                            id="patient-name" 
+                            name="patient-name" 
+                            placeholder="Last, First"
+                            aria-label="Patient Name"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="patient-dob">Date of Birth</label>
+                        <input 
+                            type="date" 
+                            id="patient-dob" 
+                            name="patient-dob" 
+                            placeholder="MM/DD/YYYY"
+                            aria-label="Date of Birth"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="patient-mrn">MRN</label>
+                        <input 
+                            type="text" 
+                            id="patient-mrn" 
+                            name="patient-mrn" 
+                            placeholder="Medical Record Number"
+                            aria-label="Medical Record Number"
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="patient-phone">Phone</label>
+                        <input 
+                            type="tel" 
+                            id="patient-phone" 
+                            name="patient-phone" 
+                            placeholder="(555) 123-4567"
+                            pattern="\([0-9]{3}\) [0-9]{3}-[0-9]{4}"
+                            aria-label="Phone Number"
+                        >
+                    </div>
+                </div>
+                <div class="suggestion-note">
+                    💡 Start typing to see suggestions
+                </div>
+                <div class="button-row">
+                    <button type="submit" class="btn-search">Search</button>
+                    <button type="reset" class="btn-clear">Clear</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Recent Patients Section -->
+        <section class="recent-patients">
+            <h2>Recently Accessed Patients</h2>
+            <div class="patient-cards">
+                <article class="patient-card" role="button" tabindex="0" aria-label="Select patient Emily Rodriguez">
+                    <div class="patient-card-name">Rodriguez, Emily</div>
+                    <div class="patient-card-info">
+                        <div><strong>DOB:</strong> 03/15/1985</div>
+                        <div><strong>MRN:</strong> MRN-782456</div>
+                        <div><strong>Last Visit:</strong> 04/25/2026</div>
+                    </div>
+                </article>
+                <article class="patient-card" role="button" tabindex="0" aria-label="Select patient Michael Chen">
+                    <div class="patient-card-name">Chen, Michael</div>
+                    <div class="patient-card-info">
+                        <div><strong>DOB:</strong> 07/22/1978</div>
+                        <div><strong>MRN:</strong> MRN-634891</div>
+                        <div><strong>Last Visit:</strong> 04/24/2026</div>
+                    </div>
+                </article>
+                <article class="patient-card" role="button" tabindex="0" aria-label="Select patient Sarah Thompson">
+                    <div class="patient-card-name">Thompson, Sarah</div>
+                    <div class="patient-card-info">
+                        <div><strong>DOB:</strong> 11/08/1992</div>
+                        <div><strong>MRN:</strong> MRN-901234</div>
+                        <div><strong>Last Visit:</strong> 04/22/2026</div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Search Results Section -->
+        <section class="results-section">
+            <h2>Search Results</h2>
+            <div class="results-table-container">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>DOB</th>
+                            <th>MRN</th>
+                            <th>Phone</th>
+                            <th>Last Visit</th>
+                            <th>Insurance</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Anderson, Patricia</td>
+                            <td>05/12/1968</td>
+                            <td>MRN-445782</td>
+                            <td>(555) 234-5678</td>
+                            <td>04/18/2026</td>
+                            <td>Blue Cross PPO</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn-select" aria-label="Select Patricia Anderson">Select</button>
+                                    <button class="btn-edit" aria-label="Edit Patricia Anderson"></button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Martinez, David</td>
+                            <td>09/28/1982</td>
+                            <td>MRN-556893</td>
+                            <td>(555) 345-6789</td>
+                            <td>04/20/2026</td>
+                            <td>Aetna HMO</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn-select" aria-label="Select David Martinez">Select</button>
+                                    <button class="btn-edit" aria-label="Edit David Martinez"></button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Johnson, Rebecca</td>
+                            <td>12/03/1975</td>
+                            <td>MRN-667904</td>
+                            <td>(555) 456-7890</td>
+                            <td>04/23/2026</td>
+                            <td>UnitedHealthcare</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn-select" aria-label="Select Rebecca Johnson">Select</button>
+                                    <button class="btn-edit" aria-label="Edit Rebecca Johnson"></button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Williams, Christopher</td>
+                            <td>04/17/1990</td>
+                            <td>MRN-778015</td>
+                            <td>(555) 567-8901</td>
+                            <td>04/26/2026</td>
+                            <td>Medicare Part B</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn-select" aria-label="Select Christopher Williams">Select</button>
+                                    <button class="btn-edit" aria-label="Edit Christopher Williams"></button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Taylor, Jennifer</td>
+                            <td>08/25/1987</td>
+                            <td>MRN-889126</td>
+                            <td>(555) 678-9012</td>
+                            <td>04/27/2026</td>
+                            <td>Cigna PPO</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn-select" aria-label="Select Jennifer Taylor">Select</button>
+                                    <button class="btn-edit" aria-label="Edit Jennifer Taylor"></button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="performance-note">
+                ⚡ Search response time: &lt;2 seconds
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Phone number input mask
+        document.getElementById('patient-phone').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length > 0) {
+                if (value.length <= 3) {
+                    value = '(' + value;
+                } else if (value.length <= 6) {
+                    value = '(' + value.slice(0, 3) + ') ' + value.slice(3);
+                } else {
+                    value = '(' + value.slice(0, 3) + ') ' + value.slice(3, 6) + '-' + value.slice(6, 10);
+                }
+            }
+            e.target.value = value;
+        });
+
+        // Patient card keyboard accessibility
+        document.querySelectorAll('.patient-card').forEach(card => {
+            card.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.click();
+                }
+            });
+        });
+
+        // Form submission handler (prevent default for demo)
+        document.querySelector('.search-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            console.log('Search form submitted');
+        });
+    </script>
+</body>
+</html>

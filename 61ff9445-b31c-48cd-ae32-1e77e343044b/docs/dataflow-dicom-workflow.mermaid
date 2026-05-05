@@ -1,0 +1,76 @@
+sequenceDiagram
+    participant Tech as Technologist
+    participant Portal as Tech Portal
+    participant Kong as API Gateway
+    participant Scheduling as Scheduling Service
+    participant Orthanc as Orthanc DICOM Server
+    participant Modality as MRI/CT Modality
+    participant Exam as Exam Service
+    participant Triage as AI Triage Engine
+    participant Reporting as Reporting Service
+    participant DB as PostgreSQL
+    participant Audit as Audit Logger
+    
+    %% MWL Query by Modality
+    Note over Modality: Technologist powers on modality<br/>and queries worklist
+    Modality->>Orthanc: DICOM C-FIND (MWL Query)<br/>Port 4242<br/>Query: Station AE="MRI_ROOM_1"
+    Orthanc->>DB: SELECT FROM worklist<br/>WHERE station_ae='MRI_ROOM_1'<br/>AND scheduled_date=TODAY
+    DB-->>Orthanc: Worklist entries (5 exams)
+    Orthanc-->>Modality: DICOM C-FIND Response<br/>(Patient Name, MRN, Exam Type,<br/>Scheduled Time, Accession Number)
+    
+    Note over Modality: Technologist selects patient<br/>from worklist (zero typing)
+    Modality->>Modality: Auto-fill demographics<br/>from MWL entry
+    
+    %% Patient Check-In
+    Tech->>Portal: Check in patient
+    Portal->>Kong: POST /appointments/{id}/check-in
+    Kong->>Scheduling: Update appointment status
+    Scheduling->>DB: UPDATE appointments<br/>SET status='CHECKED_IN'
+    Scheduling->>Audit: Log APPOINTMENT_CHECK_IN
+    Scheduling-->>Portal: Check-in confirmed
+    
+    %% Exam Performance
+    Note over Modality: Technologist performs exam<br/>(MRI Brain with contrast)
+    Modality->>Modality: Acquire images (200 slices)
+    
+    %% DICOM C-STORE (Image Transmission)
+    Modality->>Orthanc: DICOM C-STORE<br/>Port 4242<br/>(200 DICOM instances)
+    Orthanc->>Orthanc: Store DICOM files<br/>Index metadata in PostgreSQL
+    Orthanc->>Orthanc: Trigger OnStoredInstance webhook
+    
+    %% Webhook Notification
+    Orthanc->>Exam: POST /exams/dicom-received<br/>{study_uid, accession_number,<br/>series_count, instance_count}
+    Exam->>DB: UPDATE exams<br/>SET status='COMPLETED',<br/>images_received=200
+    Exam->>Audit: Log EXAM_COMPLETED (PHI)
+    
+    %% AI Triage
+    Exam->>Triage: POST /triage/score<br/>{exam_id, clinical_indication,<br/>exam_urgency, modality, study_uid}
+    
+    Triage->>Triage: Keyword Detection<br/>"severe headache" → P3
+    
+    Triage->>Orthanc: Fetch DICOM images for CV analysis
+    Orthanc-->>Triage: First 10 instances (pixel data)
+    
+    Triage->>Triage: Computer Vision Analysis<br/>ICH detector: No hemorrhage (0.05)
+    
+    Triage->>Triage: Priority Scoring<br/>Keyword P3 + No CV findings → P3
+    
+    Triage-->>Exam: Priority: P3 (Semi-Urgent)<br/>Rationale: "Severe headache keyword"
+    
+    %% Add to Worklist
+    Exam->>Reporting: POST /worklist/add<br/>{exam_id, priority=3,<br/>ai_findings=[]}
+    
+    Reporting->>DB: INSERT INTO worklist<br/>(exam_id, priority=3,<br/>status='UNASSIGNED')
+    
+    Reporting->>Reporting: Broadcast worklist update<br/>via WebSocket to all radiologists
+    
+    Note over Reporting: Radiologist sees new exam<br/>appear in worklist in real-time
+    
+    %% Tech Documentation
+    Tech->>Portal: Document exam notes<br/>"Patient tolerated well, no complications"
+    Portal->>Kong: POST /tech-worksheets
+    Kong->>Exam: Store tech notes
+    Exam->>DB: INSERT INTO tech_worksheets
+    Exam->>Audit: Log EXAM_DOCUMENTED
+    
+    Note over Tech,Audit: Total workflow time: ~15 minutes<br/>(10 min exam, 5 min transmission & triage)

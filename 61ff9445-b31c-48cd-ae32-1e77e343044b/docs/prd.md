@@ -1,9 +1,9 @@
-# Product Requirements Document (PRD)
+# Product Requirements Document
 
 # Enterprise Radiology Information System (RIS)
 
 **Document Version:** 1.0  
-**Date:** May 4, 2026  
+**Date:** April 29, 2026  
 **Product Manager:** Ravya  
 **Status:** Draft - Awaiting Approval
 

@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technologist Productivity Analysis - Healthcare Analytics Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header Styles */
+        header {
+            background-color: #fff;
+            border-bottom: 2px solid #e1e8ed;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .breadcrumb {
+            font-size: 14px;
+            color: #657786;
+            margin-bottom: 10px;
+        }
+
+        .breadcrumb a {
+            color: #1da1f2;
+            text-decoration: none;
+        }
+
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+        .breadcrumb span {
+            margin: 0 5px;
+        }
+
+        h1 {
+            font-size: 32px;
+            color: #14171a;
+            font-weight: 700;
+        }
+
+        /* Filter Section */
+        .filters {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .filters h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #14171a;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .filter-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-item label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #657786;
+            margin-bottom: 5px;
+        }
+
+        .filter-item select,
+        .filter-item input {
+            padding: 10px;
+            border: 1px solid #ccd6dd;
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: #fff;
+        }
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-left: 4px solid #1da1f2;
+        }
+
+        .kpi-card.warning {
+            border-left-color: #ffad1f;
+        }
+
+        .kpi-card.success {
+            border-left-color: #17bf63;
+        }
+
+        .kpi-card.danger {
+            border-left-color: #e0245e;
+        }
+
+        .kpi-label {
+            font-size: 14px;
+            color: #657786;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #14171a;
+            margin-bottom: 5px;
+        }
+
+        .kpi-target {
+            font-size: 12px;
+            color: #657786;
+        }
+
+        .kpi-target.below {
+            color: #ffad1f;
+        }
+
+        /* Section Styles */
+        .section {
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e1e8ed;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #14171a;
+        }
+
+        /* Table Styles */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow-x: auto;
+        }
+
+        .data-table thead {
+            background-color: #f5f8fa;
+        }
+
+        .data-table th {
+            padding: 12px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+            color: #657786;
+            border-bottom: 2px solid #e1e8ed;
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: 12px;
+            font-size: 14px;
+            color: #14171a;
+            border-bottom: 1px solid #e1e8ed;
+        }
+
+        .data-table tbody tr:hover {
+            background-color: #f5f8fa;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-high {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .badge-medium {
+            background-color: #fff3e0;
+            color: #e65100;
+        }
+
+        .badge-low {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+
+        /* Chart Placeholder */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            height: 400px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            margin: 20px auto;
+        }
+
+        .chart-container.bar-chart {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .chart-container.heatmap {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .chart-container.histogram {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        /* Heatmap Grid */
+        .heatmap-grid {
+            display: grid;
+            gap: 2px;
+            margin-top: 15px;
+        }
+
+        .heatmap-row {
+            display: grid;
+            grid-template-columns: 100px repeat(24, 1fr);
+            gap: 2px;
+            align-items: center;
+        }
+
+        .heatmap-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #657786;
+            padding: 8px;
+        }
+
+        .heatmap-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .heatmap-cell:hover {
+            transform: scale(1.1);
+        }
+
+        .heatmap-cell.high {
+            background-color: #4caf50;
+            color: #fff;
+        }
+
+        .heatmap-cell.medium {
+            background-color: #ffeb3b;
+            color: #333;
+        }
+
+        .heatmap-cell.low {
+            background-color: #f44336;
+            color: #fff;
+        }
+
+        .heatmap-cell.empty {
+            background-color: #e1e8ed;
+            color: #657786;
+        }
+
+        .heatmap-legend {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+            font-size: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        /* Quality Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .metric-item {
+            padding: 20px;
+            background-color: #f5f8fa;
+            border-radius: 8px;
+            border-left: 4px solid #1da1f2;
+        }
+
+        .metric-item.success {
+            border-left-color: #17bf63;
+        }
+
+        .metric-item.warning {
+            border-left-color: #ffad1f;
+        }
+
+        .metric-label {
+            font-size: 13px;
+            color: #657786;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #14171a;
+        }
+
+        .metric-note {
+            font-size: 12px;
+            color: #657786;
+            margin-top: 5px;
+        }
+
+        /* Shift Analysis */
+        .shift-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .shift-card {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            color: #fff;
+            text-align: center;
+        }
+
+        .shift-card.morning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .shift-card.evening {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .shift-card.night {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .shift-name {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .shift-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .shift-note {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        /* Capacity Analysis */
+        .capacity-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .capacity-item {
+            padding: 20px;
+            background-color: #f5f8fa;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .capacity-label {
+            font-size: 13px;
+            color: #657786;
+            margin-bottom: 10px;
+        }
+
+        .capacity-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #14171a;
+            margin-bottom: 5px;
+        }
+
+        .capacity-percentage {
+            font-size: 14px;
+            color: #657786;
+        }
+
+        /* Recommendations */
+        .recommendations-list {
+            list-style: none;
+            margin-top: 15px;
+        }
+
+        .recommendation-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: #fff9e6;
+            border-left: 4px solid #ffad1f;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #14171a;
+        }
+
+        .recommendation-item::before {
+            content: "💡 ";
+            margin-right: 8px;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background-color: #1da1f2;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background-color: #1a91da;
+        }
+
+        .btn-secondary {
+            background-color: #fff;
+            color: #1da1f2;
+            border: 2px solid #1da1f2;
+        }
+
+        .btn-secondary:hover {
+            background-color: #f5f8fa;
+        }
+
+        .btn-success {
+            background-color: #17bf63;
+            color: #fff;
+        }
+
+        .btn-success:hover {
+            background-color: #14a556;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .data-table {
+                font-size: 12px;
+            }
+
+            .data-table th,
+            .data-table td {
+                padding: 8px;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+
+            .heatmap-row {
+                grid-template-columns: 80px repeat(24, 1fr);
+            }
+
+            .heatmap-cell {
+                font-size: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav class="breadcrumb">
+                <a href="/">Home</a>
+                <span>›</span>
+                <a href="/billing">Billing & Analytics</a>
+                <span>›</span>
+                <span>Technologist Productivity Analysis</span>
+            </nav>
+            <h1>Technologist Productivity Analysis</h1>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Filters Section -->
+        <section class="filters">
+            <h3>Filter Options</h3>
+            <div class="filter-grid">
+                <div class="filter-item">
+                    <label for="date-range">Date Range</label>
+                    <select id="date-range">
+                        <option>Last 30 Days</option>
+                        <option>Last 60 Days</option>
+                        <option>Last 90 Days</option>
+                        <option>Custom Range</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label for="modality">Modality</label>
+                    <select id="modality">
+                        <option>All Modalities</option>
+                        <option>MRI</option>
+                        <option>CT</option>
+                        <option>X-Ray</option>
+                        <option>Ultrasound</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label for="shift">Shift</label>
+                    <select id="shift">
+                        <option>All Shifts</option>
+                        <option>Morning (7 AM - 3 PM)</option>
+                        <option>Evening (3 PM - 11 PM)</option>
+                        <option>Night (11 PM - 7 AM)</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label for="technologist">Technologist</label>
+                    <select id="technologist">
+                        <option>All Technologists</option>
+                        <option>Mark Rodriguez</option>
+                        <option>Lisa Chen</option>
+                        <option>David Kim</option>
+                        <option>Sarah Johnson</option>
+                        <option>Michael Brown</option>
+                        <option>Emily Davis</option>
+                        <option>James Wilson</option>
+                        <option>Maria Garcia</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card success">
+                <div class="kpi-label">Total Exams Performed</div>
+                <div class="kpi-value">1,247</div>
+                <div class="kpi-target">Last 30 Days</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Average Exams per Tech per Day</div>
+                <div class="kpi-value">12.4</div>
+                <div class="kpi-target">Industry average: 11.8</div>
+            </div>
+            <div class="kpi-card warning">
+                <div class="kpi-label">Equipment Utilization</div>
+                <div class="kpi-value">78%</div>
+                <div class="kpi-target below">Target: >80%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Average Exam Duration</div>
+                <div class="kpi-value">32 <span style="font-size: 18px;">min</span></div>
+                <div class="kpi-target">Within normal range</div>
+            </div>
+        </div>
+
+        <!-- Technologist Performance Table -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Technologist Performance</h2>
+            </div>
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Modality</th>
+                            <th>Total Exams</th>
+                            <th>Exams/Day</th>
+                            <th>Avg Duration</th>
+                            <th>Quality Score</th>
+                            <th>Utilization %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Mark Rodriguez</strong></td>
+                            <td><span class="badge badge-medium">MRI</span></td>
+                            <td>287</td>
+                            <td>14.8</td>
+                            <td>38 min</td>
+                            <td><span class="badge badge-high">98%</span></td>
+                            <td>82%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Lisa Chen</strong></td>
+                            <td><span class="badge badge-high">CT</span></td>
+                            <td>312</td>
+                            <td>15.6</td>
+                            <td>28 min</td>
+                            <td><span class="badge badge-high">97%</span></td>
+                            <td>85%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>David Kim</strong></td>
+                            <td><span class="badge badge-high">X-Ray</span></td>
+                            <td>425</td>
+                            <td>21.3</td>
+                            <td>15 min</td>
+                            <td><span class="badge badge-high">96%</span></td>
+                            <td>89%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Sarah Johnson</strong></td>
+                            <td><span class="badge badge-medium">Ultrasound</span></td>
+                            <td>186</td>
+                            <td>13.5</td>
+                            <td>35 min</td>
+                            <td><span class="badge badge-high">98%</span></td>
+                            <td>76%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Michael Brown</strong></td>
+                            <td><span class="badge badge-high">CT</span></td>
+                            <td>298</td>
+                            <td>15.7</td>
+                            <td>26 min</td>
+                            <td><span class="badge badge-high">97%</span></td>
+                            <td>84%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Emily Davis</strong></td>
+                            <td><span class="badge badge-medium">MRI</span></td>
+                            <td>265</td>
+                            <td>13.9</td>
+                            <td>40 min</td>
+                            <td><span class="badge badge-high">98%</span></td>
+                            <td>80%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>James Wilson</strong></td>
+                            <td><span class="badge badge-high">X-Ray</span></td>
+                            <td>398</td>
+                            <td>20.4</td>
+                            <td>16 min</td>
+                            <td><span class="badge badge-high">96%</span></td>
+                            <td>87%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Maria Garcia</strong></td>
+                            <td><span class="badge badge-medium">Ultrasound</span></td>
+                            <td>176</td>
+                            <td>12.8</td>
+                            <td>37 min</td>
+                            <td><span class="badge badge-high">97%</span></td>
+                            <td>74%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Productivity by Modality Chart -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Productivity by Modality</h2>
+            </div>
+            <div class="chart-container bar-chart">
+                <div style="text-align: center;">
+                    <div style="font-size: 16px; margin-bottom: 15px;">Average Exams per Tech per Day</div>
+                    <div style="font-size: 14px; opacity: 0.9;">
+                        X-Ray: 21.3 | CT: 15.6 | Ultrasound: 13.5 | MRI: 11.2
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Equipment Utilization Heatmap -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Equipment Utilization Heatmap</h2>
+            </div>
+            <p style="margin-bottom: 15px; color: #657786; font-size: 14px;">
+                Utilization by hour and day of week. Peak hours: 9 AM - 3 PM
+            </p>
+            <div class="heatmap-grid">
+                <div class="heatmap-row">
+                    <div class="heatmap-label"></div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">12a</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">1a</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">2a</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">3a</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">4a</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">5a</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">6a</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">7a</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">8a</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">9a</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">10a</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">11a</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">12p</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">1p</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">2p</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">3p</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">4p</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">5p</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">6p</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">7p</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">8p</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">9p</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">10p</div>
+                    <div class="heatmap-label" style="font-size: 10px; text-align: center;">11p</div>
+                </div>
+                <div class="heatmap-row">
+                    <div class="heatmap-label">Monday</div>
+                    <div class="heatmap-cell low">45</div>
+                    <div class="heatmap-cell low">38</div>
+                    <div class="heatmap-cell low">32</div>
+                    <div class="heatmap-cell low">28</div>
+                    <div class="heatmap-cell low">35</div>
+                    <div class="heatmap-cell low">42</div>
+                    <div class="heatmap-cell medium">68</div>
+                    <div class="heatmap-cell medium">82</div>
+                    <div class="heatmap-cell medium">88</div>
+                    <div class="heatmap-cell high">94</div>
+                    <div class="heatmap-cell high">96</div>
+                    <div class="heatmap-cell high">95</div>
+                    <div class="heatmap-cell high">92</div>
+                    <div class="heatmap-cell high">93</div>
+                    <div class="heatmap-cell high">91</div>
+                    <div class="heatmap-cell medium">85</div>
+                    <div class="heatmap-cell medium">78</div>
+                    <div class="heatmap-cell medium">72</div>
+                    <div class="heatmap-cell low">65</div>
+                    <div class="heatmap-cell low">58</div>
+                    <div class="heatmap-cell low">52</div>
+                    <div class="heatmap-cell low">48</div>
+                    <div class="heatmap-cell low">42</div>
+                    <div class="heatmap-cell low">38</div>
+                </div>
+                <div class="heatmap-row">
+                    <div class="heatmap-label">Tuesday</div>
+                    <div class="heatmap-cell low">42</div>
+                    <div class="heatmap-cell low">36</div>
+                    <div class="heatmap-cell low">30</div>
+                    <div class="heatmap-cell low">26</div>
+                    <div class="heatmap-cell low">32</div>
+                    <div class="heatmap-cell low">40</div>
+                    <div class="heatmap-cell medium">70</div>
+                    <div class="heatmap-cell medium">84</div>
+                    <div class="heatmap-cell medium">89</div>
+                    <div class="heatmap-cell high">95</div>
+                    <div class="heatmap-cell high">97</div>
+                    <div class="heatmap-cell high">96</div>
+                    <div class="heatmap-cell high">94</div>
+                    <div class="heatmap-cell high">95</div>
+                    <div class="heatmap-cell high">92</div>
+                    <div class="heatmap-cell medium">86</div>
+                    <div class="heatmap-cell medium">80</div>
+                    <div class="heatmap-cell medium">74</div>
+                    <div class="heatmap-cell low">68</div>
+                    <div class="heatmap-cell low">60</div>
+                    <div class="heatmap-cell low">54</div>
+                    <div class="heatmap-cell low">50</div>
+                    <div class="heatmap-cell low">44</div>
+                    <div class="heatmap-cell low">40</div>
+                </div>
+                <div class="heatmap-row">
+                    <div class="heatmap-label">Wednesday</div>
+                    <div class="heatmap-cell low">44</div>
+                    <div class="heatmap-cell low">38</div>
+                    <div class="heatmap-cell low">32</div>
+                    <div class="heatmap-cell low">28</div>
+                    <div class="heatmap-cell low">34</div>
+                    <div class="heatmap-cell low">42</div>
+                    <div class="heatmap-cell medium">72</div>
+                    <div class="heatmap-cell medium">86</div>
+                    <div class="heatmap-cell medium">90</div>
+                    <div class="heatmap-cell high">96</div>
+                    <div class="heatmap-cell high">98</div>
+                    <div class="heatmap-cell high">97</div>
+                    <div class="heatmap-cell high">95</div>
+                    <div class="heatmap-cell high">96</div>
+                    <div class="heatmap-cell high">93</div>
+                    <div class="heatmap-cell medium">88</div>
+                    <div class="heatmap-cell medium">82</div>
+                    <div class="heatmap-cell medium">76</div>
+                    <div class="heatmap-cell low">70</div>
+                    <div class="heatmap-cell low">62</div>
+                    <div class="heatmap-cell low">56</div>
+                    <div class="heatmap-cell low">52</div>
+                    <div class="heatmap-cell low">46</div>
+                    <div class="heatmap-cell low">42</div>
+                </div>
+                <div class="heatmap-row">
+                    <div class="heatmap-label">Thursday</div>
+                    <div class="heatmap-cell low">46</div>
+                    <div class="heatmap-cell low">40</div>
+                    <div class="heatmap-cell low">34</div>
+                    <div class="heatmap-cell low">30</div>
+                    <div class="heatmap-cell low">36</div>
+                    <div class="heatmap-cell low">44</div>
+                    <div class="heatmap-cell medium">74</div>
+                    <div class="heatmap-cell medium">88</div>
+                    <div class="heatmap-cell high">92</div>
+                    <div class="heatmap-cell high">97</div>
+                    <div class="heatmap-cell high">99</div>
+                    <div class="heatmap-cell high">98</div>
+                    <div class="heatmap-cell high">96</div>
+                    <div class="heatmap-cell high">97</div>
+                    <div class="heatmap-cell high">94</div>
+                    <div class="heatmap-cell medium">89</div>
+                    <div class="heatmap-cell medium">84</div>
+                    <div class="heatmap-cell medium">78</div>
+                    <div class="heatmap-cell medium">72</div>
+                    <div class="heatmap-cell low">64</div>
+                    <div class="heatmap-cell low">58</div>
+                    <div class="heatmap-cell low">54</div>
+                    <div class="heatmap-cell low">48</div>
+                    <div class="heatmap-cell low">44</div>
+                </div>
+                <div class="heatmap-row">
+                    <div class="heatmap-label">Friday</div>
+                    <div class="heatmap-cell low">48</div>
+                    <div class="heatmap-cell low">42</div>
+                    <div class="heatmap-cell low">36</div>
+                    <div class="heatmap-cell low">32</div>
+                    <div class="heatmap-cell low">38</div>
+                    <div class="heatmap-cell low">46</div>
+                    <div class="heatmap-cell medium">76</div>
+                    <div class="heatmap-cell medium">88</div>
+                    <div class="heatmap-cell high">91</div>
+                    <div class="heatmap-cell high">95</div>
+                    <div class="heatmap-cell high">96</div>
+                    <div class="heatmap-cell high">94</div>
+                    <div class="heatmap-cell high">92</div>
+                    <div class="heatmap-cell high">90</div>
+                    <div class="heatmap-cell medium">86</div>
+                    <div class="heatmap-cell medium">80</div>
+                    <div class="heatmap-cell medium">74</div>
+                    <div class="heatmap-cell medium">68</div>
+                    <div class="heatmap-cell low">60</div>
+                    <div class="heatmap-cell low">52</div>
+                    <div class="heatmap-cell low">46</div>
+                    <div class="heatmap-cell low">40</div>
+                    <div class="heatmap-cell low">36</div>
+                    <div class="heatmap-cell low">32</div>
+                </div>
+                <div class="heatmap-row">
+                    <div class="heatmap-label">Saturday</div>
+                    <div class="heatmap-cell low">32</div>
+                    <div class="heatmap-cell low">28</div>
+                    <div class="heatmap-cell low">24</div>
+                    <div class="heatmap-cell low">20</div>
+                    <div class="heatmap-cell low">22</div>
+                    <div class="heatmap-cell low">28</div>
+                    <div class="heatmap-cell low">48</div>
+                    <div class="heatmap-cell low">62</div>
+                    <div class="heatmap-cell low">68</div>
+                    <div class="heatmap-cell medium">76</div>
+                    <div class="heatmap-cell medium">78</div>
+                    <div class="heatmap-cell medium">75</div>
+                    <div class="heatmap-cell medium">72</div>
+                    <div class="heatmap-cell medium">70</div>
+                    <div class="heatmap-cell low">65</div>
+                    <div class="heatmap-cell low">58</div>
+                    <div class="heatmap-cell low">52</div>
+                    <div class="heatmap-cell low">46</div>
+                    <div class="heatmap-cell low">40</div>
+                    <div class="heatmap-cell low">35</div>
+                    <div class="heatmap-cell low">30</div>
+                    <div class="heatmap-cell low">28</div>
+                    <div class="heatmap-cell low">26</div>
+                    <div class="heatmap-cell low">24</div>
+                </div>
+                <div class="heatmap-row">
+                    <div class="heatmap-label">Sunday</div>
+                    <div class="heatmap-cell low">30</div>
+                    <div class="heatmap-cell low">26</div>
+                    <div class="heatmap-cell low">22</div>
+                    <div class="heatmap-cell low">18</div>
+                    <div class="heatmap-cell low">20</div>
+                    <div class="heatmap-cell low">26</div>
+                    <div class="heatmap-cell low">45</div>
+                    <div class="heatmap-cell low">58</div>
+                    <div class="heatmap-cell low">65</div>
+                    <div class="heatmap-cell medium">72</div>
+                    <div class="heatmap-cell medium">74</div>
+                    <div class="heatmap-cell medium">71</div>
+                    <div class="heatmap-cell low">68</div>
+                    <div class="heatmap-cell low">66</div>
+                    <div class="heatmap-cell low">62</div>
+                    <div class="heatmap-cell low">55</div>
+                    <div class="heatmap-cell low">48</div>
+                    <div class="heatmap-cell low">42</div>
+                    <div class="heatmap-cell low">36</div>
+                    <div class="heatmap-cell low">32</div>
+                    <div class="heatmap-cell low">28</div>
+                    <div class="heatmap-cell low">26</div>
+                    <div class="heatmap-cell low">24</div>
+                    <div class="heatmap-cell low">22</div>
+                </div>
+            </div>
+            <div class="heatmap-legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #4caf50;"></div>
+                    <span>High (>90%)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #ffeb3b;"></div>
+                    <span>Medium (70-90%)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: #f44336;"></div>
+                    <span>Low (<70%)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Exam Duration Analysis -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Exam Duration Analysis</h2>
+            </div>
+            <p style="margin-bottom: 15px; color: #657786; font-size: 14px;">
+                Distribution of exam times by modality
+            </p>
+            <div class="chart-container histogram">
+                <div style="text-align: center;">
+                    <div style="font-size: 16px; margin-bottom: 15px;">Average Exam Duration by Modality</div>
+                    <div style="font-size: 14px; opacity: 0.9;">
+                        MRI: 30-45 min | CT: 20-35 min | X-Ray: 10-20 min | Ultrasound: 25-40 min
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quality Metrics -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Quality Metrics</h2>
+            </div>
+            <div class="metrics-grid">
+                <div class="metric-item success">
+                    <div class="metric-label">Image Quality Score</div>
+                    <div class="metric-value">96-98%</div>
+                    <div class="metric-note">Excellent range across all technologists</div>
+                </div>
+                <div class="metric-item success">
+                    <div class="metric-label">Repeat Rate</div>
+                    <div class="metric-value">2.1%</div>
+                    <div class="metric-note">Target: <3% ✓</div>
+                </div>
+                <div class="metric-item success">
+                    <div class="metric-label">Patient Satisfaction</div>
+                    <div class="metric-value">4.7/5.0</div>
+                    <div class="metric-note">Based on 847 patient surveys</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Shift Analysis -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Shift Analysis</h2>
+            </div>
+            <p style="margin-bottom: 15px; color: #657786; font-size: 14px;">
+                Average exams per technologist by shift
+            </p>
+            <div class="shift-grid">
+                <div class="shift-card morning">
+                    <div class="shift-name">Morning Shift</div>
+                    <div class="shift-value">14.2</div>
+                    <div class="shift-note">7 AM - 3 PM</div>
+                </div>
+                <div class="shift-card evening">
+                    <div class="shift-name">Evening Shift</div>
+                    <div class="shift-value">11.8</div>
+                    <div class="shift-note">3 PM - 11 PM</div>
+                </div>
+                <div class="shift-card night">
+                    <div class="shift-name">Night Shift</div>
+                    <div class="shift-value">7.3</div>
+                    <div class="shift-note">11 PM - 7 AM (Lower volume)</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Capacity Analysis -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Capacity Analysis</h2>
+            </div>
+            <div class="capacity-grid">
+                <div class="capacity-item">
+                    <div class="capacity-label">Current Capacity</div>
+                    <div class="capacity-value">1,600</div>
+                    <div class="capacity-percentage">exams/month</div>
+                </div>
+                <div class="capacity-item">
+                    <div class="capacity-label">Actual Volume</div>
+                    <div class="capacity-value">1,247</div>
+                    <div class="capacity-percentage">exams/month (78% utilization)</div>
+                </div>
+                <div class="capacity-item">
+                    <div class="capacity-label">Potential Capacity with Optimization</div>
+                    <div class="capacity-value">1,850</div>
+                    <div class="capacity-percentage">exams/month (+15.6%)</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Recommendations -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">Recommendations</h2>
+            </div>
+            <ul class="recommendations-list">
+                <li class="recommendation-item">
+                    <strong>Increase MRI capacity</strong> - Running at 92% utilization. Consider adding weekend hours or extending evening shift coverage.
+                </li>
+                <li class="recommendation-item">
+                    <strong>Balance technologist schedules for evening shift</strong> - Current staffing shows 17% drop in productivity. Evaluate scheduling optimization or incentive programs.
+                </li>
+                <li class="recommendation-item">
+                    <strong>Cross-train X-Ray techs for ultrasound coverage</strong> - Ultrasound showing lower utilization (74-76%). Cross-training can improve overall efficiency and provide coverage flexibility.
+                </li>
+            </ul>
+        </section>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button class="btn btn-primary">Export Report (PDF)</button>
+            <button class="btn btn-success">Export Data (Excel)</button>
+            <button class="btn btn-secondary">Schedule Analysis</button>
+            <a href="/billing" class="btn btn-secondary">Back to Analytics Dashboard</a>
+        </div>
+    </main>
+
+    <footer style="background-color: #fff; border-top: 2px solid #e1e8ed; padding: 30px 0; margin-top: 50px;">
+        <div class="container" style="text-align: center; color: #657786; font-size: 14px;">
+            <p>&copy; 2026 Healthcare Analytics Platform. All rights reserved.</p>
+            <p style="margin-top: 10px;">
+                <a href="/privacy" style="color: #1da1f2; text-decoration: none; margin: 0 10px;">Privacy Policy</a> |
+                <a href="/terms" style="color: #1da1f2; text-decoration: none; margin: 0 10px;">Terms of Service</a> |
+                <a href="/support" style="color: #1da1f2; text-decoration: none; margin: 0 10px;">Support</a>
+            </p>
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Confirmation - Referring Physician Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #1a202c;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+        }
+
+        /* Success Banner */
+        .success-banner {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, #e6f9f0 0%, #f0fdf4 100%);
+            border-radius: 8px;
+            border: 2px solid #10b981;
+        }
+
+        .checkmark-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            height: 80px;
+            background-color: #10b981;
+            border-radius: 50%;
+            margin-bottom: 20px;
+            animation: scaleIn 0.5s ease-out;
+        }
+
+        @keyframes scaleIn {
+            0% {
+                transform: scale(0);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .checkmark-icon::after {
+            content: '✓';
+            font-size: 48px;
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        .success-banner h1 {
+            font-size: 32px;
+            color: #065f46;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .order-number {
+            font-size: 24px;
+            color: #047857;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        /* Order Summary Card */
+        .order-summary {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .order-summary h2 {
+            font-size: 20px;
+            color: #1f2937;
+            margin-bottom: 24px;
+            font-weight: 600;
+            border-bottom: 2px solid #3b82f6;
+            padding-bottom: 12px;
+        }
+
+        .summary-row {
+            display: flex;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .summary-row:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .summary-label {
+            font-weight: 600;
+            color: #4b5563;
+            min-width: 180px;
+            flex-shrink: 0;
+        }
+
+        .summary-value {
+            color: #1f2937;
+            flex: 1;
+        }
+
+        .summary-value strong {
+            color: #111827;
+        }
+
+        /* AI Score Badge */
+        .ai-score-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .ai-score-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background-color: #10b981;
+            color: #ffffff;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .ai-score-badge .score {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .appropriateness-label {
+            display: inline-block;
+            background-color: #d1fae5;
+            color: #065f46;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* Priority Badge */
+        .priority-badge {
+            display: inline-block;
+            background-color: #dbeafe;
+            color: #1e40af;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* Clinical Indication Box */
+        .clinical-indication {
+            background-color: #ffffff;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 8px;
+            font-style: italic;
+            color: #374151;
+        }
+
+        /* Scheduled DateTime */
+        .scheduled-datetime {
+            background-color: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            padding: 12px 16px;
+            border-radius: 4px;
+            font-weight: 600;
+            color: #1e40af;
+        }
+
+        /* Next Steps Section */
+        .next-steps {
+            background-color: #fef3c7;
+            border: 1px solid #fbbf24;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 30px;
+        }
+
+        .next-steps h3 {
+            font-size: 18px;
+            color: #92400e;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        .next-steps ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .next-steps li {
+            color: #78350f;
+            margin-bottom: 12px;
+            padding-left: 28px;
+            position: relative;
+        }
+
+        .next-steps li::before {
+            content: '→';
+            position: absolute;
+            left: 8px;
+            font-weight: bold;
+            color: #d97706;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #e5e7eb;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background-color: #3b82f6;
+            color: #ffffff;
+            box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            background-color: #2563eb;
+            box-shadow: 0 4px 8px rgba(59, 130, 246, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background-color: #6b7280;
+            color: #ffffff;
+            box-shadow: 0 2px 4px rgba(107, 114, 128, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background-color: #4b5563;
+            box-shadow: 0 4px 8px rgba(107, 114, 128, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-tertiary {
+            background-color: transparent;
+            color: #3b82f6;
+            border: 2px solid #3b82f6;
+        }
+
+        .btn-tertiary:hover {
+            background-color: #eff6ff;
+            transform: translateY(-1px);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+
+            .container {
+                padding: 24px;
+            }
+
+            .success-banner h1 {
+                font-size: 24px;
+            }
+
+            .order-number {
+                font-size: 20px;
+            }
+
+            .checkmark-icon {
+                width: 60px;
+                height: 60px;
+            }
+
+            .checkmark-icon::after {
+                font-size: 36px;
+            }
+
+            .summary-row {
+                flex-direction: column;
+            }
+
+            .summary-label {
+                min-width: unset;
+                margin-bottom: 4px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+
+            .ai-score-container {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        @media print {
+            body {
+                background-color: #ffffff;
+            }
+
+            .container {
+                box-shadow: none;
+            }
+
+            .action-buttons {
+                display: none;
+            }
+        }
+
+        /* Additional Styling */
+        .timestamp {
+            text-align: center;
+            color: #6b7280;
+            font-size: 14px;
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .mrn {
+            color: #6b7280;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Success Banner -->
+        <section class="success-banner">
+            <div class="checkmark-icon"></div>
+            <h1>Order Submitted Successfully</h1>
+            <p class="order-number">Order #ORD-2024-001234</p>
+        </section>
+
+        <!-- Order Summary -->
+        <section class="order-summary">
+            <h2>Order Summary</h2>
+
+            <div class="summary-row">
+                <div class="summary-label">Patient:</div>
+                <div class="summary-value">
+                    <strong>John Smith</strong><br>
+                    <span class="mrn">MRN: 12345678</span>
+                </div>
+            </div>
+
+            <div class="summary-row">
+                <div class="summary-label">Exam Ordered:</div>
+                <div class="summary-value">
+                    <strong>MRI Lumbar Spine without contrast</strong>
+                </div>
+            </div>
+
+            <div class="summary-row">
+                <div class="summary-label">Clinical Indication:</div>
+                <div class="summary-value">
+                    <div class="clinical-indication">
+                        Low back pain with radiculopathy, duration 8 weeks. Patient reports numbness and tingling radiating down left leg to foot. Conservative management with physical therapy has shown minimal improvement. Neurological examination reveals decreased sensation in L5-S1 distribution.
+                    </div>
+                </div>
+            </div>
+
+            <div class="summary-row">
+                <div class="summary-label">AI Appropriateness Score:</div>
+                <div class="summary-value">
+                    <div class="ai-score-container">
+                        <div class="ai-score-badge">
+                            <span>Score:</span>
+                            <span class="score">8/9</span>
+                        </div>
+                        <div class="appropriateness-label">✓ Usually Appropriate</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="summary-row">
+                <div class="summary-label">Priority:</div>
+                <div class="summary-value">
+                    <span class="priority-badge">Routine</span>
+                </div>
+            </div>
+
+            <div class="summary-row">
+                <div class="summary-label">Scheduled Date/Time:</div>
+                <div class="summary-value">
+                    <div class="scheduled-datetime">
+                        📅 April 15, 2024 at 2:00 PM
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Next Steps -->
+        <section class="next-steps">
+            <h3>Next Steps</h3>
+            <ul>
+                <li>A confirmation email has been sent to your registered email address with complete order details.</li>
+                <li>The patient will receive appointment instructions via their preferred contact method (phone/email).</li>
+                <li>Please ensure the patient arrives 15 minutes early for registration and screening.</li>
+                <li>The patient should bring a valid photo ID and insurance card to the appointment.</li>
+                <li>Results will be available in the portal within 24-48 hours after the exam and will be sent to your attention.</li>
+                <li>If you need to modify or cancel this order, please contact the imaging center directly at (555) 123-4567.</li>
+            </ul>
+        </section>
+
+        <!-- Action Buttons -->
+        <section class="action-buttons">
+            <button class="btn btn-primary" onclick="window.location.href='../screen_physician_new_order/default.html'">
+                Create Another Order
+            </button>
+            <button class="btn btn-secondary" onclick="window.location.href='../screen_physician_dashboard/default.html'">
+                Return to Dashboard
+            </button>
+            <button class="btn btn-tertiary" onclick="window.print()">
+                🖨️ Print Confirmation
+            </button>
+            <button class="btn btn-tertiary" onclick="sendEmailConfirmation()">
+                📧 Email Confirmation
+            </button>
+        </section>
+
+        <!-- Timestamp -->
+        <div class="timestamp">
+            Order submitted on April 12, 2024 at 10:32 AM by Dr. Sarah Johnson, MD
+        </div>
+    </div>
+
+    <script>
+        function sendEmailConfirmation() {
+            // In a real application, this would trigger an API call to send the email
+            alert('Email confirmation has been sent to your registered email address.');
+        }
+
+        // Add smooth scroll behavior
+        document.documentElement.style.scrollBehavior = 'smooth';
+
+        // Animation on load
+        window.addEventListener('load', function() {
+            document.querySelector('.container').style.animation = 'fadeIn 0.5s ease-in';
+        });
+
+        // Add fadeIn animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(20px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

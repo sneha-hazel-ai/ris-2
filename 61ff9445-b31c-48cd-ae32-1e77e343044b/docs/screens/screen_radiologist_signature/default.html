@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Signature - Radiologist Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .warning-banner {
+            background: #FFF3CD;
+            border: 2px solid #FFC107;
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin: 20px 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-weight: 600;
+            color: #856404;
+        }
+
+        .warning-banner::before {
+            content: "⚠";
+            font-size: 28px;
+            flex-shrink: 0;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1e3c72;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #2a5298;
+        }
+
+        .report-container {
+            background: white;
+            border: 2px solid #d0d0d0;
+            border-radius: 6px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .report-header {
+            border-bottom: 2px solid #1e3c72;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+
+        .report-header h3 {
+            color: #1e3c72;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .report-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .report-info-item {
+            display: flex;
+            gap: 5px;
+        }
+
+        .report-info-item strong {
+            color: #333;
+            min-width: 120px;
+        }
+
+        .report-section {
+            margin-bottom: 20px;
+        }
+
+        .report-section h4 {
+            color: #2a5298;
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .report-section p {
+            color: #444;
+            margin-bottom: 8px;
+        }
+
+        .highlight-critical {
+            background: #ffebee;
+            border-left: 4px solid #dc3545;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .critical-alert {
+            background: #dc3545;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .critical-alert h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .critical-alert h3::before {
+            content: "⚠";
+            font-size: 24px;
+        }
+
+        .critical-text {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .checkbox-container {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .checkbox-container input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            margin-top: 2px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .checkbox-container label {
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .notification-note {
+            background: rgba(255, 255, 255, 0.3);
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        .summary-box {
+            background: white;
+            border: 2px solid #2a5298;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .summary-box h4 {
+            color: #1e3c72;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .summary-item {
+            display: flex;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-item strong {
+            min-width: 150px;
+            color: #555;
+        }
+
+        .summary-item span {
+            color: #222;
+            font-weight: 500;
+        }
+
+        .critical-yes {
+            color: #dc3545;
+            font-weight: 700;
+        }
+
+        .irreversible-warning {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 15px;
+            font-weight: 600;
+            color: #856404;
+            text-align: center;
+        }
+
+        .signature-methods {
+            margin-bottom: 20px;
+        }
+
+        .method-option {
+            background: white;
+            border: 2px solid #d0d0d0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .method-option:hover {
+            border-color: #2a5298;
+            box-shadow: 0 4px 12px rgba(42, 82, 152, 0.15);
+        }
+
+        .method-option.selected {
+            border-color: #2a5298;
+            background: #f0f4ff;
+            box-shadow: 0 4px 12px rgba(42, 82, 152, 0.2);
+        }
+
+        .method-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .method-header input[type="radio"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .method-header label {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1e3c72;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .method-content {
+            margin-left: 32px;
+            display: none;
+        }
+
+        .method-option.selected .method-content {
+            display: block;
+        }
+
+        .signature-canvas-container {
+            margin-top: 15px;
+        }
+
+        #signatureCanvas {
+            border: 2px solid #2a5298;
+            border-radius: 6px;
+            cursor: crosshair;
+            display: block;
+            background: white;
+            position: relative;
+        }
+
+        .canvas-watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #d0d0d0;
+            font-size: 24px;
+            font-weight: 300;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .clear-button {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.3s ease;
+        }
+
+        .clear-button:hover {
+            background: #5a6268;
+        }
+
+        .pin-input-container {
+            margin-top: 15px;
+        }
+
+        .pin-input-container label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        #pinInput {
+            width: 200px;
+            padding: 12px;
+            font-size: 24px;
+            letter-spacing: 8px;
+            border: 2px solid #2a5298;
+            border-radius: 6px;
+            text-align: center;
+            font-family: monospace;
+        }
+
+        .pin-hint {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .biometric-container {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .fingerprint-icon {
+            font-size: 64px;
+            margin-bottom: 15px;
+            color: #2a5298;
+        }
+
+        .biometric-button {
+            padding: 12px 24px;
+            background: #2a5298;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .biometric-button:hover {
+            background: #1e3c72;
+        }
+
+        .biometric-status {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .security-info {
+            background: #e8f4f8;
+            border: 2px solid #17a2b8;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .security-info h4 {
+            color: #0c5460;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .security-item {
+            display: flex;
+            padding: 6px 0;
+            font-size: 14px;
+        }
+
+        .security-item strong {
+            min-width: 160px;
+            color: #0c5460;
+        }
+
+        .security-item span {
+            color: #155724;
+        }
+
+        .post-signature-note {
+            background: #f8f9fa;
+            border: 2px solid #6c757d;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .post-signature-note h4 {
+            color: #495057;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .post-signature-note p {
+            color: #6c757d;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            padding: 20px 0;
+        }
+
+        .btn {
+            padding: 16px 40px;
+            font-size: 18px;
+            font-weight: 700;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-cancel {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-cancel:hover {
+            background: #5a6268;
+            box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+        }
+
+        .btn-sign {
+            background: #28a745;
+            color: white;
+            height: 56px;
+            min-width: 250px;
+        }
+
+        .btn-sign:hover:not(:disabled) {
+            background: #218838;
+            box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-sign:disabled {
+            background: #94d3a2;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .validation-error {
+            color: #dc3545;
+            font-size: 14px;
+            margin-top: 10px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .validation-error.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+            }
+
+            .content {
+                padding: 15px;
+            }
+
+            .report-info {
+                grid-template-columns: 1fr;
+            }
+
+            #signatureCanvas {
+                width: 100%;
+                max-width: 500px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Dark Mode Theme Toggle -->
+    <button id="theme-toggle" style="position: fixed; top: 20px; right: 20px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #007BFF; background: white; cursor: pointer; z-index: 1000; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: all 0.3s;" onclick="toggleTheme()">
+        <span id="theme-icon">🌙</span>
+    </button>
+
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f5;
+            --bg-card: #ffffff;
+            --text-primary: #1a202c;
+            --text-secondary: #718096;
+            --border-color: #e0e0e0;
+        }
+        
+        body.dark-mode {
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #2d2d2d;
+            --bg-card: #3a3a3a;
+            --text-primary: #ffffff;
+            --text-secondary: #e0e0e0;
+            --border-color: #4a4a4a;
+        }
+        
+        body.dark-mode {
+            background: var(--bg-primary) !important;
+            color: var(--text-primary) !important;
+        }
+        
+        body.dark-mode #theme-toggle {
+            background: #2d2d2d;
+            border-color: #007BFF;
+        }
+    </style>
+
+    <script>
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+        
+        // Load saved theme
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+            document.getElementById('theme-icon').textContent = '☀️';
+        }
+    </script>
+
+    <div class="container">
+        <div class="header">
+            <h1>Digital Signature</h1>
+        </div>
+
+        <div class="warning-banner">
+            You are about to sign and finalize this report. This action cannot be undone.
+        </div>
+
+        <div class="content">
+            <!-- Final Report Review Section -->
+            <section class="section">
+                <h2 class="section-title">Final Report Review</h2>
+                <div class="report-container">
+                    <div class="report-header">
+                        <h3>RADIOLOGY REPORT</h3>
+                        <div class="report-info">
+                            <div class="report-info-item">
+                                <strong>Patient Name:</strong>
+                                <span>Robert Martinez</span>
+                            </div>
+                            <div class="report-info-item">
+                                <strong>MRN:</strong>
+                                <span>99887766</span>
+                            </div>
+                            <div class="report-info-item">
+                                <strong>DOB:</strong>
+                                <span>05/12/1968 (Age: 55)</span>
+                            </div>
+                            <div class="report-info-item">
+                                <strong>Gender:</strong>
+                                <span>Male</span>
+                            </div>
+                            <div class="report-info-item">
+                                <strong>Exam:</strong>
+                                <span>CT Chest with IV Contrast</span>
+                            </div>
+                            <div class="report-info-item">
+                                <strong>Study Date:</strong>
+                                <span>April 29, 2024, 2:30 PM</span>
+                            </div>
+                            <div class="report-info-item">
+                                <strong>Accession #:</strong>
+                                <span>ACC-2024-042901</span>
+                            </div>
+                            <div class="report-info-item">
+                                <strong>Ordering Physician:</strong>
+                                <span>Dr. Sarah Johnson</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="report-section">
+                        <h4>Clinical Indication</h4>
+                        <p>55-year-old male with persistent cough, weight loss, and history of smoking (40 pack-years). Evaluate for pulmonary pathology.</p>
+                    </div>
+
+                    <div class="report-section">
+                        <h4>Technique</h4>
+                        <p>Multidetector CT examination of the chest was performed after administration of intravenous contrast material. Axial images were obtained from the lung apices through the upper abdomen. Coronal and sagittal reformatted images were reviewed.</p>
+                    </div>
+
+                    <div class="report-section">
+                        <h4>Comparison</h4>
+                        <p>Chest X-ray dated March 15, 2024. No prior CT available for comparison.</p>
+                    </div>
+
+                    <div class="report-section">
+                        <h4>Findings</h4>
+                        
+                        <div class="highlight-critical">
+                            <strong>LUNGS:</strong> There is a large, irregular, spiculated mass in the right upper lobe measuring 4.2 x 3.8 x 3.5 cm (AP x transverse x craniocaudal dimensions). The mass demonstrates heterogeneous enhancement and areas of central necrosis. There is associated pleural thickening and mild retraction of the adjacent pleura. Multiple enlarged lymph nodes are present in the right hilar region, the largest measuring 2.1 cm in short axis diameter.
+                        </div>
+                        
+                        <p><strong>Left Lung:</strong> The left lung is clear. No masses, nodules, or infiltrates.</p>
+                        
+                        <p><strong>Airways:</strong> The trachea and main bronchi are patent. No endobronchial lesions identified.</p>
+                        
+                        <p><strong>Mediastinum:</strong> Mild mediastinal lymphadenopathy noted, with prevascular and subcarinal nodes measuring up to 1.5 cm. The heart size is normal. No pericardial effusion.</p>
+                        
+                        <p><strong>Pleura:</strong> Small right pleural effusion. No pneumothorax. Left pleural space is clear.</p>
+                        
+                        <p><strong>Chest Wall:</strong> No chest wall invasion or bony destruction identified.</p>
+                        
+                        <p><strong>Upper Abdomen:</strong> The visualized portions of the liver, spleen, adrenal glands, and kidneys are unremarkable. No suspicious lesions identified.</p>
+                    </div>
+
+                    <div class="report-section">
+                        <h4>Impression</h4>
+                        <p><strong>1. SUSPICIOUS RIGHT UPPER LOBE MASS:</strong> Large spiculated mass in the right upper lobe measuring 4.2 cm with features highly concerning for primary lung malignancy. Differential diagnosis includes bronchogenic carcinoma (most likely) versus other primary lung neoplasm.</p>
+                        <p><strong>2. HILAR AND MEDIASTINAL LYMPHADENOPATHY:</strong> Enlarged right hilar and mediastinal lymph nodes suggestive of nodal metastases.</p>
+                        <p><strong>3. SMALL RIGHT PLEURAL EFFUSION:</strong> Likely reactive, but malignant effusion cannot be excluded.</p>
+                    </div>
+
+                    <div class="report-section">
+                        <h4>Recommendations</h4>
+                        <p>1. Immediate notification of the referring physician recommended due to critical finding.</p>
+                        <p>2. Urgent multidisciplinary tumor board discussion.</p>
+                        <p>3. PET-CT staging study recommended.</p>
+                        <p>4. Tissue diagnosis via CT-guided biopsy or bronchoscopy.</p>
+                        <p>5. Oncology consultation.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Critical Findings Acknowledgment -->
+            <section class="section">
+                <div class="critical-alert">
+                    <h3>CRITICAL FINDING DETECTED</h3>
+                    <div class="critical-text">
+                        "Large mass in right upper lobe measuring 4.2 cm with features highly concerning for primary lung malignancy"
+                    </div>
+                    <div class="checkbox-container">
+                        <input type="checkbox" id="criticalAck" name="criticalAck" required>
+                        <label for="criticalAck">I acknowledge this report contains a critical finding</label>
+                    </div>
+                    <div class="notification-note">
+                        📞 Referring physician will be notified immediately via phone call and secure message upon sign-off
+                    </div>
+                </div>
+            </section>
+
+            <!-- Confirmation Dialog Section -->
+            <section class="section">
+                <h2 class="section-title">Confirmation Summary</h2>
+                <div class="summary-box">
+                    <h4>Report Summary</h4>
+                    <div class="summary-item">
+                        <strong>Patient:</strong>
+                        <span>Robert Martinez (MRN: 99887766)</span>
+                    </div>
+                    <div class="summary-item">
+                        <strong>Exam:</strong>
+                        <span>CT Chest with IV Contrast</span>
+                    </div>
+                    <div class="summary-item">
+                        <strong>Study Date:</strong>
+                        <span>April 29, 2024, 2:30 PM</span>
+                    </div>
+                    <div class="summary-item">
+                        <strong>Critical Finding:</strong>
+                        <span class="critical-yes">Yes</span>
+                    </div>
+                </div>
+
+                <div class="checkbox-container">
+                    <input type="checkbox" id="reviewAck" name="reviewAck" required>
+                    <label for="reviewAck">I have reviewed the report and it is accurate to the best of my knowledge</label>
+                </div>
+
+                <div class="irreversible-warning">
+                    🔒 Signing will lock the report and trigger notifications
+                </div>
+            </section>
+
+            <!-- Signature Capture Area -->
+            <section class="section">
+                <h2 class="section-title">Signature Method</h2>
+                <div class="signature-methods">
+                    <!-- Option 1: Graphical E-Signature -->
+                    <div class="method-option selected" id="method1">
+                        <div class="method-header">
+                            <input type="radio" id="sig-graphical" name="signatureMethod" value="graphical" checked>
+                            <label for="sig-graphical">Option 1: Graphical E-Signature</label>
+                        </div>
+                        <div class="method-content">
+                            <div class="signature-canvas-container">
+                                <div style="position: relative; display: inline-block;">
+                                    <canvas id="signatureCanvas" width="500" height="150"></canvas>
+                                    <div class="canvas-watermark" id="canvasWatermark">Sign here</div>
+                                </div>
+                                <button type="button" class="clear-button" id="clearCanvas">Clear Signature</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Option 2: PIN-Based Signature -->
+                    <div class="method-option" id="method2">
+                        <div class="method-header">
+                            <input type="radio" id="sig-pin" name="signatureMethod" value="pin">
+                            <label for="sig-pin">Option 2: PIN-Based Signature</label>
+                        </div>
+                        <div class="method-content">
+                            <div class="pin-input-container">
+                                <label for="pinInput">Enter Secure PIN (4-6 digits):</label>
+                                <input type="password" id="pinInput" maxlength="6" pattern="[0-9]{4,6}" placeholder="••••">
+                                <div class="pin-hint">Your personal identification number will be used to authenticate this signature</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Option 3: Biometric -->
+                    <div class="method-option" id="method3">
+                        <div class="method-header">
+                            <input type="radio" id="sig-biometric" name="signatureMethod" value="biometric">
+                            <label for="sig-biometric">Option 3: Biometric (if available)</label>
+                        </div>
+                        <div class="method-content">
+                            <div class="biometric-container">
+                                <div class="fingerprint-icon">👆</div>
+                                <button type="button" class="biometric-button" id="biometricBtn">
+                                    <span>🔐</span>
+                                    <span>Use Fingerprint Scanner</span>
+                                </button>
+                                <div class="biometric-status" id="biometricStatus">Ready to scan</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Security Information -->
+            <section class="section">
+                <div class="security-info">
+                    <h4>🔒 Security & Compliance Information</h4>
+                    <div class="security-item">
+                        <strong>Timestamp:</strong>
+                        <span>Will be applied automatically (server-side)</span>
+                    </div>
+                    <div class="security-item">
+                        <strong>IP Address:</strong>
+                        <span>192.168.1.100 (logged)</span>
+                    </div>
+                    <div class="security-item">
+                        <strong>Workstation:</strong>
+                        <span>RAD-WS-042</span>
+                    </div>
+                    <div class="security-item">
+                        <strong>Compliance:</strong>
+                        <span>21 CFR Part 11 compliant electronic signature</span>
+                    </div>
+                    <div class="security-item">
+                        <strong>Unique Signature ID:</strong>
+                        <span>Will be generated upon signing</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Post-Signature Actions Note -->
+            <section class="section">
+                <div class="post-signature-note">
+                    <h4>📋 Post-Signature Actions</h4>
+                    <p>After signing: Report distributed to referring MD, stored in EHR, PACS updated, exam moved to billing queue</p>
+                </div>
+            </section>
+
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <button type="button" class="btn btn-cancel" id="cancelBtn">Cancel</button>
+                <button type="button" class="btn btn-sign" id="signBtn" disabled>Confirm and Sign</button>
+            </div>
+
+            <div class="validation-error" id="validationError"></div>
+        </div>
+    </div>
+
+    <script>
+        // Signature Canvas Setup
+        const canvas = document.getElementById('signatureCanvas');
+        const ctx = canvas.getContext('2d');
+        const watermark = document.getElementById('canvasWatermark');
+        let isDrawing = false;
+        let hasSignature = false;
+
+        // Canvas drawing setup
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', stopDrawing);
+
+        // Touch support
+        canvas.addEventListener('touchstart', handleTouch);
+        canvas.addEventListener('touchmove', handleTouch);
+        canvas.addEventListener('touchend', stopDrawing);
+
+        function startDrawing(e) {
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            ctx.beginPath();
+            ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+            if (!hasSignature) {
+                watermark.style.display = 'none';
+                hasSignature = true;
+            }
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            const rect = canvas.getBoundingClientRect();
+            ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+            ctx.stroke();
+            validateForm();
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        function handleTouch(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent(e.type === 'touchstart' ? 'mousedown' : 'mousemove', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+        }
+
+        // Clear canvas
+        document.getElementById('clearCanvas').addEventListener('click', function() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            watermark.style.display = 'block';
+            hasSignature = false;
+            validateForm();
+        });
+
+        // Signature method selection
+        const methodOptions = document.querySelectorAll('.method-option');
+        const radioButtons = document.querySelectorAll('input[name="signatureMethod"]');
+
+        methodOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                const radio = this.querySelector('input[type="radio"]');
+                radio.checked = true;
+                updateSelectedMethod();
+                validateForm();
+            });
+        });
+
+        radioButtons.forEach(radio => {
+            radio.addEventListener('change', function() {
+                updateSelectedMethod();
+                validateForm();
+            });
+        });
+
+        function updateSelectedMethod() {
+            methodOptions.forEach(option => {
+                option.classList.remove('selected');
+            });
+            const selectedRadio = document.querySelector('input[name="signatureMethod"]:checked');
+            if (selectedRadio) {
+                selectedRadio.closest('.method-option').classList.add('selected');
+            }
+        }
+
+        // PIN input masking
+        const pinInput = document.getElementById('pinInput');
+        pinInput.addEventListener('input', function(e) {
+            // Only allow digits
+            this.value = this.value.replace(/[^0-9]/g, '');
+            validateForm();
+        });
+
+        // Biometric button
+        document.getElementById('biometricBtn').addEventListener('click', function() {
+            const status = document.getElementById('biometricStatus');
+            status.textContent = 'Scanning fingerprint...';
+            status.style.color = '#2a5298';
+            
+            // Simulate biometric scan
+            setTimeout(() => {
+                status.textContent = '✓ Fingerprint verified successfully';
+                status.style.color = '#28a745';
+                status.style.fontWeight = '700';
+                validateForm();
+            }, 2000);
+        });
+
+        // Checkbox listeners
+        document.getElementById('criticalAck').addEventListener('change', validateForm);
+        document.getElementById('reviewAck').addEventListener('change', validateForm);
+
+        // Form validation
+        function validateForm() {
+            const criticalAck = document.getElementById('criticalAck').checked;
+            const reviewAck = document.getElementById('reviewAck').checked;
+            const selectedMethod = document.querySelector('input[name="signatureMethod"]:checked').value;
+            const signBtn = document.getElementById('signBtn');
+            const validationError = document.getElementById('validationError');
+
+            let isValid = criticalAck && reviewAck;
+            let errorMsg = '';
+
+            // Check signature method requirements
+            if (selectedMethod === 'graphical') {
+                if (!hasSignature) {
+                    isValid = false;
+                    errorMsg = 'Please provide your signature on the canvas';
+                }
+            } else if (selectedMethod === 'pin') {
+                const pinValue = pinInput.value;
+                if (pinValue.length < 4 || pinValue.length > 6) {
+                    isValid = false;
+                    errorMsg = 'Please enter a valid 4-6 digit PIN';
+                }
+            } else if (selectedMethod === 'biometric') {
+                const status = document.getElementById('biometricStatus').textContent;
+                if (!status.includes('verified successfully')) {
+                    isValid = false;
+                    errorMsg = 'Please complete biometric verification';
+                }
+            }
+
+            if (!criticalAck) {
+                errorMsg = 'You must acknowledge the critical finding';
+                isValid = false;
+            } else if (!reviewAck) {
+                errorMsg = 'You must confirm you have reviewed the report';
+                isValid = false;
+            }
+
+            signBtn.disabled = !isValid;
+            
+            if (errorMsg && !isValid) {
+                validationError.textContent = '⚠ ' + errorMsg;
+                validationError.classList.add('show');
+            } else {
+                validationError.classList.remove('show');
+            }
+
+            return isValid;
+        }
+
+        // Sign button
+        document.getElementById('signBtn').addEventListener('click', function() {
+            if (validateForm()) {
+                if (confirm('Are you sure you want to sign and finalize this report? This action cannot be undone.')) {
+                    // Show success message
+                    alert('✓ Report signed successfully!\n\n' +
+                          'Signature ID: SIG-2024-042901-' + Math.random().toString(36).substr(2, 9).toUpperCase() + '\n' +
+                          'Timestamp: ' + new Date().toLocaleString() + '\n\n' +
+                          'The referring physician has been notified of the critical finding.\n' +
+                          'Report has been distributed and locked.');
+                    
+                    // In a real application, this would submit to the server
+                    console.log('Report signed with method:', document.querySelector('input[name="signatureMethod"]:checked').value);
+                }
+            }
+        });
+
+        // Cancel button
+        document.getElementById('cancelBtn').addEventListener('click', function() {
+            if (confirm('Are you sure you want to cancel? Any signature information will be lost.')) {
+                window.history.back();
+            }
+        });
+
+        // Initial validation
+        validateForm();
+    </script>
+</body>
+</html>

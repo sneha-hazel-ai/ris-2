@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Performance Analysis - Radiology Billing System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            color: #2c3e50;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        /* Header Styles */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 40px;
+        }
+
+        .breadcrumb {
+            font-size: 14px;
+            margin-bottom: 12px;
+            opacity: 0.95;
+        }
+
+        .breadcrumb a {
+            color: white;
+            text-decoration: none;
+            opacity: 0.9;
+        }
+
+        .breadcrumb a:hover {
+            opacity: 1;
+            text-decoration: underline;
+        }
+
+        .breadcrumb-separator {
+            margin: 0 8px;
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            opacity: 0.95;
+        }
+
+        /* Filter Section */
+        .filters-section {
+            padding: 30px 40px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 10px 14px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            transition: all 0.2s;
+        }
+
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        /* Content Section */
+        .content {
+            padding: 40px;
+        }
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .kpi-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 24px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+        }
+
+        .kpi-label {
+            font-size: 13px;
+            color: #6c757d;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .kpi-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+
+        .kpi-change {
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .kpi-change.positive {
+            color: #28a745;
+        }
+
+        .kpi-change.negative {
+            color: #dc3545;
+        }
+
+        .kpi-change.neutral {
+            color: #6c757d;
+        }
+
+        .kpi-target {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 4px;
+        }
+
+        /* Section Styles */
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .section-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Chart Containers */
+        .chart-container {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .chart-placeholder {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6c757d;
+            font-size: 14px;
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Bar Chart Styles */
+        .bar-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding: 20px 0;
+        }
+
+        .bar-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .bar-label {
+            min-width: 120px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .bar-visual {
+            flex: 1;
+            position: relative;
+            height: 40px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 12px;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            transition: width 1s ease-out;
+            border-radius: 6px;
+        }
+
+        .bar-value {
+            min-width: 100px;
+            text-align: right;
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        /* Pie Chart Styles */
+        .pie-chart-section {
+            display: grid;
+            grid-template-columns: 500px 1fr;
+            gap: 40px;
+            align-items: start;
+        }
+
+        .pie-chart-container {
+            position: relative;
+        }
+
+        .pie-chart {
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: conic-gradient(
+                #3498db 0deg 126deg,
+                #2ecc71 126deg 252deg,
+                #f39c12 252deg 295.2deg,
+                #e74c3c 295.2deg 360deg
+            );
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .pie-chart::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            background: white;
+            border-radius: 50%;
+        }
+
+        .pie-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .pie-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .pie-legend-color {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .pie-legend-label {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .pie-legend-value {
+            font-size: 14px;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        /* Table Styles */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .data-table thead {
+            background: #f8f9fa;
+        }
+
+        .data-table th {
+            padding: 16px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 700;
+            color: #495057;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .data-table td {
+            padding: 16px;
+            font-size: 14px;
+            color: #2c3e50;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Aging Chart Styles */
+        .aging-chart {
+            display: flex;
+            height: 300px;
+            gap: 12px;
+            align-items: flex-end;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .aging-bar {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .aging-segment {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .aging-segment:hover {
+            transform: scaleY(1.05);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .aging-label {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: #495057;
+            margin-top: 12px;
+        }
+
+        /* Line Chart */
+        .line-chart-placeholder {
+            height: 400px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .line-chart-svg {
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+        }
+
+        /* Projections */
+        .projections-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-top: 20px;
+        }
+
+        .projection-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 28px;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        .projection-label {
+            font-size: 14px;
+            opacity: 0.95;
+            margin-bottom: 8px;
+        }
+
+        .projection-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .projection-change {
+            font-size: 14px;
+            opacity: 0.95;
+        }
+
+        /* Recommendations */
+        .recommendations-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .recommendation-item {
+            display: flex;
+            align-items: start;
+            gap: 16px;
+            padding: 20px;
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            border-radius: 8px;
+        }
+
+        .recommendation-icon {
+            width: 24px;
+            height: 24px;
+            background: #ffc107;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .recommendation-text {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 600;
+            color: #856404;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #495057;
+            border: 1px solid #ced4da;
+        }
+
+        .btn-secondary:hover {
+            background: #f8f9fa;
+            border-color: #adb5bd;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+        }
+
+        /* Footer Actions */
+        .footer-actions {
+            padding: 30px 40px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .action-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .pie-chart-section {
+                grid-template-columns: 1fr;
+            }
+
+            .pie-chart {
+                width: 100%;
+                max-width: 500px;
+                height: auto;
+                aspect-ratio: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .header,
+            .filters-section,
+            .content,
+            .footer-actions {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .data-table {
+                font-size: 12px;
+            }
+
+            .data-table th,
+            .data-table td {
+                padding: 12px 8px;
+            }
+
+            .aging-chart {
+                height: 200px;
+            }
+
+            .footer-actions {
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .action-group {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .container {
+                box-shadow: none;
+            }
+
+            .filters-section,
+            .footer-actions {
+                display: none;
+            }
+
+            .kpi-card:hover,
+            .btn:hover {
+                transform: none;
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <nav class="breadcrumb">
+                <a href="../../index.html">Home</a>
+                <span class="breadcrumb-separator">›</span>
+                <a href="../screen_billing_analytics/default.html">Billing & Analytics</a>
+                <span class="breadcrumb-separator">›</span>
+                <span>Financial Performance Analysis</span>
+            </nav>
+            <h1>Financial Performance Analysis</h1>
+            <p class="subtitle">Comprehensive revenue cycle management and financial insights</p>
+        </header>
+
+        <!-- Filters Section -->
+        <section class="filters-section">
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label for="date-range">Date Range</label>
+                    <select id="date-range">
+                        <option value="last-30">Last 30 Days</option>
+                        <option value="last-60">Last 60 Days</option>
+                        <option value="last-90" selected>Last 90 Days</option>
+                        <option value="last-180">Last 180 Days</option>
+                        <option value="ytd">Year to Date</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="payer">Payer</label>
+                    <select id="payer">
+                        <option value="all" selected>All Payers</option>
+                        <option value="medicare">Medicare</option>
+                        <option value="commercial">Commercial Insurance</option>
+                        <option value="medicaid">Medicaid</option>
+                        <option value="self-pay">Self-Pay</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="modality">Modality</label>
+                    <select id="modality">
+                        <option value="all" selected>All Modalities</option>
+                        <option value="mri">MRI</option>
+                        <option value="ct">CT</option>
+                        <option value="xray">X-Ray</option>
+                        <option value="ultrasound">Ultrasound</option>
+                        <option value="mammography">Mammography</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="procedure-type">Procedure Type</label>
+                    <select id="procedure-type">
+                        <option value="all" selected>All Procedures</option>
+                        <option value="diagnostic">Diagnostic</option>
+                        <option value="screening">Screening</option>
+                        <option value="interventional">Interventional</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-actions">
+                <button class="btn btn-primary">Apply Filters</button>
+                <button class="btn btn-secondary">Reset</button>
+            </div>
+        </section>
+
+        <!-- Main Content -->
+        <main class="content">
+            <!-- Summary KPI Cards -->
+            <section class="section">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Total Revenue</div>
+                        <div class="kpi-value">$342,850</div>
+                        <div class="kpi-change positive">
+                            ▲ +8% vs prior period
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Net Collections</div>
+                        <div class="kpi-value">$318,420</div>
+                        <div class="kpi-change positive">
+                            92.9% collection rate
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Outstanding A/R</div>
+                        <div class="kpi-value">$156,420</div>
+                        <div class="kpi-change positive">
+                            ▼ -3% improvement
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Days in A/R</div>
+                        <div class="kpi-value">28 days</div>
+                        <div class="kpi-change positive">
+                            ✓ Below target
+                        </div>
+                        <div class="kpi-target">Target: &lt;30 days</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Clean Claims Rate</div>
+                        <div class="kpi-value">95.8%</div>
+                        <div class="kpi-change positive">
+                            ✓ Above target
+                        </div>
+                        <div class="kpi-target">Target: &gt;95%</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Denial Rate</div>
+                        <div class="kpi-value">4.2%</div>
+                        <div class="kpi-change positive">
+                            ▼ Improved from 5.0%
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Revenue by Modality -->
+            <section class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Revenue by Modality</h2>
+                    <div class="section-actions">
+                        <button class="btn btn-secondary">View Details</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-placeholder" style="height: 400px;">
+                        <svg width="100%" height="100%" style="padding: 40px;">
+                            <text x="50%" y="20" text-anchor="middle" fill="#495057" font-size="14" font-weight="600">Revenue Distribution by Modality</text>
+                            <!-- MRI Bar -->
+                            <rect x="10%" y="80" width="42%" height="50" fill="#667eea" rx="4"/>
+                            <text x="11%" y="110" fill="white" font-size="14" font-weight="600">MRI</text>
+                            <text x="50%" y="110" fill="white" font-size="13" font-weight="600">$145,200 (42%)</text>
+                            <!-- CT Bar -->
+                            <rect x="10%" y="150" width="29%" height="50" fill="#764ba2" rx="4"/>
+                            <text x="11%" y="180" fill="white" font-size="14" font-weight="600">CT</text>
+                            <text x="35%" y="180" fill="white" font-size="13" font-weight="600">$98,450 (29%)</text>
+                            <!-- X-Ray Bar -->
+                            <rect x="10%" y="220" width="20%" height="50" fill="#3498db" rx="4"/>
+                            <text x="11%" y="250" fill="white" font-size="14" font-weight="600">X-Ray</text>
+                            <text x="22%" y="250" fill="white" font-size="13" font-weight="600">$67,100 (20%)</text>
+                            <!-- Ultrasound Bar -->
+                            <rect x="10%" y="290" width="9%" height="50" fill="#2ecc71" rx="4"/>
+                            <text x="11%" y="320" fill="white" font-size="14" font-weight="600">Ultrasound</text>
+                            <text x="12%" y="335" fill="#495057" font-size="13" font-weight="600">$32,100 (9%)</text>
+                        </svg>
+                    </div>
+                    <div class="bar-chart">
+                        <div class="bar-item">
+                            <div class="bar-label">MRI</div>
+                            <div class="bar-visual">
+                                <div class="bar-fill" style="width: 42%; background: linear-gradient(90deg, #667eea, #764ba2);">42%</div>
+                            </div>
+                            <div class="bar-value">$145,200</div>
+                        </div>
+                        <div class="bar-item">
+                            <div class="bar-label">CT</div>
+                            <div class="bar-visual">
+                                <div class="bar-fill" style="width: 29%; background: linear-gradient(90deg, #764ba2, #667eea);">29%</div>
+                            </div>
+                            <div class="bar-value">$98,450</div>
+                        </div>
+                        <div class="bar-item">
+                            <div class="bar-label">X-Ray</div>
+                            <div class="bar-visual">
+                                <div class="bar-fill" style="width: 20%; background: linear-gradient(90deg, #3498db, #2980b9);">20%</div>
+                            </div>
+                            <div class="bar-value">$67,100</div>
+                        </div>
+                        <div class="bar-item">
+                            <div class="bar-label">Ultrasound</div>
+                            <div class="bar-visual">
+                                <div class="bar-fill" style="width: 9%; background: linear-gradient(90deg, #2ecc71, #27ae60);">9%</div>
+                            </div>
+                            <div class="bar-value">$32,100</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Revenue Trend Over Time -->
+            <section class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Revenue Trend Over Time</h2>
+                    <div class="section-actions">
+                        <button class="btn btn-secondary">Export Data</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="line-chart-placeholder">
+                        <svg width="100%" height="100%">
+                            <defs>
+                                <linearGradient id="gradient1" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#667eea;stop-opacity:0.3" />
+                                    <stop offset="100%" style="stop-color:#667eea;stop-opacity:0" />
+                                </linearGradient>
+                            </defs>
+                            <text x="50%" y="30" text-anchor="middle" fill="#2c3e50" font-size="16" font-weight="700">Daily Revenue - Last 90 Days</text>
+                            <text x="50%" y="50" text-anchor="middle" fill="#28a745" font-size="14" font-weight="600">↗ +8% Growth Trend</text>
+                            
+                            <!-- Axes -->
+                            <line x1="80" y1="80" x2="80" y2="340" stroke="#dee2e6" stroke-width="2"/>
+                            <line x1="80" y1="340" x2="95%" y2="340" stroke="#dee2e6" stroke-width="2"/>
+                            
+                            <!-- Y-axis labels -->
+                            <text x="70" y="85" text-anchor="end" fill="#6c757d" font-size="11">$5,000</text>
+                            <text x="70" y="145" text-anchor="end" fill="#6c757d" font-size="11">$4,000</text>
+                            <text x="70" y="205" text-anchor="end" fill="#6c757d" font-size="11">$3,000</text>
+                            <text x="70" y="265" text-anchor="end" fill="#6c757d" font-size="11">$2,000</text>
+                            <text x="70" y="325" text-anchor="end" fill="#6c757d" font-size="11">$1,000</text>
+                            <text x="70" y="345" text-anchor="end" fill="#6c757d" font-size="11">$0</text>
+                            
+                            <!-- X-axis labels -->
+                            <text x="85" y="360" text-anchor="middle" fill="#6c757d" font-size="11">Day 1</text>
+                            <text x="30%" y="360" text-anchor="middle" fill="#6c757d" font-size="11">Day 30</text>
+                            <text x="55%" y="360" text-anchor="middle" fill="#6c757d" font-size="11">Day 60</text>
+                            <text x="90%" y="360" text-anchor="middle" fill="#6c757d" font-size="11">Day 90</text>
+                            
+                            <!-- Total Revenue Line (trending up) -->
+                            <polyline points="85,290 150,270 220,250 290,240 360,220 430,210 500,200 570,190 640,180 710,170 780,165 850,155 920,145 990,135 1060,125 1130,115 1200,105" 
+                                      fill="none" stroke="#667eea" stroke-width="3"/>
+                            
+                            <!-- MRI Line -->
+                            <polyline points="85,310 150,295 220,285 290,275 360,265 430,255 500,248 570,240 640,232 710,225 780,220 850,212 920,205 990,198 1060,192 1130,185 1200,180" 
+                                      fill="none" stroke="#764ba2" stroke-width="2" stroke-dasharray="5,5"/>
+                            
+                            <!-- CT Line -->
+                            <polyline points="85,318 150,310 220,305 290,298 360,292 430,288 500,282 570,278 640,273 710,268 780,265 850,260 920,256 990,252 1060,248 1130,245 1200,242" 
+                                      fill="none" stroke="#3498db" stroke-width="2" stroke-dasharray="5,5"/>
+                            
+                            <!-- X-Ray Line -->
+                            <polyline points="85,325 150,322 220,320 290,318 360,316 430,314 500,312 570,310 640,308 710,306 780,305 850,303 920,301 990,300 1060,298 1130,297 1200,295" 
+                                      fill="none" stroke="#2ecc71" stroke-width="2" stroke-dasharray="5,5"/>
+                            
+                            <!-- Legend -->
+                            <rect x="85%" y="90" width="15" height="3" fill="#667eea"/>
+                            <text x="calc(85% + 20)" y="95" fill="#495057" font-size="12">Total Revenue</text>
+                            
+                            <line x1="85%" y1="108" x2="calc(85% + 15)" y2="108" stroke="#764ba2" stroke-width="2" stroke-dasharray="3,3"/>
+                            <text x="calc(85% + 20)" y="112" fill="#495057" font-size="12">MRI</text>
+                            
+                            <line x1="85%" y1="126" x2="calc(85% + 15)" y2="126" stroke="#3498db" stroke-width="2" stroke-dasharray="3,3"/>
+                            <text x="calc(85% + 20)" y="130" fill="#495057" font-size="12">CT</text>
+                            
+                            <line x1="85%" y1="144" x2="calc(85% + 15)" y2="144" stroke="#2ecc71" stroke-width="2" stroke-dasharray="3,3"/>
+                            <text x="calc(85% + 20)" y="148" fill="#495057" font-size="12">X-Ray</text>
+                        </svg>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Payer Mix Analysis -->
+            <section class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Payer Mix Analysis</h2>
+                    <div class="section-actions">
+                        <button class="btn btn-secondary">Compare Periods</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="pie-chart-section">
+                        <div class="pie-chart-container">
+                            <div class="pie-chart"></div>
+                            <div class="pie-legend">
+                                <div class="pie-legend-item">
+                                    <div class="pie-legend-color" style="background: #2ecc71;"></div>
+                                    <div class="pie-legend-label">Commercial Insurance</div>
+                                    <div class="pie-legend-value">45%</div>
+                                </div>
+                                <div class="pie-legend-item">
+                                    <div class="pie-legend-color" style="background: #3498db;"></div>
+                                    <div class="pie-legend-label">Medicare</div>
+                                    <div class="pie-legend-value">35%</div>
+                                </div>
+                                <div class="pie-legend-item">
+                                    <div class="pie-legend-color" style="background: #f39c12;"></div>
+                                    <div class="pie-legend-label">Medicaid</div>
+                                    <div class="pie-legend-value">12%</div>
+                                </div>
+                                <div class="pie-legend-item">
+                                    <div class="pie-legend-color" style="background: #e74c3c;"></div>
+                                    <div class="pie-legend-label">Self-Pay</div>
+                                    <div class="pie-legend-value">8%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 16px; color: #2c3e50;">Payer Performance Details</h3>
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Payer</th>
+                                        <th>Claims</th>
+                                        <th>Revenue</th>
+                                        <th>Avg Reimb.</th>
+                                        <th>Denial Rate</th>
+                                        <th>Days to Pay</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Blue Cross</strong></td>
+                                        <td>287</td>
+                                        <td>$87,450</td>
+                                        <td>$305</td>
+                                        <td>3.2%</td>
+                                        <td>24 days</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>UnitedHealthcare</strong></td>
+                                        <td>254</td>
+                                        <td>$76,820</td>
+                                        <td>$302</td>
+                                        <td>3.8%</td>
+                                        <td>26 days</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Medicare</strong></td>
+                                        <td>412</td>
+                                        <td>$119,980</td>
+                                        <td>$291</td>
+                                        <td>2.1%</td>
+                                        <td>18 days</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Aetna</strong></td>
+                                        <td>178</td>
+                                        <td>$54,200</td>
+                                        <td>$304</td>
+                                        <td>4.5%</td>
+                                        <td>28 days</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Medicaid</strong></td>
+                                        <td>186</td>
+                                        <td>$41,140</td>
+                                        <td>$221</td>
+                                        <td>6.4%</td>
+                                        <td>32 days</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Self-Pay</strong></td>
+                                        <td>142</td>
+                                        <td>$27,420</td>
+                                        <td>$193</td>
+                                        <td>12.7%</td>
+                                        <td>45 days</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Accounts Receivable Aging -->
+            <section class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Accounts Receivable Aging</h2>
+                    <div class="section-actions">
+                        <button class="btn btn-secondary">Download Report</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="aging-chart">
+                        <div class="aging-bar">
+                            <div class="aging-segment" style="height: 171px; background: #28a745;">
+                                <div>
+                                    <div style="font-size: 16px;">$89,200</div>
+                                    <div style="font-size: 11px;">57%</div>
+                                </div>
+                            </div>
+                            <div class="aging-label">0-30 Days</div>
+                        </div>
+                        <div class="aging-bar">
+                            <div class="aging-segment" style="height: 81px; background: #ffc107;">
+                                <div>
+                                    <div style="font-size: 16px;">$42,100</div>
+                                    <div style="font-size: 11px;">27%</div>
+                                </div>
+                            </div>
+                            <div class="aging-label">31-60 Days</div>
+                        </div>
+                        <div class="aging-bar">
+                            <div class="aging-segment" style="height: 36px; background: #fd7e14;">
+                                <div>
+                                    <div style="font-size: 16px;">$18,300</div>
+                                    <div style="font-size: 11px;">12%</div>
+                                </div>
+                            </div>
+                            <div class="aging-label">61-90 Days</div>
+                        </div>
+                        <div class="aging-bar">
+                            <div class="aging-segment" style="height: 12px; background: #dc3545;">
+                                <div style="font-size: 12px;">$6,820 (4%)</div>
+                            </div>
+                            <div class="aging-label">90+ Days</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 24px; padding: 20px; background: #fff3cd; border-radius: 8px; border-left: 4px solid #ffc107;">
+                        <strong style="color: #856404;">Collection Priority:</strong>
+                        <span style="color: #856404;"> Focus on $6,820 in 90+ day bucket - high risk of becoming uncollectible</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Denial Analysis -->
+            <section class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Denial Analysis</h2>
+                    <div class="section-actions">
+                        <button class="btn btn-secondary">View All Denials</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 24px;">
+                        <div>
+                            <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 16px; color: #2c3e50;">Top Denial Reasons</h3>
+                            <div class="bar-chart">
+                                <div class="bar-item">
+                                    <div class="bar-label" style="min-width: 160px;">Missing Information</div>
+                                    <div class="bar-visual">
+                                        <div class="bar-fill" style="width: 35%; background: #dc3545;">35%</div>
+                                    </div>
+                                    <div class="bar-value">$5,082</div>
+                                </div>
+                                <div class="bar-item">
+                                    <div class="bar-label" style="min-width: 160px;">Timely Filing</div>
+                                    <div class="bar-visual">
+                                        <div class="bar-fill" style="width: 22%; background: #fd7e14;">22%</div>
+                                    </div>
+                                    <div class="bar-value">$3,194</div>
+                                </div>
+                                <div class="bar-item">
+                                    <div class="bar-label" style="min-width: 160px;">Medical Necessity</div>
+                                    <div class="bar-visual">
+                                        <div class="bar-fill" style="width: 18%; background: #ffc107;">18%</div>
+                                    </div>
+                                    <div class="bar-value">$2,614</div>
+                                </div>
+                                <div class="bar-item">
+                                    <div class="bar-label" style="min-width: 160px;">Coding Error</div>
+                                    <div class="bar-visual">
+                                        <div class="bar-fill" style="width: 15%; background: #28a745;">15%</div>
+                                    </div>
+                                    <div class="bar-value">$2,178</div>
+                                </div>
+                                <div class="bar-item">
+                                    <div class="bar-label" style="min-width: 160px;">Other</div>
+                                    <div class="bar-visual">
+                                        <div class="bar-fill" style="width: 10%; background: #6c757d;">10%</div>
+                                    </div>
+                                    <div class="bar-value">$1,452</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 16px; color: #2c3e50;">Financial Impact</h3>
+                            <div style="background: #f8f9fa; padding: 24px; border-radius: 8px;">
+                                <div style="margin-bottom: 20px;">
+                                    <div style="font-size: 13px; color: #6c757d; margin-bottom: 4px;">Total Denied Amount</div>
+                                    <div style="font-size: 32px; font-weight: 700; color: #dc3545;">$14,520</div>
+                                </div>
+                                <div style="margin-bottom: 20px;">
+                                    <div style="font-size: 13px; color: #6c757d; margin-bottom: 4px;">Successfully Appealed</div>
+                                    <div style="font-size: 24px; font-weight: 700; color: #28a745;">$8,720 (60%)</div>
+                                </div>
+                                <div style="margin-bottom: 20px;">
+                                    <div style="font-size: 13px; color: #6c757d; margin-bottom: 4px;">Under Appeal</div>
+                                    <div style="font-size: 24px; font-weight: 700; color: #ffc107;">$3,480 (24%)</div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 13px; color: #6c757d; margin-bottom: 4px;">Write-offs</div>
+                                    <div style="font-size: 24px; font-weight: 700; color: #6c757d;">$2,320 (16%)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Reimbursement by Procedure -->
+            <section class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Reimbursement by Procedure</h2>
+                    <div class="section-actions">
+                        <button class="btn btn-secondary">Export to Excel</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>CPT Code</th>
+                                <th>Procedure Description</th>
+                                <th>Volume</th>
+                                <th>Avg Reimbursement</th>
+                                <th>Total Revenue</th>
+                                <th>Trend</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>71260</strong></td>
+                                <td>CT Chest with Contrast</td>
+                                <td>142</td>
+                                <td>$685</td>
+                                <td>$97,270</td>
+                                <td style="color: #28a745; font-weight: 600;">▲ +12%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>70553</strong></td>
+                                <td>MRI Brain with & without Contrast</td>
+                                <td>98</td>
+                                <td>$1,245</td>
+                                <td>$122,010</td>
+                                <td style="color: #28a745; font-weight: 600;">▲ +8%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>72148</strong></td>
+                                <td>MRI Lumbar Spine without Contrast</td>
+                                <td>87</td>
+                                <td>$895</td>
+                                <td>$77,865</td>
+                                <td style="color: #28a745; font-weight: 600;">▲ +5%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>71020</strong></td>
+                                <td>Chest X-Ray, 2 Views</td>
+                                <td>324</td>
+                                <td>$145</td>
+                                <td>$46,980</td>
+                                <td style="color: #6c757d; font-weight: 600;">— 0%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>74177</strong></td>
+                                <td>CT Abdomen & Pelvis with Contrast</td>
+                                <td>76</td>
+                                <td>$1,125</td>
+                                <td>$85,500</td>
+                                <td style="color: #28a745; font-weight: 600;">▲ +15%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>76705</strong></td>
+                                <td>Ultrasound Abdomen</td>
+                                <td>156</td>
+                                <td>$285</td>
+                                <td>$44,460</td>
+                                <td style="color: #dc3545; font-weight: 600;">▼ -3%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>73721</strong></td>
+                                <td>MRI Lower Extremity without Contrast</td>
+                                <td>64</td>
+                                <td>$825</td>
+                                <td>$52,800</td>
+                                <td style="color: #28a745; font-weight: 600;">▲ +10%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>70450</strong></td>
+                                <td>CT Head without Contrast</td>
+                                <td>112</td>
+                                <td>$425</td>
+                                <td>$47,600</td>
+                                <td style="color: #28a745; font-weight: 600;">▲ +6%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>77067</strong></td>
+                                <td>Screening Mammography, Bilateral</td>
+                                <td>198</td>
+                                <td>$220</td>
+                                <td>$43,560</td>
+                                <td style="color: #6c757d; font-weight: 600;">— +1%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>72193</strong></td>
+                                <td>CT Pelvis with Contrast</td>
+                                <td>52</td>
+                                <td>$785</td>
+                                <td>$40,820</td>
+                                <td style="color: #28a745; font-weight: 600;">▲ +9%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Financial Projections -->
+            <section class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Financial Projections</h2>
+                    <div class="section-actions">
+                        <button class="btn btn-secondary">View Detailed Model</button>
+                    </div>
+                </div>
+                <div class="projections-grid">
+                    <div class="projection-card">
+                        <div class="projection-label">Projected Monthly Revenue</div>
+                        <div class="projection-value">$365,000</div>
+                        <div class="projection-change">Based on current growth trends and historical patterns</div>
+                    </div>
+                    <div class="projection-card" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                        <div class="projection-label">Potential with Improvements</div>
+                        <div class="projection-value">$395,000</div>
+                        <div class="projection-change">+$30,000 (+8%) with optimization strategies</div>
+                    </div>
+                </div>
+                <div style="margin-top: 24px; padding: 24px; background: #e7f3ff; border-radius: 8px; border-left: 4px solid #3498db;">
+                    <h3 style="font-size: 14px; font-weight: 700; color: #2c3e50; margin-bottom: 12px;">Revenue Optimization Opportunities</h3>
+                    <ul style="margin-left: 20px; color: #495057; font-size: 14px;">
+                        <li style="margin-bottom: 8px;"><strong>Reduce A/R Days:</strong> Target 25 days (from 28) = $12,000 additional cash flow</li>
+                        <li style="margin-bottom: 8px;"><strong>Improve Clean Claims:</strong> 97% rate (from 95.8%) = $8,500 in reduced rework</li>
+                        <li style="margin-bottom: 8px;"><strong>Lower Denial Rate:</strong> 3.5% target (from 4.2%) = $9,500 recovered revenue</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Recommendations -->
+            <section class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Strategic Recommendations</h2>
+                </div>
+                <div class="recommendations-list">
+                    <div class="recommendation-item">
+                        <div class="recommendation-icon">1</div>
+                        <div class="recommendation-text">
+                            <strong>Focus on reducing 90+ day A/R ($6,820 at risk)</strong> - Implement aggressive collection protocols for aged accounts. Assign dedicated staff to follow up on accounts over 60 days. Consider early identification and resolution strategies.
+                        </div>
+                    </div>
+                    <div class="recommendation-item">
+                        <div class="recommendation-icon">2</div>
+                        <div class="recommendation-text">
+                            <strong>Address top denial reasons - missing information (35% of denials)</strong> - Implement pre-submission verification checklist. Train staff on documentation requirements. Deploy automated validation tools to catch missing data before claim submission.
+                        </div>
+                    </div>
+                    <div class="recommendation-item">
+                        <div class="recommendation-icon">3</div>
+                        <div class="recommendation-text">
+                            <strong>Increase MRI volume (highest revenue per exam at $1,245 average)</strong> - Market MRI services to referring physicians. Reduce appointment wait times. Consider extended hours or mobile MRI services to capture more volume in this high-value modality.
+                        </div>
+                    </div>
+                    <div class="recommendation-item">
+                        <div class="recommendation-icon">4</div>
+                        <div class="recommendation-text">
+                            <strong>Improve Medicaid and Self-Pay collection rates</strong> - These payers show higher denial rates (6.4% and 12.7% respectively) and longer payment cycles. Implement upfront payment plans for self-pay patients and enhanced Medicaid documentation protocols.
+                        </div>
+                    </div>
+                    <div class="recommendation-item">
+                        <div class="recommendation-icon">5</div>
+                        <div class="recommendation-text">
+                            <strong>Optimize high-performing procedure codes</strong> - CT Abdomen & Pelvis (74177) shows strong growth at +15%. Focus marketing efforts on procedures showing positive trends and high reimbursement rates to maximize revenue potential.
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer Actions -->
+        <footer class="footer-actions">
+            <div class="action-group">
+                <button class="btn btn-secondary" onclick="window.print()">🖨️ Print Report</button>
+                <button class="btn btn-secondary">📊 Export to PDF</button>
+                <button class="btn btn-secondary">📈 Export to Excel</button>
+            </div>
+            <div class="action-group">
+                <button class="btn btn-secondary" onclick="history.back()">← Back to Analytics</button>
+                <button class="btn btn-success">💾 Save Report</button>
+                <button class="btn btn-primary">📧 Email Report</button>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Simulate interactive functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            // Filter functionality
+            const filterButtons = document.querySelectorAll('.filter-actions .btn-primary');
+            filterButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    alert('Filters applied! In a real application, this would refresh the data.');
+                });
+            });
+
+            // Reset functionality
+            const resetButtons = document.querySelectorAll('.filter-actions .btn-secondary');
+            resetButtons.forEach(button => {
+                if (button.textContent.trim() === 'Reset') {
+                    button.addEventListener('click', function() {
+                        document.querySelectorAll('select, input').forEach(input => {
+                            if (input.tagName === 'SELECT') {
+                                input.selectedIndex = 0;
+                            } else {
+                                input.value = '';
+                            }
+                        });
+                    });
+                }
+            });
+
+            // Animate bar fills on page load
+            setTimeout(() => {
+                const barFills = document.querySelectorAll('.bar-fill');
+                barFills.forEach(bar => {
+                    const width = bar.style.width;
+                    bar.style.width = '0';
+                    setTimeout(() => {
+                        bar.style.width = width;
+                    }, 100);
+                });
+            }, 500);
+
+            // Add hover effects to tables
+            const tableRows = document.querySelectorAll('.data-table tbody tr');
+            tableRows.forEach(row => {
+                row.style.cursor = 'pointer';
+                row.addEventListener('click', function() {
+                    console.log('Row clicked - would show detailed breakdown');
+                });
+            });
+
+            // KPI card click handlers
+            const kpiCards = document.querySelectorAll('.kpi-card');
+            kpiCards.forEach(card => {
+                card.style.cursor = 'pointer';
+                card.addEventListener('click', function() {
+                    const label = this.querySelector('.kpi-label').textContent;
+                    console.log(`Viewing detailed analysis for: ${label}`);
+                });
+            });
+
+            // Export functionality
+            const exportButtons = document.querySelectorAll('.btn-secondary');
+            exportButtons.forEach(button => {
+                if (button.textContent.includes('Export') || button.textContent.includes('Download')) {
+                    button.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        const section = this.closest('.section');
+                        const title = section ? section.querySelector('.section-title').textContent : 'Financial Report';
+                        alert(`Exporting ${title}... In a real application, this would download the data.`);
+                    });
+                }
+            });
+
+            // Email report functionality
+            const emailButton = document.querySelector('.btn-primary');
+            if (emailButton && emailButton.textContent.includes('Email')) {
+                emailButton.addEventListener('click', function() {
+                    const recipient = prompt('Enter recipient email address:');
+                    if (recipient) {
+                        alert(`Financial Performance Analysis report will be sent to: ${recipient}`);
+                    }
+                });
+            }
+
+            // Save report functionality
+            const saveButton = document.querySelector('.btn-success');
+            if (saveButton && saveButton.textContent.includes('Save')) {
+                saveButton.addEventListener('click', function() {
+                    alert('Report saved successfully! In a real application, this would save to the database.');
+                });
+            }
+
+            console.log('Financial Performance Analysis Screen Loaded');
+            console.log('Total Revenue: $342,850');
+            console.log('Collection Rate: 92.9%');
+            console.log('Days in A/R: 28 days');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technologist Portal Login - Healthcare System</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center;">
+    <!-- Dark Mode Theme Toggle -->
+    <button id="theme-toggle" style="position: fixed; top: 20px; right: 20px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #007BFF; background: white; cursor: pointer; z-index: 1000; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: all 0.3s;" onclick="toggleTheme()">
+        <span id="theme-icon">🌙</span>
+    </button>
+
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f5;
+            --bg-card: #ffffff;
+            --text-primary: #1a202c;
+            --text-secondary: #718096;
+            --border-color: #e0e0e0;
+        }
+        
+        body.dark-mode {
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #2d2d2d;
+            --bg-card: #3a3a3a;
+            --text-primary: #ffffff;
+            --text-secondary: #e0e0e0;
+            --border-color: #4a4a4a;
+        }
+        
+        body.dark-mode {
+            background: var(--bg-primary) !important;
+            color: var(--text-primary) !important;
+        }
+        
+        body.dark-mode #theme-toggle {
+            background: #2d2d2d;
+            border-color: #007BFF;
+        }
+    </style>
+
+    <script>
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+        
+        // Load saved theme
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+            document.getElementById('theme-icon').textContent = '☀️';
+        }
+    </script>
+    
+    <div style="background: #ffffff; border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); max-width: 400px; width: 100%; padding: 40px 30px; margin: 20px; box-sizing: border-box;">
+        
+        <!-- Healthcare Organization Logo -->
+        <div style="text-align: center; margin-bottom: 24px;">
+            <div style="width: 120px; height: 120px; margin: 0 auto; background: linear-gradient(135deg, #007BFF 0%, #0056b3 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);">
+                <svg width="70" height="70" viewBox="0 0 70 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M35 0C15.67 0 0 15.67 0 35C0 54.33 15.67 70 35 70C54.33 70 70 54.33 70 35C70 15.67 54.33 0 35 0ZM50 38H38V50H32V38H20V32H32V20H38V32H50V38Z" fill="white"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Role Indicator -->
+        <div style="text-align: center; margin-bottom: 8px;">
+            <h1 style="margin: 0; font-size: 28px; font-weight: 700; color: #2c3e50;">Technologist Portal</h1>
+        </div>
+        
+        <div style="text-align: center; margin-bottom: 24px;">
+            <p style="margin: 0; font-size: 14px; color: #6c757d;">Secure access for medical imaging professionals</p>
+        </div>
+
+        <!-- Login Form -->
+        <form style="margin-top: 24px;" action="#" method="post">
+            
+            <!-- Email/Username Input -->
+            <div style="margin-bottom: 20px;">
+                <label for="email" style="display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #495057;">Email or Username</label>
+                <input 
+                    type="text" 
+                    id="email" 
+                    name="email" 
+                    placeholder="Enter your email or username"
+                    aria-label="Email or Username"
+                    required
+                    style="width: 100%; height: 40px; padding: 0 12px; border: 1px solid #CCC; border-radius: 4px; font-size: 14px; color: #495057; box-sizing: border-box; transition: border-color 0.3s;"
+                    onfocus="this.style.borderColor='#007BFF'; this.style.outline='none';"
+                    onblur="this.style.borderColor='#CCC';"
+                >
+            </div>
+
+            <!-- Password Input with Toggle -->
+            <div style="margin-bottom: 20px;">
+                <label for="password" style="display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #495057;">Password</label>
+                <div style="position: relative;">
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        placeholder="Enter your password"
+                        aria-label="Password"
+                        required
+                        style="width: 100%; height: 40px; padding: 0 40px 0 12px; border: 1px solid #CCC; border-radius: 4px; font-size: 14px; color: #495057; box-sizing: border-box; transition: border-color 0.3s;"
+                        onfocus="this.style.borderColor='#007BFF'; this.style.outline='none';"
+                        onblur="this.style.borderColor='#CCC';"
+                    >
+                    <button 
+                        type="button" 
+                        onclick="togglePassword()"
+                        aria-label="Toggle password visibility"
+                        style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 8px; color: #6c757d; font-size: 14px; font-weight: 600;">
+                        SHOW
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modality/Room Selection -->
+            <div style="margin-bottom: 20px;">
+                <label for="modality" style="display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #495057;">Modality / Room</label>
+                <select 
+                    id="modality" 
+                    name="modality"
+                    aria-label="Select Modality or Room"
+                    required
+                    style="width: 100%; height: 40px; padding: 0 12px; border: 1px solid #CCC; border-radius: 4px; font-size: 14px; color: #495057; background-color: #ffffff; box-sizing: border-box; transition: border-color 0.3s; cursor: pointer;"
+                    onfocus="this.style.borderColor='#007BFF'; this.style.outline='none';"
+                    onblur="this.style.borderColor='#CCC';"
+                >
+                    <option value="">Select your room/modality</option>
+                    <option value="mri1">MRI Room 1</option>
+                    <option value="mri2">MRI Room 2</option>
+                    <option value="ct1">CT Room 1</option>
+                    <option value="xray1">X-Ray Room 1</option>
+                    <option value="ultrasound1">Ultrasound Room 1</option>
+                </select>
+            </div>
+
+            <!-- Shift Selection -->
+            <div style="margin-bottom: 20px;">
+                <label for="shift" style="display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #495057;">Shift</label>
+                <select 
+                    id="shift" 
+                    name="shift"
+                    aria-label="Select Shift"
+                    required
+                    style="width: 100%; height: 40px; padding: 0 12px; border: 1px solid #CCC; border-radius: 4px; font-size: 14px; color: #495057; background-color: #ffffff; box-sizing: border-box; transition: border-color 0.3s; cursor: pointer;"
+                    onfocus="this.style.borderColor='#007BFF'; this.style.outline='none';"
+                    onblur="this.style.borderColor='#CCC';"
+                >
+                    <option value="">Select your shift</option>
+                    <option value="day">Day Shift (7:00 AM - 3:00 PM)</option>
+                    <option value="evening">Evening Shift (3:00 PM - 11:00 PM)</option>
+                    <option value="night">Night Shift (11:00 PM - 7:00 AM)</option>
+                    <option value="weekend">Weekend Shift</option>
+                </select>
+            </div>
+
+            <!-- Two-Factor Authentication Note -->
+            <div style="margin-bottom: 20px; padding: 12px; background-color: #e7f3ff; border-left: 4px solid #007BFF; border-radius: 4px;">
+                <p style="margin: 0; font-size: 13px; color: #004085; display: flex; align-items: center;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right: 8px; flex-shrink: 0;">
+                        <path d="M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1ZM10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9L10 17Z" fill="#007BFF"/>
+                    </svg>
+                    <strong>Enhanced security for patient safety</strong>
+                </p>
+            </div>
+
+            <!-- Remember Me and Forgot Password -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <label style="display: flex; align-items: center; cursor: pointer; font-size: 14px; color: #495057;">
+                    <input 
+                        type="checkbox" 
+                        id="remember" 
+                        name="remember"
+                        aria-label="Remember Me"
+                        style="margin-right: 8px; width: 16px; height: 16px; cursor: pointer;"
+                    >
+                    Remember Me
+                </label>
+                <a href="#" style="font-size: 14px; color: #007BFF; text-decoration: none; font-weight: 500;" onmouseover="this.style.textDecoration='underline';" onmouseout="this.style.textDecoration='none';">
+                    Forgot Password?
+                </a>
+            </div>
+
+            <!-- Login Button -->
+            <button 
+                type="submit"
+                aria-label="Login to Technologist Portal"
+                style="width: 100%; height: 48px; background-color: #007BFF; color: #ffffff; border: none; border-radius: 4px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color 0.3s; box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);"
+                onmouseover="this.style.backgroundColor='#0056b3';"
+                onmouseout="this.style.backgroundColor='#007BFF';"
+            >
+                Login to Portal
+            </button>
+        </form>
+
+        <!-- Device Support Note -->
+        <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid #e9ecef; text-align: center;">
+            <p style="margin: 0; font-size: 12px; color: #6c757d; display: flex; align-items: center; justify-content: center;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right: 6px;">
+                    <path d="M21 2H3C1.9 2 1 2.9 1 4V16C1 17.1 1.9 18 3 18H10V20H8V22H16V20H14V18H21C22.1 18 23 17.1 23 16V4C23 2.9 22.1 2 21 2ZM21 16H3V4H21V16Z" fill="#6c757d"/>
+                </svg>
+                Desktop and Tablet Optimized
+            </p>
+        </div>
+
+        <!-- Additional Info -->
+        <div style="margin-top: 16px; text-align: center;">
+            <p style="margin: 0; font-size: 12px; color: #6c757d;">
+                Need help? Contact IT Support: <a href="tel:+1-800-555-0123" style="color: #007BFF; text-decoration: none;">1-800-555-0123</a>
+            </p>
+        </div>
+
+    </div>
+
+    <script>
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const toggleButton = event.target;
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleButton.textContent = 'HIDE';
+            } else {
+                passwordInput.type = 'password';
+                toggleButton.textContent = 'SHOW';
+            }
+        }
+    </script>
+
+</body>
+</html>

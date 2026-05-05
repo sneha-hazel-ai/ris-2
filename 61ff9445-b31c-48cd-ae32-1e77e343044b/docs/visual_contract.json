@@ -1,0 +1,334 @@
+{
+  "project": "Enterprise Radiology Information System (RIS)",
+  "version": "1.0.0",
+  "date": "2026-04-30",
+  "designer": "Sarah (UI/UX Designer)",
+  "total_screens": 37,
+  "portals": {
+    "referring_physician": {
+      "screen_count": 6,
+      "screens": [
+        "screen_physician_login",
+        "screen_physician_dashboard",
+        "screen_physician_order_entry",
+        "screen_physician_order_confirmation",
+        "screen_physician_order_status",
+        "screen_physician_report_view"
+      ]
+    },
+    "front_desk": {
+      "screen_count": 9,
+      "screens": [
+        "screen_frontdesk_login",
+        "screen_frontdesk_dashboard",
+        "screen_frontdesk_patient_search",
+        "screen_frontdesk_scheduling",
+        "screen_frontdesk_patient_registration",
+        "screen_frontdesk_checkin",
+        "screen_frontdesk_consent_capture",
+        "screen_frontdesk_payment",
+        "screen_frontdesk_appointment_confirmation"
+      ]
+    },
+    "technologist": {
+      "screen_count": 4,
+      "screens": [
+        "screen_tech_login",
+        "screen_tech_dashboard",
+        "screen_tech_worksheet",
+        "screen_tech_exam_completion"
+      ]
+    },
+    "radiologist": {
+      "screen_count": 7,
+      "screens": [
+        "screen_radiologist_login",
+        "screen_radiologist_worklist",
+        "screen_radiologist_reporting",
+        "screen_radiologist_report_preview",
+        "screen_radiologist_signature",
+        "screen_radiologist_addendum",
+        "screen_radiologist_peer_review"
+      ]
+    },
+    "billing_admin": {
+      "screen_count": 11,
+      "screens": [
+        "screen_billing_login",
+        "screen_billing_dashboard",
+        "screen_billing_queue",
+        "screen_billing_coding",
+        "screen_billing_claim_generation",
+        "screen_billing_analytics_dashboard",
+        "screen_billing_analytics_noshow",
+        "screen_billing_analytics_tat",
+        "screen_billing_analytics_referral",
+        "screen_billing_analytics_productivity",
+        "screen_billing_analytics_financial"
+      ]
+    }
+  },
+  "design_system": {
+    "color_palette": {
+      "primary": {
+        "blue": "#007BFF",
+        "green": "#28A745",
+        "yellow": "#FFC107",
+        "red": "#DC3545",
+        "gray": "#6C757D"
+      },
+      "supporting": {
+        "purple": "#6F42C1",
+        "teal": "#17A2B8",
+        "orange": "#FF9800",
+        "light_gray": "#F5F5F5",
+        "white": "#FFFFFF",
+        "black": "#000000"
+      },
+      "dark_mode": {
+        "bg_primary": "#2D2D2D",
+        "bg_secondary": "#1E1E1E",
+        "bg_card": "#3A3A3A",
+        "text_primary": "#FFFFFF",
+        "text_secondary": "#E0E0E0",
+        "border_color": "#4A4A4A",
+        "note": "Implemented for Radiologist (7 screens) and Technologist (4 screens) portals only"
+      }
+    },
+    "typography": {
+      "font_family": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+      "sizes": {
+        "h1": "28-32px",
+        "h2": "20-24px",
+        "h3": "18px",
+        "body": "14-16px",
+        "small": "12px",
+        "large_value": "36-48px"
+      },
+      "weights": {
+        "regular": 400,
+        "medium": 500,
+        "semibold": 600,
+        "bold": 700
+      }
+    },
+    "spacing": {
+      "base_unit": "8px",
+      "scale": [8, 16, 24, 32, 40, 48, 56, 64]
+    },
+    "components": {
+      "buttons": {
+        "primary": {
+          "background": "#007BFF",
+          "color": "#FFFFFF",
+          "height": "48px",
+          "border_radius": "4px",
+          "font_size": "16px"
+        },
+        "secondary": {
+          "background": "#6C757D",
+          "color": "#FFFFFF",
+          "height": "40px"
+        },
+        "success": {
+          "background": "#28A745",
+          "color": "#FFFFFF",
+          "height": "48px"
+        },
+        "danger": {
+          "background": "#DC3545",
+          "color": "#FFFFFF",
+          "height": "40px"
+        },
+        "tertiary": {
+          "background": "#FFFFFF",
+          "border": "1px solid #007BFF",
+          "color": "#007BFF",
+          "height": "40px"
+        },
+        "icon": {
+          "size": "40px",
+          "border_radius": "50%"
+        },
+        "fab": {
+          "size": "56px",
+          "background": "#28A745",
+          "position": "fixed bottom-right"
+        }
+      },
+      "forms": {
+        "text_input": {
+          "height": "40px",
+          "border": "1px solid #CCCCCC",
+          "border_radius": "4px",
+          "padding": "8px 12px",
+          "font_size": "14px"
+        },
+        "textarea": {
+          "min_height": "80px",
+          "border": "1px solid #CCCCCC",
+          "border_radius": "4px",
+          "padding": "8px 12px",
+          "resize": "vertical"
+        },
+        "checkbox": {
+          "size": "20px"
+        },
+        "radio": {
+          "size": "20px"
+        },
+        "signature_canvas": {
+          "patient": "600px × 200px",
+          "witness": "400px × 150px",
+          "technologist": "500px × 150px"
+        }
+      },
+      "cards": {
+        "kpi_card": {
+          "width": "250px",
+          "height": "180px",
+          "padding": "20px",
+          "border_radius": "8px",
+          "shadow": "0 2px 4px rgba(0,0,0,0.1)"
+        },
+        "standard_card": {
+          "padding": "16px",
+          "border_radius": "4px",
+          "border": "1px solid #E0E0E0"
+        }
+      },
+      "badges": {
+        "priority": {
+          "size": "40px",
+          "border_radius": "50%",
+          "font_weight": "bold",
+          "color": "#FFFFFF",
+          "levels": {
+            "p5": "#DC3545",
+            "p4": "#FF9800",
+            "p3": "#FFC107",
+            "p2": "#28A745",
+            "p1": "#6C757D"
+          }
+        },
+        "confidence": {
+          "size": "60px",
+          "border_radius": "50%",
+          "levels": {
+            "high": "#28A745",
+            "medium": "#FFC107",
+            "low": "#DC3545"
+          }
+        },
+        "status": {
+          "height": "24px",
+          "border_radius": "12px",
+          "padding": "4px 12px",
+          "font_size": "12px"
+        }
+      }
+    }
+  },
+  "critical_features": {
+    "three_pane_layouts": {
+      "front_desk_scheduling": {
+        "left_pane": {
+          "width": "300px",
+          "background": "#F5F5F5",
+          "padding": "16px"
+        },
+        "middle_pane": {
+          "flex": 1,
+          "background": "#FFFFFF"
+        },
+        "right_pane": {
+          "width": "320px",
+          "background": "#F0F8FF",
+          "padding": "16px"
+        }
+      },
+      "radiologist_reporting": {
+        "left_pane": {
+          "width": "350px",
+          "background": "#FFFFFF",
+          "border_left": "4px solid #007BFF",
+          "padding": "16px"
+        },
+        "middle_pane": {
+          "flex": 1,
+          "background": "#000000"
+        },
+        "right_pane": {
+          "width": "400px",
+          "background": "#FFFFFF",
+          "padding": "16px"
+        }
+      }
+    },
+    "ai_integration": {
+      "appropriateness_scoring": {
+        "scale": "1-9",
+        "color_ranges": {
+          "7-9": {
+            "color": "#28A745",
+            "label": "Usually Appropriate"
+          },
+          "4-6": {
+            "color": "#FFC107",
+            "label": "May Be Appropriate"
+          },
+          "1-3": {
+            "color": "#DC3545",
+            "label": "Rarely Appropriate"
+          }
+        }
+      },
+      "scheduling_optimization": {
+        "recommendations": 3,
+        "ranking_badges": ["#1 green", "#2 blue", "#3 yellow"]
+      },
+      "triage_prioritization": {
+        "levels": ["P5", "P4", "P3", "P2", "P1"],
+        "badge_size": "40px",
+        "auto_sort": true
+      },
+      "nlp_coding": {
+        "confidence_levels": ["High >90%", "Medium 70-90%", "Low <70%"],
+        "badge_size": "60px"
+      },
+      "voice_to_text": {
+        "states": ["Inactive", "Listening", "Processing", "Active", "Error"],
+        "colors": ["#6C757D", "#007BFF", "#FF9800", "#28A745", "#DC3545"]
+      }
+    }
+  },
+  "accessibility": {
+    "wcag_compliance": "2.1 AA",
+    "color_contrast": {
+      "normal_text": "4.5:1 minimum",
+      "large_text": "3.1 minimum"
+    },
+    "keyboard_navigation": true,
+    "screen_reader_support": true,
+    "focus_indicators": "2px blue outline",
+    "text_resizing": "200% zoom compatible"
+  },
+  "responsive_breakpoints": {
+    "desktop_large": "≥1200px",
+    "desktop_medium": "992-1199px",
+    "tablet": "768-991px",
+    "mobile": "<768px"
+  },
+  "performance_targets": {
+    "page_load": {
+      "dashboard": "<2s",
+      "worklist": "<1s",
+      "report": "<2s"
+    },
+    "interaction": {
+      "validation": "<200ms",
+      "search": "<2s",
+      "ai_scoring": "<3s"
+    }
+  }
+}

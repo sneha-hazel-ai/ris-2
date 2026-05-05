@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Front Desk Portal - Intelligent Scheduling</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+        }
+        
+        /* 3-Pane Layout Container */
+        .three-pane-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* Left Pane - Patient Information */
+        .left-pane {
+            width: 300px;
+            min-width: 300px;
+            background-color: #F5F5F5;
+            padding: 16px;
+            overflow-y: auto;
+            border-right: 1px solid #E0E0E0;
+            /* Note: In production, add draggable resize capability using JavaScript */
+        }
+        
+        /* Middle Pane - Calendar Grid */
+        .middle-pane {
+            flex: 1;
+            background-color: white;
+            overflow-y: auto;
+            border-right: 1px solid #E0E0E0;
+            /* Note: In production, add draggable resize capability using JavaScript */
+        }
+        
+        /* Right Pane - AI Suggestions */
+        .right-pane {
+            width: 320px;
+            min-width: 320px;
+            background-color: #F0F8FF;
+            padding: 16px;
+            overflow-y: auto;
+            /* Note: In production, add draggable resize capability using JavaScript */
+        }
+        
+        /* Left Pane Sections */
+        .section {
+            background-color: white;
+            padding: 12px;
+            margin-bottom: 16px;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .section h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #E0E0E0;
+            padding-bottom: 6px;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #666;
+        }
+        
+        .info-value {
+            color: #333;
+        }
+        
+        .verify-btn {
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        
+        .verify-btn:hover {
+            background-color: #0056b3;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #28A745;
+            margin-right: 6px;
+        }
+        
+        .notes-textarea {
+            width: 100%;
+            min-height: 80px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: inherit;
+            resize: vertical;
+        }
+        
+        /* Middle Pane - Calendar */
+        .calendar-header {
+            padding: 16px;
+            border-bottom: 1px solid #E0E0E0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #FAFAFA;
+        }
+        
+        .view-toggle {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .view-btn {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            background-color: white;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .view-btn.active {
+            background-color: #007BFF;
+            color: white;
+            border-color: #007BFF;
+        }
+        
+        .view-btn:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .view-btn.active:hover {
+            background-color: #0056b3;
+        }
+        
+        .calendar-grid {
+            padding: 16px;
+        }
+        
+        .time-slots {
+            display: grid;
+            grid-template-columns: 80px 1fr;
+            gap: 1px;
+            background-color: #E0E0E0;
+            border: 1px solid #E0E0E0;
+        }
+        
+        .time-label {
+            background-color: #F5F5F5;
+            padding: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .time-slot {
+            background-color: white;
+            padding: 8px;
+            min-height: 60px;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .time-slot:hover {
+            background-color: #F9F9F9;
+        }
+        
+        .appointment {
+            padding: 8px;
+            border-radius: 4px;
+            color: white;
+            font-size: 12px;
+            cursor: move;
+            margin-bottom: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .appointment:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .appointment-mri {
+            background-color: #007BFF;
+        }
+        
+        .appointment-ct {
+            background-color: #6F42C1;
+        }
+        
+        .appointment-xray {
+            background-color: #17A2B8;
+        }
+        
+        .appointment-ultrasound {
+            background-color: #28A745;
+        }
+        
+        .appointment-conflict {
+            border: 2px solid red;
+            box-shadow: 0 0 8px rgba(255, 0, 0, 0.3);
+        }
+        
+        .appointment-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .appointment-details {
+            font-size: 11px;
+            opacity: 0.9;
+        }
+        
+        /* Right Pane - AI Suggestions */
+        .ai-header {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .ai-icon {
+            width: 24px;
+            height: 24px;
+            background-color: #007BFF;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .suggestion-card {
+            background-color: white;
+            padding: 14px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+        }
+        
+        .suggestion-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .ranking-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .badge-1 {
+            background-color: #28A745;
+        }
+        
+        .badge-2 {
+            background-color: #007BFF;
+        }
+        
+        .badge-3 {
+            background-color: #FFC107;
+            color: #333;
+        }
+        
+        .suggestion-time {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .suggestion-rationale {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+        
+        .select-slot-btn {
+            width: 100%;
+            padding: 8px;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .select-slot-btn:hover {
+            background-color: #0056b3;
+        }
+        
+        .availability-indicator {
+            margin-top: 16px;
+            padding: 12px;
+            background-color: white;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #666;
+            border-left: 4px solid #28A745;
+        }
+        
+        .refresh-timestamp {
+            font-style: italic;
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+        }
+        
+        /* Responsive Design - Tablet and Below */
+        @media (max-width: 1024px) {
+            .three-pane-container {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .left-pane,
+            .middle-pane,
+            .right-pane {
+                width: 100%;
+                min-width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #E0E0E0;
+            }
+            
+            .middle-pane {
+                min-height: 500px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="three-pane-container">
+        <!-- LEFT PANE: Patient Information -->
+        <aside class="left-pane">
+            <!-- Patient Demographics Section -->
+            <section class="section">
+                <h3>Patient Demographics</h3>
+                <div class="info-row">
+                    <span class="info-label">Name:</span>
+                    <span class="info-value">Sarah Johnson</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">DOB:</span>
+                    <span class="info-value">03/22/1985</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">MRN:</span>
+                    <span class="info-value">87654321</span>
+                </div>
+            </section>
+            
+            <!-- Insurance Section -->
+            <section class="section">
+                <h3>Insurance</h3>
+                <div class="info-row">
+                    <span class="info-label">Primary:</span>
+                    <span class="info-value">Blue Cross Blue Shield</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Secondary:</span>
+                    <span class="info-value">Medicare</span>
+                </div>
+                <div style="margin-top: 12px;">
+                    <span class="status-indicator"></span>
+                    <span style="font-size: 13px; color: #28A745; font-weight: 600;">Eligibility Verified</span>
+                </div>
+                <button class="verify-btn">Verify</button>
+            </section>
+            
+            <!-- Contact Section -->
+            <section class="section">
+                <h3>Contact</h3>
+                <div class="info-row">
+                    <span class="info-label">Phone:</span>
+                    <span class="info-value">(555) 234-5678</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Email:</span>
+                    <span class="info-value">sarah.j@email.com</span>
+                </div>
+            </section>
+            
+            <!-- Special Needs/Notes Section -->
+            <section class="section">
+                <h3>Special Needs/Notes</h3>
+                <textarea class="notes-textarea" placeholder="Enter special requirements or notes...">Wheelchair access required</textarea>
+            </section>
+        </aside>
+        
+        <!-- MIDDLE PANE: Calendar Grid -->
+        <main class="middle-pane">
+            <!-- Calendar Header -->
+            <header class="calendar-header">
+                <h2 style="font-size: 18px; color: #333;">Schedule</h2>
+                <div class="view-toggle">
+                    <button class="view-btn active">Day</button>
+                    <button class="view-btn">Week</button>
+                    <button class="view-btn">Month</button>
+                </div>
+            </header>
+            
+            <!-- Calendar Grid -->
+            <div class="calendar-grid">
+                <div class="time-slots">
+                    <!-- 8:00 AM -->
+                    <div class="time-label">8:00 AM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 8:30 AM -->
+                    <div class="time-label">8:30 AM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 9:00 AM -->
+                    <div class="time-label">9:00 AM</div>
+                    <div class="time-slot">
+                        <div class="appointment appointment-mri">
+                            <div class="appointment-name">John Davis</div>
+                            <div class="appointment-details">MRI - Brain</div>
+                            <div class="appointment-details">Tech: Dr. Smith | Room: MRI-1</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 9:30 AM -->
+                    <div class="time-label">9:30 AM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 10:00 AM -->
+                    <div class="time-label">10:00 AM</div>
+                    <div class="time-slot">
+                        <div class="appointment appointment-ct">
+                            <div class="appointment-name">Emily Roberts</div>
+                            <div class="appointment-details">CT - Chest</div>
+                            <div class="appointment-details">Tech: Dr. Johnson | Room: CT-2</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 10:30 AM -->
+                    <div class="time-label">10:30 AM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 11:00 AM -->
+                    <div class="time-label">11:00 AM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 11:30 AM -->
+                    <div class="time-label">11:30 AM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 12:00 PM -->
+                    <div class="time-label">12:00 PM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 12:30 PM -->
+                    <div class="time-label">12:30 PM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 1:00 PM -->
+                    <div class="time-label">1:00 PM</div>
+                    <div class="time-slot">
+                        <div class="appointment appointment-xray">
+                            <div class="appointment-name">Michael Chen</div>
+                            <div class="appointment-details">X-Ray - Hand</div>
+                            <div class="appointment-details">Tech: Dr. Williams | Room: XR-3</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 1:30 PM -->
+                    <div class="time-label">1:30 PM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 2:00 PM -->
+                    <div class="time-label">2:00 PM</div>
+                    <div class="time-slot">
+                        <!-- Conflict indicator - overlapping appointment times -->
+                        <div class="appointment appointment-ultrasound appointment-conflict">
+                            <div class="appointment-name">Lisa Anderson</div>
+                            <div class="appointment-details">Ultrasound - Abdomen</div>
+                            <div class="appointment-details">Tech: Dr. Martinez | Room: US-1</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 2:30 PM -->
+                    <div class="time-label">2:30 PM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 3:00 PM -->
+                    <div class="time-label">3:00 PM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 3:30 PM -->
+                    <div class="time-label">3:30 PM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 4:00 PM -->
+                    <div class="time-label">4:00 PM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 4:30 PM -->
+                    <div class="time-label">4:30 PM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 5:00 PM -->
+                    <div class="time-label">5:00 PM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 5:30 PM -->
+                    <div class="time-label">5:30 PM</div>
+                    <div class="time-slot"></div>
+                    
+                    <!-- 6:00 PM -->
+                    <div class="time-label">6:00 PM</div>
+                    <div class="time-slot"></div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- RIGHT PANE: AI Scheduling Suggestions -->
+        <aside class="right-pane">
+            <div class="ai-header">
+                <div class="ai-icon">AI</div>
+                <span>AI Scheduling Suggestions</span>
+            </div>
+            
+            <!-- Suggestion Card 1 -->
+            <article class="suggestion-card">
+                <div class="ranking-badge badge-1">#1</div>
+                <div class="suggestion-time">Today 3:00 PM</div>
+                <div class="suggestion-rationale">
+                    <strong>Optimal:</strong> Minimal wait time, preferred technologist available
+                </div>
+                <button class="select-slot-btn">Select This Slot</button>
+            </article>
+            
+            <!-- Suggestion Card 2 -->
+            <article class="suggestion-card">
+                <div class="ranking-badge badge-2">#2</div>
+                <div class="suggestion-time">Tomorrow 10:00 AM</div>
+                <div class="suggestion-rationale">
+                    <strong>Good:</strong> Early morning slot, equipment reserved
+                </div>
+                <button class="select-slot-btn">Select This Slot</button>
+            </article>
+            
+            <!-- Suggestion Card 3 -->
+            <article class="suggestion-card">
+                <div class="ranking-badge badge-3">#3</div>
+                <div class="suggestion-time">Tomorrow 2:30 PM</div>
+                <div class="suggestion-rationale">
+                    <strong>Alternative:</strong> Backup time if conflicts arise
+                </div>
+                <button class="select-slot-btn">Select This Slot</button>
+            </article>
+            
+            <!-- Real-time Availability Indicator -->
+            <div class="availability-indicator">
+                <div style="font-weight: 600; color: #333; margin-bottom: 4px;">
+                    ✓ Real-time Availability Active
+                </div>
+                <div class="refresh-timestamp">
+                    Last updated: 2:45 PM
+                </div>
+            </div>
+        </aside>
+    </div>
+    
+    <!-- Note: Production implementation would include JavaScript for:
+         - Draggable pane resizing
+         - Drag-and-drop appointment functionality
+         - Real-time conflict detection
+         - AI suggestion refresh
+         - Appointment booking and management
+    -->
+</body>
+</html>

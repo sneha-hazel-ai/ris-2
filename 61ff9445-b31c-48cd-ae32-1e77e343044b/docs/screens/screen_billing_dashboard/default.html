@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billing & Administrative Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            padding: 24px;
+            color: #333;
+        }
+        
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* Header Section */
+        .dashboard-header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            padding: 32px;
+            border-radius: 12px;
+            color: white;
+            margin-bottom: 32px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dashboard-header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .dashboard-header .datetime {
+            font-size: 16px;
+            opacity: 0.95;
+            font-weight: 400;
+        }
+        
+        /* KPI Cards Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+        
+        .kpi-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            width: 250px;
+            height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .kpi-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+        
+        .kpi-label {
+            font-size: 14px;
+            color: #6b7280;
+            font-weight: 500;
+            margin-bottom: 12px;
+        }
+        
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 12px;
+        }
+        
+        .kpi-trend {
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .kpi-trend.up {
+            color: #10b981;
+        }
+        
+        .kpi-trend.down {
+            color: #10b981;
+        }
+        
+        .kpi-trend.neutral {
+            color: #3b82f6;
+        }
+        
+        .trend-arrow {
+            margin-right: 4px;
+            font-size: 16px;
+        }
+        
+        /* Section Title */
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        
+        /* Aging Report Section */
+        .aging-report {
+            margin-bottom: 32px;
+        }
+        
+        .aging-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+        
+        .aging-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border-left: 4px solid;
+        }
+        
+        .aging-card.green {
+            border-left-color: #10b981;
+        }
+        
+        .aging-card.yellow {
+            border-left-color: #f59e0b;
+        }
+        
+        .aging-card.orange {
+            border-left-color: #f97316;
+        }
+        
+        .aging-card.red {
+            border-left-color: #ef4444;
+        }
+        
+        .aging-period {
+            font-size: 14px;
+            color: #6b7280;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .aging-amount {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 8px;
+        }
+        
+        .aging-percentage {
+            font-size: 13px;
+            color: #6b7280;
+        }
+        
+        /* Payer Performance Table */
+        .payer-section {
+            margin-bottom: 32px;
+        }
+        
+        .payer-table {
+            width: 100%;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        
+        .payer-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .payer-table th {
+            background: #f9fafb;
+            padding: 16px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 700;
+            color: #4b5563;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        
+        .payer-table td {
+            padding: 16px;
+            font-size: 14px;
+            color: #1f2937;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        
+        .payer-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .payer-table tr:hover {
+            background: #f9fafb;
+        }
+        
+        .payer-name {
+            font-weight: 600;
+        }
+        
+        .denial-rate-cell {
+            font-weight: 600;
+        }
+        
+        .denial-rate-cell.good {
+            color: #10b981;
+        }
+        
+        .denial-rate-cell.warning {
+            color: #f59e0b;
+        }
+        
+        /* Denial Alerts Section */
+        .denial-alerts {
+            margin-bottom: 32px;
+        }
+        
+        .alerts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 16px;
+        }
+        
+        .alert-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border-left: 4px solid #ef4444;
+        }
+        
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 12px;
+        }
+        
+        .alert-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+        
+        .alert-patient {
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+        
+        .alert-reason {
+            font-size: 13px;
+            color: #ef4444;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        
+        .alert-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .btn-review, .btn-resubmit {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-review {
+            background: #e5e7eb;
+            color: #374151;
+        }
+        
+        .btn-review:hover {
+            background: #d1d5db;
+        }
+        
+        .btn-resubmit {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .btn-resubmit:hover {
+            background: #2563eb;
+        }
+        
+        /* Quick Actions */
+        .quick-actions {
+            margin-bottom: 32px;
+        }
+        
+        .actions-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+        
+        .action-tile {
+            background: linear-gradient(135deg, #3b82f6 0%, #1e3a8a 100%);
+            color: white;
+            padding: 32px 24px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .action-tile:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+        }
+        
+        .action-tile:nth-child(2) {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .action-tile:nth-child(3) {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+        
+        .action-tile:nth-child(4) {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+        }
+        
+        .action-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+        
+        .action-label {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        /* Chart Section */
+        .chart-section {
+            margin-bottom: 32px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        
+        .chart-placeholder {
+            width: 100%;
+            height: 300px;
+            background: linear-gradient(180deg, #f9fafb 0%, #e5e7eb 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .chart-line {
+            position: absolute;
+            bottom: 40px;
+            left: 40px;
+            right: 40px;
+            height: 180px;
+        }
+        
+        .chart-line svg {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .chart-axis {
+            position: absolute;
+            color: #9ca3af;
+            font-size: 11px;
+        }
+        
+        .chart-labels {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 16px;
+            padding: 0 40px;
+        }
+        
+        .chart-label {
+            font-size: 12px;
+            color: #6b7280;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .actions-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .aging-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .aging-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .actions-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .alerts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .payer-table {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <h1>Billing & Administrative Dashboard</h1>
+            <div class="datetime" id="currentDateTime"></div>
+        </header>
+        
+        <!-- KPI Cards -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Today's Revenue</div>
+                <div class="kpi-value">$24,850</div>
+                <div class="kpi-trend up">
+                    <span class="trend-arrow">↑</span>
+                    <span>+12% from yesterday</span>
+                </div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-label">Outstanding A/R</div>
+                <div class="kpi-value">$156,420</div>
+                <div class="kpi-trend down">
+                    <span class="trend-arrow">↓</span>
+                    <span>-3% from last week</span>
+                </div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-label">Claims Pending</div>
+                <div class="kpi-value">47</div>
+                <div class="kpi-trend neutral">
+                    <span>—</span>
+                </div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-label">Denial Rate</div>
+                <div class="kpi-value">4.2%</div>
+                <div class="kpi-trend down">
+                    <span class="trend-arrow">↓</span>
+                    <span>-0.8% from last month</span>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Aging Report Summary -->
+        <section class="aging-report">
+            <h2 class="section-title">Accounts Receivable Aging</h2>
+            <div class="aging-grid">
+                <div class="aging-card green">
+                    <div class="aging-period">0-30 days</div>
+                    <div class="aging-amount">$45,200</div>
+                    <div class="aging-percentage">40.9% of total A/R</div>
+                </div>
+                
+                <div class="aging-card yellow">
+                    <div class="aging-period">31-60 days</div>
+                    <div class="aging-amount">$32,100</div>
+                    <div class="aging-percentage">29.0% of total A/R</div>
+                </div>
+                
+                <div class="aging-card orange">
+                    <div class="aging-period">61-90 days</div>
+                    <div class="aging-amount">$18,400</div>
+                    <div class="aging-percentage">16.6% of total A/R</div>
+                </div>
+                
+                <div class="aging-card red">
+                    <div class="aging-period">90+ days</div>
+                    <div class="aging-amount">$12,300</div>
+                    <div class="aging-percentage">11.1% of total A/R</div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Top Payer Performance -->
+        <section class="payer-section">
+            <h2 class="section-title">Top Payer Performance</h2>
+            <div class="payer-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Payer Name</th>
+                            <th>Claims Submitted</th>
+                            <th>Claims Paid</th>
+                            <th>Denial Rate</th>
+                            <th>Avg Days to Payment</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="payer-name">Blue Cross Blue Shield</td>
+                            <td>342</td>
+                            <td>328</td>
+                            <td class="denial-rate-cell good">4.1%</td>
+                            <td>18 days</td>
+                        </tr>
+                        <tr>
+                            <td class="payer-name">Aetna</td>
+                            <td>287</td>
+                            <td>275</td>
+                            <td class="denial-rate-cell good">4.2%</td>
+                            <td>22 days</td>
+                        </tr>
+                        <tr>
+                            <td class="payer-name">UnitedHealthcare</td>
+                            <td>413</td>
+                            <td>391</td>
+                            <td class="denial-rate-cell good">5.3%</td>
+                            <td>16 days</td>
+                        </tr>
+                        <tr>
+                            <td class="payer-name">Medicare</td>
+                            <td>528</td>
+                            <td>512</td>
+                            <td class="denial-rate-cell good">3.0%</td>
+                            <td>14 days</td>
+                        </tr>
+                        <tr>
+                            <td class="payer-name">Cigna</td>
+                            <td>195</td>
+                            <td>180</td>
+                            <td class="denial-rate-cell warning">7.7%</td>
+                            <td>25 days</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        
+        <!-- Denial/Rejection Alerts -->
+        <section class="denial-alerts">
+            <h2 class="section-title">Recent Denial & Rejection Alerts</h2>
+            <div class="alerts-grid">
+                <div class="alert-card">
+                    <div class="alert-header">
+                        <div>
+                            <div class="alert-title">Claim #CLM-2024-8472</div>
+                            <div class="alert-patient">Patient: Sarah Johnson (DOB: 05/12/1978)</div>
+                            <div class="alert-reason">Reason Code: CO-16 - Claim lacks information</div>
+                        </div>
+                    </div>
+                    <div class="alert-actions">
+                        <button class="btn-review">Review</button>
+                        <button class="btn-resubmit">Resubmit</button>
+                    </div>
+                </div>
+                
+                <div class="alert-card">
+                    <div class="alert-header">
+                        <div>
+                            <div class="alert-title">Claim #CLM-2024-8465</div>
+                            <div class="alert-patient">Patient: Michael Chen (DOB: 11/03/1965)</div>
+                            <div class="alert-reason">Reason Code: CO-97 - Benefit maximum exceeded</div>
+                        </div>
+                    </div>
+                    <div class="alert-actions">
+                        <button class="btn-review">Review</button>
+                        <button class="btn-resubmit">Resubmit</button>
+                    </div>
+                </div>
+                
+                <div class="alert-card">
+                    <div class="alert-header">
+                        <div>
+                            <div class="alert-title">Claim #CLM-2024-8451</div>
+                            <div class="alert-patient">Patient: Emily Rodriguez (DOB: 08/22/1989)</div>
+                            <div class="alert-reason">Reason Code: CO-50 - Non-covered services</div>
+                        </div>
+                    </div>
+                    <div class="alert-actions">
+                        <button class="btn-review">Review</button>
+                        <button class="btn-resubmit">Resubmit</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Quick Actions -->
+        <section class="quick-actions">
+            <h2 class="section-title">Quick Actions</h2>
+            <div class="actions-grid">
+                <div class="action-tile">
+                    <div class="action-icon">📋</div>
+                    <div class="action-label">View Billing Queue</div>
+                </div>
+                
+                <div class="action-tile">
+                    <div class="action-icon">📊</div>
+                    <div class="action-label">Code Reports</div>
+                </div>
+                
+                <div class="action-tile">
+                    <div class="action-icon">📤</div>
+                    <div class="action-label">Submit Claims</div>
+                </div>
+                
+                <div class="action-tile">
+                    <div class="action-icon">📈</div>
+                    <div class="action-label">Run Analytics</div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Claims Submission Trend Chart -->
+        <section class="chart-section">
+            <h2 class="section-title">Claims Submission Trend (Last 7 Days)</h2>
+            <div class="chart-container">
+                <div class="chart-placeholder">
+                    <div class="chart-line">
+                        <svg viewBox="0 0 600 180" preserveAspectRatio="none">
+                            <defs>
+                                <linearGradient id="lineGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:0.3" />
+                                    <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:0.05" />
+                                </linearGradient>
+                            </defs>
+                            <!-- Area fill -->
+                            <path d="M 0 120 L 100 90 L 200 100 L 300 70 L 400 80 L 500 50 L 600 40 L 600 180 L 0 180 Z" 
+                                  fill="url(#lineGradient)" />
+                            <!-- Line -->
+                            <path d="M 0 120 L 100 90 L 200 100 L 300 70 L 400 80 L 500 50 L 600 40" 
+                                  fill="none" 
+                                  stroke="#3b82f6" 
+                                  stroke-width="3" />
+                            <!-- Data points -->
+                            <circle cx="0" cy="120" r="4" fill="#3b82f6" />
+                            <circle cx="100" cy="90" r="4" fill="#3b82f6" />
+                            <circle cx="200" cy="100" r="4" fill="#3b82f6" />
+                            <circle cx="300" cy="70" r="4" fill="#3b82f6" />
+                            <circle cx="400" cy="80" r="4" fill="#3b82f6" />
+                            <circle cx="500" cy="50" r="4" fill="#3b82f6" />
+                            <circle cx="600" cy="40" r="4" fill="#3b82f6" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="chart-labels">
+                    <div class="chart-label">Mon</div>
+                    <div class="chart-label">Tue</div>
+                    <div class="chart-label">Wed</div>
+                    <div class="chart-label">Thu</div>
+                    <div class="chart-label">Fri</div>
+                    <div class="chart-label">Sat</div>
+                    <div class="chart-label">Sun</div>
+                </div>
+            </div>
+        </section>
+    </div>
+    
+    <script>
+        // Update current date/time
+        function updateDateTime() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            };
+            document.getElementById('currentDateTime').textContent = now.toLocaleDateString('en-US', options);
+        }
+        
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+        
+        // Add interactivity to action buttons
+        document.querySelectorAll('.action-tile').forEach(tile => {
+            tile.addEventListener('click', function() {
+                alert('Navigation to: ' + this.querySelector('.action-label').textContent);
+            });
+        });
+        
+        // Add interactivity to alert buttons
+        document.querySelectorAll('.btn-review').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const claimNumber = this.closest('.alert-card').querySelector('.alert-title').textContent;
+                alert('Opening review interface for ' + claimNumber);
+            });
+        });
+        
+        document.querySelectorAll('.btn-resubmit').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const claimNumber = this.closest('.alert-card').querySelector('.alert-title').textContent;
+                alert('Preparing resubmission for ' + claimNumber);
+            });
+        });
+    </script>
+</body>
+</html>

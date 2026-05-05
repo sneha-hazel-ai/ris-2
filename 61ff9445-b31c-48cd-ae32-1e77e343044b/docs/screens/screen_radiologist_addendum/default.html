@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Addendum - Radiologist Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* Header Section */
+        .page-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .page-header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .warning-banner {
+            background-color: rgba(255, 193, 7, 0.2);
+            border: 2px solid #ffc107;
+            border-radius: 6px;
+            padding: 12px 15px;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .warning-icon {
+            font-size: 24px;
+            color: #ffc107;
+        }
+        
+        .warning-text {
+            font-size: 15px;
+            font-weight: 500;
+        }
+        
+        /* Patient Banner */
+        .patient-banner {
+            background: white;
+            border-left: 5px solid #3498db;
+            padding: 20px 25px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+        }
+        
+        .patient-banner h2 {
+            color: #2c3e50;
+            font-size: 22px;
+            margin-bottom: 12px;
+        }
+        
+        .patient-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .info-label {
+            font-size: 12px;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .info-value {
+            font-size: 15px;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+        
+        /* Main Content Grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        
+        /* Card Styles */
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+        }
+        
+        .card-header {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        
+        /* Original Report Display */
+        .original-report-box {
+            background-color: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+        
+        .report-label {
+            background-color: #6c757d;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .report-content {
+            color: #495057;
+            font-size: 14px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+        
+        .report-section {
+            margin-bottom: 15px;
+        }
+        
+        .report-section-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            font-size: 13px;
+        }
+        
+        .report-metadata {
+            background-color: #e9ecef;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+        
+        .report-metadata-item {
+            margin-bottom: 5px;
+        }
+        
+        .report-metadata-label {
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+        
+        .required {
+            color: #e74c3c;
+            margin-left: 3px;
+        }
+        
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .addendum-textarea {
+            height: 200px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .char-counter {
+            text-align: right;
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        
+        .auto-filled {
+            background-color: #f8f9fa;
+            color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .addendum-number {
+            display: inline-block;
+            background-color: #667eea;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        
+        /* Checkbox */
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .checkbox-input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .checkbox-label {
+            font-size: 14px;
+            color: #2c3e50;
+            cursor: pointer;
+        }
+        
+        .notification-info {
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #1976d2;
+            margin-bottom: 15px;
+        }
+        
+        /* Addendum Preview */
+        .preview-box {
+            background-color: #fff9e6;
+            border: 2px solid #ffc107;
+            border-radius: 6px;
+            padding: 20px;
+            margin-top: 15px;
+        }
+        
+        .preview-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        
+        .preview-separator {
+            border-top: 3px solid #2c3e50;
+            margin: 15px 0;
+        }
+        
+        .addendum-header {
+            color: #dc3545;
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .preview-content {
+            font-size: 14px;
+            line-height: 1.8;
+            color: #2c3e50;
+        }
+        
+        /* Signature Requirement */
+        .signature-notice {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+        
+        .signature-notice-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .signature-notice-text {
+            font-size: 14px;
+        }
+        
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            margin-top: 30px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.08);
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-primary {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        
+        .btn-tertiary {
+            background-color: #17a2b8;
+            color: white;
+        }
+        
+        .btn-tertiary:hover {
+            background-color: #138496;
+        }
+        
+        .btn-blue {
+            background-color: #007bff;
+            color: white;
+        }
+        
+        .btn-blue:hover {
+            background-color: #0056b3;
+        }
+        
+        /* Full Width Cards */
+        .full-width-card {
+            grid-column: 1 / -1;
+        }
+        
+        /* Responsive */
+        @media (max-width: 992px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Dark Mode Theme Toggle -->
+    <button id="theme-toggle" style="position: fixed; top: 20px; right: 20px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #007BFF; background: white; cursor: pointer; z-index: 1000; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: all 0.3s;" onclick="toggleTheme()">
+        <span id="theme-icon">🌙</span>
+    </button>
+
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f5;
+            --bg-card: #ffffff;
+            --text-primary: #1a202c;
+            --text-secondary: #718096;
+            --border-color: #e0e0e0;
+        }
+        
+        body.dark-mode {
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #2d2d2d;
+            --bg-card: #3a3a3a;
+            --text-primary: #ffffff;
+            --text-secondary: #e0e0e0;
+            --border-color: #4a4a4a;
+        }
+        
+        body.dark-mode {
+            background: var(--bg-primary) !important;
+            color: var(--text-primary) !important;
+        }
+        
+        body.dark-mode #theme-toggle {
+            background: #2d2d2d;
+            border-color: #007BFF;
+        }
+    </style>
+
+    <script>
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+        
+        // Load saved theme
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+            document.getElementById('theme-icon').textContent = '☀️';
+        }
+    </script>
+
+    <div class="container">
+        <!-- Page Header -->
+        <header class="page-header">
+            <h1>Create Addendum</h1>
+            <div class="warning-banner">
+                <span class="warning-icon">⚠️</span>
+                <span class="warning-text">Adding supplemental information to signed report</span>
+            </div>
+        </header>
+
+        <!-- Patient Banner -->
+        <section class="patient-banner">
+            <h2>Patient Information</h2>
+            <div class="patient-info-grid">
+                <div class="info-item">
+                    <span class="info-label">Patient Name</span>
+                    <span class="info-value">Robert Martinez</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">MRN</span>
+                    <span class="info-value">99887766</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Study</span>
+                    <span class="info-value">CT Chest with contrast</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Original Report Date</span>
+                    <span class="info-value">April 29, 2024, 3:45 PM</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Grid -->
+        <div class="content-grid">
+            <!-- Original Report Display -->
+            <section class="card">
+                <h3 class="card-header">Original Report</h3>
+                
+                <div class="original-report-box">
+                    <span class="report-label">ORIGINAL REPORT (Signed and Finalized)</span>
+                    
+                    <div class="report-content">
+                        <div class="report-section">
+                            <div class="report-section-title">Clinical History:</div>
+                            <div>62-year-old male with persistent cough, shortness of breath, and history of smoking (40 pack-years). Evaluate for pulmonary pathology.</div>
+                        </div>
+                        
+                        <div class="report-section">
+                            <div class="report-section-title">Technique:</div>
+                            <div>Multidetector CT of the chest was performed with intravenous contrast administration. Images were obtained in axial, coronal, and sagittal planes. Slice thickness: 2.5 mm.</div>
+                        </div>
+                        
+                        <div class="report-section">
+                            <div class="report-section-title">Comparison:</div>
+                            <div>Prior CT chest dated March 15, 2024.</div>
+                        </div>
+                        
+                        <div class="report-section">
+                            <div class="report-section-title">Findings:</div>
+                            <div><strong>Lungs:</strong> There is a 2.8 cm spiculated nodule in the right upper lobe, posterior segment, which has increased in size from 2.2 cm on the prior study. Multiple smaller nodules are present in both lungs, ranging from 3-8 mm, unchanged in size. No pleural effusion. No pneumothorax.</div>
+                            
+                            <div style="margin-top: 10px;"><strong>Mediastinum:</strong> Enlarged right paratracheal and subcarinal lymph nodes measuring up to 1.5 cm in short axis, increased from 1.0 cm previously. Main pulmonary artery measures 3.0 cm, within normal limits. Heart size is normal.</div>
+                            
+                            <div style="margin-top: 10px;"><strong>Airways:</strong> The trachea and main bronchi are patent. No endobronchial lesions identified.</div>
+                            
+                            <div style="margin-top: 10px;"><strong>Chest Wall and Osseous Structures:</strong> No aggressive osseous lesions. Multilevel degenerative changes of the thoracic spine.</div>
+                            
+                            <div style="margin-top: 10px;"><strong>Upper Abdomen:</strong> Limited visualization shows no gross abnormality in the visualized liver, spleen, and adrenal glands.</div>
+                        </div>
+                        
+                        <div class="report-section">
+                            <div class="report-section-title">Impression:</div>
+                            <div>1. Enlarging spiculated right upper lobe nodule (2.8 cm), highly suspicious for primary lung malignancy. Correlation with biopsy is recommended.</div>
+                            <div>2. Enlarged mediastinal lymph nodes, concerning for nodal metastases.</div>
+                            <div>3. Multiple small bilateral pulmonary nodules, stable, likely representing granulomatous disease.</div>
+                            <div>4. Recommend PET-CT for staging and tissue diagnosis via bronchoscopy or CT-guided biopsy.</div>
+                        </div>
+                    </div>
+                    
+                    <div class="report-metadata">
+                        <div class="report-metadata-item">
+                            <span class="report-metadata-label">Original Radiologist:</span> Dr. Rajesh Singh, MD
+                        </div>
+                        <div class="report-metadata-item">
+                            <span class="report-metadata-label">Signature Timestamp:</span> April 29, 2024, 4:15 PM
+                        </div>
+                        <div class="report-metadata-item">
+                            <span class="report-metadata-label">Report Status:</span> Signed and Finalized
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Addendum Section -->
+            <section class="card">
+                <h3 class="card-header">Create Addendum</h3>
+                
+                <span class="addendum-number">Addendum #1</span>
+                
+                <form id="addendumForm">
+                    <div class="form-group">
+                        <label class="form-label" for="addendumReason">
+                            Reason for Addendum<span class="required">*</span>
+                        </label>
+                        <select id="addendumReason" class="form-select" required onchange="toggleOtherField()">
+                            <option value="">-- Select Reason --</option>
+                            <option value="additional_clinical">Additional clinical information received</option>
+                            <option value="clarification">Clarification of original findings</option>
+                            <option value="correction">Correction of error</option>
+                            <option value="additional_findings">Additional findings identified</option>
+                            <option value="clinician_question">Response to clinician question</option>
+                            <option value="other">Other (specify)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="otherReasonGroup" style="display: none;">
+                        <label class="form-label" for="otherReason">
+                            Please Specify
+                        </label>
+                        <textarea id="otherReason" class="form-textarea" rows="3" placeholder="Enter additional information..."></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="addendumText">
+                            Addendum Text<span class="required">*</span>
+                        </label>
+                        <textarea 
+                            id="addendumText" 
+                            class="form-textarea addendum-textarea" 
+                            placeholder="Enter addendum content here..."
+                            maxlength="2000"
+                            required
+                            oninput="updateCharCount()">ADDENDUM: After review of additional clinical history provided by referring physician, the patient has a family history of lung cancer (father diagnosed at age 58) and recent weight loss of 15 pounds over the past 3 months. Additionally, review of outside imaging from an affiliated facility shows the nodule was present but smaller (1.8 cm) six months prior to our initial study, indicating progressive growth over a 9-month period. This further supports the high suspicion for malignancy and reinforces the recommendation for urgent tissue diagnosis.</textarea>
+                        <div class="char-counter" id="charCounter">437 / 2000 characters</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Date/Time Created</label>
+                        <input type="text" class="form-input auto-filled" value="April 30, 2024, 10:15 AM" readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Addendum Author</label>
+                        <input type="text" class="form-input auto-filled" value="Dr. Rajesh Singh, MD" readonly>
+                    </div>
+                </form>
+            </section>
+        </div>
+
+        <!-- Notification Section -->
+        <section class="card">
+            <h3 class="card-header">Notification Settings</h3>
+            
+            <div class="checkbox-group">
+                <input type="checkbox" id="notifyPhysician" class="checkbox-input" checked>
+                <label for="notifyPhysician" class="checkbox-label">Notify referring physician of addendum</label>
+            </div>
+            
+            <div class="notification-info">
+                <strong>Notification Method:</strong> Email and secure message (automatic)
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="additionalRecipients">
+                    Additional Recipients (Optional)
+                </label>
+                <input 
+                    type="email" 
+                    id="additionalRecipients" 
+                    class="form-input" 
+                    placeholder="Enter additional email addresses (comma-separated)"
+                >
+            </div>
+        </section>
+
+        <!-- Addendum Preview -->
+        <section class="card">
+            <h3 class="card-header">Addendum Preview</h3>
+            <p style="font-size: 14px; color: #6c757d; margin-bottom: 15px;">
+                This shows how the addendum will appear in the final report:
+            </p>
+            
+            <div class="preview-box">
+                <div class="preview-label">FINAL REPORT WITH ADDENDUM</div>
+                
+                <div class="preview-content">
+                    <p><em>[Original report content appears above...]</em></p>
+                </div>
+                
+                <div class="preview-separator"></div>
+                
+                <div class="addendum-header">*** ADDENDUM ***</div>
+                
+                <div class="preview-content">
+                    <p><strong>Addendum #1</strong></p>
+                    <p><strong>Date:</strong> April 30, 2024, 10:15 AM</p>
+                    <p><strong>Addending Radiologist:</strong> Dr. Rajesh Singh, MD</p>
+                    <p style="margin-top: 15px;">
+                        ADDENDUM: After review of additional clinical history provided by referring physician, the patient has a family history of lung cancer (father diagnosed at age 58) and recent weight loss of 15 pounds over the past 3 months. Additionally, review of outside imaging from an affiliated facility shows the nodule was present but smaller (1.8 cm) six months prior to our initial study, indicating progressive growth over a 9-month period. This further supports the high suspicion for malignancy and reinforces the recommendation for urgent tissue diagnosis.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Signature Requirement Notice -->
+        <section class="signature-notice">
+            <div class="signature-notice-title">📝 Signature Requirement</div>
+            <div class="signature-notice-text">
+                ⚠️ Addendum requires separate signature<br>
+                Note: Addendum must be signed independently of original report
+            </div>
+        </section>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button type="button" class="btn btn-secondary" onclick="cancelAddendum()">Cancel</button>
+            <button type="button" class="btn btn-tertiary" onclick="saveDraft()">Save Draft</button>
+            <button type="button" class="btn btn-blue" onclick="previewAddendum()">Preview Addendum</button>
+            <button type="button" class="btn btn-primary" onclick="signAddendum()">Sign Addendum</button>
+        </div>
+    </div>
+
+    <script>
+        // Character counter
+        function updateCharCount() {
+            const textarea = document.getElementById('addendumText');
+            const counter = document.getElementById('charCounter');
+            const count = textarea.value.length;
+            counter.textContent = `${count} / 2000 characters`;
+            
+            if (count > 1800) {
+                counter.style.color = '#e74c3c';
+            } else if (count > 1500) {
+                counter.style.color = '#f39c12';
+            } else {
+                counter.style.color = '#7f8c8d';
+            }
+        }
+        
+        // Toggle "Other" reason field
+        function toggleOtherField() {
+            const reasonSelect = document.getElementById('addendumReason');
+            const otherGroup = document.getElementById('otherReasonGroup');
+            
+            if (reasonSelect.value === 'other') {
+                otherGroup.style.display = 'block';
+            } else {
+                otherGroup.style.display = 'none';
+            }
+        }
+        
+        // Button actions
+        function cancelAddendum() {
+            if (confirm('Are you sure you want to cancel? Any unsaved changes will be lost.')) {
+                window.history.back();
+            }
+        }
+        
+        function saveDraft() {
+            alert('Draft saved successfully. You can return to complete and sign the addendum later.');
+        }
+        
+        function previewAddendum() {
+            const addendumText = document.getElementById('addendumText').value;
+            const reason = document.getElementById('addendumReason');
+            
+            if (!reason.value) {
+                alert('Please select a reason for the addendum.');
+                reason.focus();
+                return;
+            }
+            
+            if (!addendumText.trim()) {
+                alert('Please enter addendum text.');
+                document.getElementById('addendumText').focus();
+                return;
+            }
+            
+            alert('Opening full preview in new window...');
+        }
+        
+        function signAddendum() {
+            const addendumText = document.getElementById('addendumText').value;
+            const reason = document.getElementById('addendumReason');
+            
+            if (!reason.value) {
+                alert('Please select a reason for the addendum before signing.');
+                reason.focus();
+                return;
+            }
+            
+            if (!addendumText.trim()) {
+                alert('Please enter addendum text before signing.');
+                document.getElementById('addendumText').focus();
+                return;
+            }
+            
+            if (confirm('Proceed to signature screen? You will be required to electronically sign this addendum.')) {
+                alert('Redirecting to signature screen...');
+                // In production: window.location.href = '/signature-screen';
+            }
+        }
+        
+        // Initialize character count on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCharCount();
+        });
+    </script>
+</body>
+</html>

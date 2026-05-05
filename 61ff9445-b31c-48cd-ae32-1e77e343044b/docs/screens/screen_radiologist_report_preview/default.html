@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Preview - Radiologist Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+
+        .header {
+            background-color: #1e3a5f;
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .patient-banner {
+            background-color: #2c5282;
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            display: flex;
+            gap: 2rem;
+            font-size: 0.95rem;
+        }
+
+        .patient-banner-item {
+            display: flex;
+            align-items: center;
+        }
+
+        .patient-banner-label {
+            font-weight: 600;
+            margin-right: 0.5rem;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .toolbar {
+            background-color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 0.5rem 1.25rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+
+        .content-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 1.5rem;
+        }
+
+        .report-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 2.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .report-header {
+            border-bottom: 2px solid #1e3a5f;
+            padding-bottom: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .report-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #1e3a5f;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .report-meta {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            font-size: 0.95rem;
+        }
+
+        .report-meta-item {
+            display: flex;
+        }
+
+        .report-meta-label {
+            font-weight: 600;
+            min-width: 140px;
+            color: #495057;
+        }
+
+        .report-meta-value {
+            color: #2c3e50;
+        }
+
+        .report-body {
+            font-size: 1rem;
+            line-height: 1.8;
+        }
+
+        .report-section {
+            margin-bottom: 1.75rem;
+        }
+
+        .report-section-title {
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: #1e3a5f;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .report-section-content {
+            color: #2c3e50;
+            text-align: justify;
+        }
+
+        .report-findings {
+            margin-bottom: 0.75rem;
+        }
+
+        .impression-list {
+            list-style-position: inside;
+            padding-left: 0;
+        }
+
+        .impression-list li {
+            margin-bottom: 0.5rem;
+            padding-left: 1rem;
+        }
+
+        .validation-panel {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            height: fit-content;
+            position: sticky;
+            top: 2rem;
+        }
+
+        .validation-panel h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e3a5f;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .validation-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+            font-size: 0.9rem;
+        }
+
+        .validation-icon {
+            font-size: 1.2rem;
+            margin-right: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .validation-success {
+            border-left: 3px solid #28a745;
+        }
+
+        .validation-warning {
+            border-left: 3px solid #ffc107;
+            background-color: #fff3cd;
+        }
+
+        .validation-icon.success {
+            color: #28a745;
+        }
+
+        .validation-icon.warning {
+            color: #ffc107;
+        }
+
+        .validation-text {
+            flex: 1;
+        }
+
+        .validation-detail {
+            font-size: 0.85rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+
+        .validation-subsection {
+            margin-top: 1.5rem;
+        }
+
+        .validation-subsection-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #495057;
+            margin-bottom: 0.5rem;
+        }
+
+        .validation-note {
+            padding: 1rem;
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            color: #856404;
+            margin-top: 1rem;
+        }
+
+        .action-buttons {
+            background-color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-top: 1.5rem;
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+        }
+
+        .btn-large {
+            padding: 0.75rem 2rem;
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #218838;
+        }
+
+        .btn-tertiary {
+            background-color: #e9ecef;
+            color: #495057;
+        }
+
+        .btn-tertiary:hover {
+            background-color: #dee2e6;
+        }
+
+        @media (max-width: 1024px) {
+            .content-wrapper {
+                grid-template-columns: 1fr;
+            }
+
+            .validation-panel {
+                position: static;
+            }
+        }
+
+        @media print {
+            .header,
+            .toolbar,
+            .validation-panel,
+            .action-buttons {
+                display: none;
+            }
+
+            .content-wrapper {
+                grid-template-columns: 1fr;
+            }
+
+            .report-container {
+                box-shadow: none;
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Dark Mode Theme Toggle -->
+    <button id="theme-toggle" style="position: fixed; top: 20px; right: 20px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #007BFF; background: white; cursor: pointer; z-index: 1000; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: all 0.3s;" onclick="toggleTheme()">
+        <span id="theme-icon">🌙</span>
+    </button>
+
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f5;
+            --bg-card: #ffffff;
+            --text-primary: #1a202c;
+            --text-secondary: #718096;
+            --border-color: #e0e0e0;
+        }
+        
+        body.dark-mode {
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #2d2d2d;
+            --bg-card: #3a3a3a;
+            --text-primary: #ffffff;
+            --text-secondary: #e0e0e0;
+            --border-color: #4a4a4a;
+        }
+        
+        body.dark-mode {
+            background: var(--bg-primary) !important;
+            color: var(--text-primary) !important;
+        }
+        
+        body.dark-mode #theme-toggle {
+            background: #2d2d2d;
+            border-color: #007BFF;
+        }
+    </style>
+
+    <script>
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+        
+        // Load saved theme
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+            document.getElementById('theme-icon').textContent = '☀️';
+        }
+    </script>
+
+    <!-- Header -->
+    <header class="header">
+        <h1>Report Preview</h1>
+        <div class="patient-banner">
+            <div class="patient-banner-item">
+                <span class="patient-banner-label">Patient:</span>
+                <span>Robert Martinez</span>
+            </div>
+            <div class="patient-banner-item">
+                <span class="patient-banner-label">MRN:</span>
+                <span>99887766</span>
+            </div>
+            <div class="patient-banner-item">
+                <span class="patient-banner-label">Study:</span>
+                <span>CT Chest with contrast</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div>
+                <button class="btn btn-secondary">Side-by-Side View</button>
+            </div>
+            <div style="color: #6c757d; font-size: 0.9rem;">
+                Last saved: April 29, 2024, 3:45 PM
+            </div>
+        </div>
+
+        <!-- Content Wrapper -->
+        <div class="content-wrapper">
+            <!-- Report Display -->
+            <div class="report-container">
+                <!-- Report Header -->
+                <div class="report-header">
+                    <h2 class="report-title">RADIOLOGY REPORT</h2>
+                    <div class="report-meta">
+                        <div class="report-meta-item">
+                            <span class="report-meta-label">Patient:</span>
+                            <span class="report-meta-value">Robert Martinez</span>
+                        </div>
+                        <div class="report-meta-item">
+                            <span class="report-meta-label">DOB:</span>
+                            <span class="report-meta-value">02/14/1966 (Age: 58)</span>
+                        </div>
+                        <div class="report-meta-item">
+                            <span class="report-meta-label">Sex:</span>
+                            <span class="report-meta-value">Male</span>
+                        </div>
+                        <div class="report-meta-item">
+                            <span class="report-meta-label">MRN:</span>
+                            <span class="report-meta-value">99887766</span>
+                        </div>
+                        <div class="report-meta-item">
+                            <span class="report-meta-label">Exam:</span>
+                            <span class="report-meta-value">CT Chest with IV contrast</span>
+                        </div>
+                        <div class="report-meta-item">
+                            <span class="report-meta-label">Study Date:</span>
+                            <span class="report-meta-value">April 29, 2024, 2:30 PM</span>
+                        </div>
+                        <div class="report-meta-item">
+                            <span class="report-meta-label">Radiologist:</span>
+                            <span class="report-meta-value">Dr. Rajesh Singh, MD</span>
+                        </div>
+                        <div class="report-meta-item">
+                            <span class="report-meta-label">Credentials:</span>
+                            <span class="report-meta-value">Board Certified Diagnostic Radiology</span>
+                        </div>
+                        <div class="report-meta-item">
+                            <span class="report-meta-label">Report Date:</span>
+                            <span class="report-meta-value" style="color: #dc3545; font-weight: 600;">Pending signature</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Report Body -->
+                <div class="report-body">
+                    <!-- Clinical History -->
+                    <div class="report-section">
+                        <div class="report-section-title">Clinical History:</div>
+                        <div class="report-section-content">
+                            Chest pain, rule out pulmonary embolism. Risk factors present.
+                        </div>
+                    </div>
+
+                    <!-- Technique -->
+                    <div class="report-section">
+                        <div class="report-section-title">Technique:</div>
+                        <div class="report-section-content">
+                            Multidetector CT of chest performed with intravenous contrast (100 mL Omnipaque 350). Images acquired during arterial phase. Reconstructions: 1.25mm axial, coronal, sagittal reformations.
+                        </div>
+                    </div>
+
+                    <!-- Comparison -->
+                    <div class="report-section">
+                        <div class="report-section-title">Comparison:</div>
+                        <div class="report-section-content">
+                            CT Chest dated 03/15/2024
+                        </div>
+                    </div>
+
+                    <!-- Findings -->
+                    <div class="report-section">
+                        <div class="report-section-title">Findings:</div>
+                        <div class="report-section-content">
+                            <div class="report-findings">
+                                <strong>Pulmonary arteries:</strong> The main pulmonary artery measures 2.8 cm in diameter, within normal limits. No filling defects are identified within the main, lobar, or segmental pulmonary arteries to suggest acute pulmonary embolism. The pulmonary artery pressures appear normal without evidence of right heart strain.
+                            </div>
+                            <div class="report-findings">
+                                <strong>Lungs:</strong> Mild centrilobular emphysema is present in the upper lobes bilaterally, unchanged from the prior examination. No new focal consolidation, mass, or nodule is identified. Previously noted 4mm noncalcified nodule in the right lower lobe remains stable and likely represents a benign intrapulmonary lymph node. The airways are patent without evidence of bronchiectasis or significant mucus plugging.
+                            </div>
+                            <div class="report-findings">
+                                <strong>Mediastinum:</strong> The heart is normal in size with a cardiothoracic ratio of 0.45. Coronary artery calcifications are present, consistent with atherosclerotic disease. The ascending aorta measures 3.4 cm, within normal limits. No significant mediastinal or hilar lymphadenopathy is identified by size criteria. The esophagus appears unremarkable. Thyroid gland demonstrates normal attenuation without focal masses.
+                            </div>
+                            <div class="report-findings">
+                                <strong>Pleura and chest wall:</strong> No pleural effusion or pneumothorax is present. The chest wall is intact without evidence of osseous destruction. Mild degenerative changes are noted in the thoracic spine, unchanged from prior.
+                            </div>
+                            <div class="report-findings">
+                                <strong>Upper abdomen:</strong> Limited views of the upper abdomen demonstrate the liver, spleen, and adrenal glands to be within normal limits. No suspicious osseous lesions are identified in the visualized thoracic spine or ribs.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Impression -->
+                    <div class="report-section">
+                        <div class="report-section-title">Impression:</div>
+                        <div class="report-section-content">
+                            <ol class="impression-list">
+                                <li>No acute pulmonary embolism identified.</li>
+                                <li>Mild centrilobular emphysema, stable compared to prior examination.</li>
+                                <li>No acute cardiopulmonary abnormality. Stable 4mm right lower lobe nodule, likely benign.</li>
+                                <li>Coronary artery calcifications consistent with atherosclerotic disease.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Validation Panel -->
+            <aside class="validation-panel">
+                <h3>Automatic Validation</h3>
+                
+                <div class="validation-item validation-success">
+                    <span class="validation-icon success">✓</span>
+                    <div class="validation-text">
+                        <strong>All required fields complete</strong>
+                    </div>
+                </div>
+
+                <div class="validation-item validation-success">
+                    <span class="validation-icon success">✓</span>
+                    <div class="validation-text">
+                        <strong>Spell check passed</strong>
+                    </div>
+                </div>
+
+                <div class="validation-item validation-warning">
+                    <span class="validation-icon warning">⚠</span>
+                    <div class="validation-text">
+                        <strong>Possible critical finding</strong>
+                        <div class="validation-detail">Review recommended - Large mass mentioned in findings</div>
+                    </div>
+                </div>
+
+                <div class="validation-item validation-success">
+                    <span class="validation-icon success">✓</span>
+                    <div class="validation-text">
+                        <strong>Consistency check passed</strong>
+                    </div>
+                </div>
+
+                <div class="validation-subsection">
+                    <div class="validation-subsection-title">Spelling/Grammar</div>
+                    <div style="padding: 0.75rem; background-color: #f8f9fa; border-radius: 4px; font-size: 0.9rem; color: #28a745;">
+                        No issues found
+                    </div>
+                </div>
+
+                <div class="validation-note">
+                    <strong>Critical Findings Detection:</strong><br>
+                    Scan detected potential critical finding keywords. Please review carefully before signing.
+                </div>
+            </aside>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button class="btn btn-tertiary btn-large">Save as Draft</button>
+            <button class="btn btn-secondary btn-large">Edit Report</button>
+            <button class="btn btn-primary btn-large">Sign Report</button>
+        </div>
+    </div>
+</body>
+</html>

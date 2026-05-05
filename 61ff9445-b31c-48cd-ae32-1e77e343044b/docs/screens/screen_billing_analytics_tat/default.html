@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turnaround Time Analysis - Radiology Analytics</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+        }
+
+        .breadcrumb {
+            font-size: 14px;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .breadcrumb a {
+            color: white;
+            text-decoration: none;
+            opacity: 0.8;
+        }
+
+        .breadcrumb a:hover {
+            opacity: 1;
+            text-decoration: underline;
+        }
+
+        .breadcrumb span {
+            margin: 0 8px;
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        /* Filters Section */
+        .filters-section {
+            background: #f8f9fa;
+            padding: 20px 30px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 6px;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        .filter-group select:hover,
+        .filter-group input:hover {
+            border-color: #667eea;
+        }
+
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .apply-filters-btn {
+            padding: 10px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .apply-filters-btn:hover {
+            background: #5568d3;
+        }
+
+        /* Content */
+        .content {
+            padding: 30px;
+        }
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .kpi-card.success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .kpi-card.warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .kpi-card.info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .kpi-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .kpi-target {
+            font-size: 13px;
+            opacity: 0.85;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .target-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Charts Section */
+        .charts-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+
+        .chart-container {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .chart-subtitle {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .chart-placeholder {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chart-placeholder::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        /* Priority TAT List */
+        .priority-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .priority-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+
+        .priority-item.critical {
+            border-left-color: #f5576c;
+        }
+
+        .priority-item.urgent {
+            border-left-color: #ff9800;
+        }
+
+        .priority-item.high {
+            border-left-color: #ffc107;
+        }
+
+        .priority-item.routine {
+            border-left-color: #4facfe;
+        }
+
+        .priority-item.low {
+            border-left-color: #9e9e9e;
+        }
+
+        .priority-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .priority-time {
+            font-size: 18px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 30px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th {
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #e0e0e0;
+            transition: background 0.3s;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        td {
+            padding: 16px;
+            font-size: 14px;
+        }
+
+        .performance-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .performance-badge.excellent {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .performance-badge.good {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .performance-badge.average {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        /* Insights Section */
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .insight-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .insight-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .insight-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .insight-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .insight-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .insight-description {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        /* Recommendations */
+        .recommendations-section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 30px;
+        }
+
+        .recommendation-item {
+            display: flex;
+            align-items: start;
+            gap: 15px;
+            padding: 16px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .recommendation-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .recommendation-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .recommendation-content {
+            flex: 1;
+        }
+
+        .recommendation-text {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 6px;
+        }
+
+        .recommendation-detail {
+            font-size: 13px;
+            color: #666;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-export {
+            background: #11998e;
+            color: white;
+        }
+
+        .btn-export:hover {
+            background: #0d7a70;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .insights-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 10px;
+            }
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+
+        .tooltip::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            margin-bottom: 5px;
+        }
+
+        .tooltip:hover::after {
+            opacity: 1;
+        }
+
+        /* Status Indicators */
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .status-dot.green {
+            background: #38ef7d;
+        }
+
+        .status-dot.yellow {
+            background: #ffc107;
+        }
+
+        .status-dot.red {
+            background: #f5576c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="breadcrumb">
+                <a href="../dashboard/">Dashboard</a>
+                <span>›</span>
+                <a href="../analytics/">Analytics</a>
+                <span>›</span>
+                <a href="../billing_analytics/">Billing Analytics</a>
+                <span>›</span>
+                <span>Turnaround Time Analysis</span>
+            </div>
+            <h1>Turnaround Time Analysis</h1>
+            <p class="subtitle">Comprehensive TAT metrics and performance insights for radiology operations</p>
+        </header>
+
+        <!-- Filters Section -->
+        <section class="filters-section">
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label for="date-range">Date Range</label>
+                    <select id="date-range">
+                        <option value="last-7-days">Last 7 Days</option>
+                        <option value="last-30-days" selected>Last 30 Days</option>
+                        <option value="last-90-days">Last 90 Days</option>
+                        <option value="last-year">Last Year</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="modality">Modality</label>
+                    <select id="modality">
+                        <option value="all" selected>All Modalities</option>
+                        <option value="ct">CT Scan</option>
+                        <option value="mri">MRI</option>
+                        <option value="xray">X-Ray</option>
+                        <option value="ultrasound">Ultrasound</option>
+                        <option value="pet">PET Scan</option>
+                        <option value="mammography">Mammography</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="priority">Priority Level</label>
+                    <select id="priority">
+                        <option value="all" selected>All Priorities</option>
+                        <option value="p5">P5 - Critical</option>
+                        <option value="p4">P4 - Urgent</option>
+                        <option value="p3">P3 - High</option>
+                        <option value="p2">P2 - Routine</option>
+                        <option value="p1">P1 - Low</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="radiologist">Radiologist</label>
+                    <select id="radiologist">
+                        <option value="all" selected>All Radiologists</option>
+                        <option value="dr-singh">Dr. Singh</option>
+                        <option value="dr-chen">Dr. Chen</option>
+                        <option value="dr-rodriguez">Dr. Rodriguez</option>
+                        <option value="dr-johnson">Dr. Johnson</option>
+                        <option value="dr-patel">Dr. Patel</option>
+                        <option value="dr-kim">Dr. Kim</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <button class="apply-filters-btn">Apply Filters</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Content -->
+        <main class="content">
+            <!-- KPI Cards -->
+            <section class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Average TAT (Order to Report)</div>
+                    <div class="kpi-value">8.2 hrs</div>
+                    <div class="kpi-target">
+                        <span class="status-dot green"></span>
+                        Within target range
+                    </div>
+                </div>
+                <div class="kpi-card success">
+                    <div class="kpi-label">STAT TAT</div>
+                    <div class="kpi-value">45 min</div>
+                    <div class="kpi-target">
+                        <span class="target-badge">Target: &lt;60 min</span>
+                        15 min ahead of target
+                    </div>
+                </div>
+                <div class="kpi-card info">
+                    <div class="kpi-label">Routine TAT</div>
+                    <div class="kpi-value">10.5 hrs</div>
+                    <div class="kpi-target">
+                        <span class="target-badge">Target: &lt;12 hrs</span>
+                        1.5 hrs ahead of target
+                    </div>
+                </div>
+                <div class="kpi-card success">
+                    <div class="kpi-label">% Meeting Target</div>
+                    <div class="kpi-value">94%</div>
+                    <div class="kpi-target">
+                        <span class="status-dot green"></span>
+                        Excellent performance
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAT Distribution Chart -->
+            <section class="charts-section">
+                <h2 class="section-title">TAT Distribution</h2>
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Report Completion Time Distribution</div>
+                            <div class="chart-subtitle">Histogram showing distribution of turnaround times for all reports</div>
+                        </div>
+                    </div>
+                    <div class="chart-placeholder" style="height: 400px; width: 100%; max-width: 700px; margin: 0 auto;">
+                        📊 TAT Distribution Histogram
+                        <div style="position: absolute; bottom: 20px; font-size: 12px; color: #888;">
+                            X-axis: Hours (0-24+) | Y-axis: Number of Reports
+                        </div>
+                    </div>
+                    <div class="chart-legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #f5576c;"></div>
+                            <span>STAT Target (1 hr)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #667eea;"></div>
+                            <span>Routine Target (12 hrs)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #38ef7d;"></div>
+                            <span>Distribution Bars</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAT by Modality and Priority -->
+            <div class="charts-grid">
+                <!-- TAT by Modality -->
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">TAT by Modality</div>
+                            <div class="chart-subtitle">Average turnaround time by imaging modality</div>
+                        </div>
+                    </div>
+                    <div class="chart-placeholder" style="height: 350px;">
+                        📊 TAT by Modality Bar Chart
+                    </div>
+                    <div class="chart-legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #667eea;"></div>
+                            <span>MRI: 11.2 hrs</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #4facfe;"></div>
+                            <span>CT: 7.8 hrs</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #38ef7d;"></div>
+                            <span>X-Ray: 4.5 hrs</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ffc107;"></div>
+                            <span>Ultrasound: 6.3 hrs</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAT by Priority Level -->
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">TAT by Priority Level</div>
+                            <div class="chart-subtitle">Average turnaround time by priority classification</div>
+                        </div>
+                    </div>
+                    <div class="priority-list">
+                        <div class="priority-item critical">
+                            <div>
+                                <div class="priority-name">P5 - Critical</div>
+                                <div style="font-size: 12px; color: #666;">Immediate life-threatening conditions</div>
+                            </div>
+                            <div class="priority-time">25 min</div>
+                        </div>
+                        <div class="priority-item urgent">
+                            <div>
+                                <div class="priority-name">P4 - Urgent</div>
+                                <div style="font-size: 12px; color: #666;">Requires immediate attention</div>
+                            </div>
+                            <div class="priority-time">2.1 hrs</div>
+                        </div>
+                        <div class="priority-item high">
+                            <div>
+                                <div class="priority-name">P3 - High</div>
+                                <div style="font-size: 12px; color: #666;">Important but not urgent</div>
+                            </div>
+                            <div class="priority-time">6.5 hrs</div>
+                        </div>
+                        <div class="priority-item routine">
+                            <div>
+                                <div class="priority-name">P2 - Routine</div>
+                                <div style="font-size: 12px; color: #666;">Standard processing time</div>
+                            </div>
+                            <div class="priority-time">10.5 hrs</div>
+                        </div>
+                        <div class="priority-item low">
+                            <div>
+                                <div class="priority-name">P1 - Low</div>
+                                <div style="font-size: 12px; color: #666;">Non-urgent, flexible timeline</div>
+                            </div>
+                            <div class="priority-time">18.3 hrs</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAT Trend Over Time -->
+            <section class="charts-section">
+                <h2 class="section-title">TAT Trend Over Time</h2>
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Daily Average TAT - Last 30 Days</div>
+                            <div class="chart-subtitle">Trend analysis showing improvement over time with target comparison</div>
+                        </div>
+                    </div>
+                    <div class="chart-placeholder" style="height: 400px;">
+                        📈 TAT Trend Line Chart
+                        <div style="position: absolute; bottom: 20px; font-size: 12px; color: #888;">
+                            Target line at 12 hours | Recent 15% improvement visible
+                        </div>
+                    </div>
+                    <div class="chart-legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #667eea;"></div>
+                            <span>Actual TAT</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #f5576c; opacity: 0.5;"></div>
+                            <span>Target Line (12 hrs)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #38ef7d;"></div>
+                            <span>Improvement Trend</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Radiologist Performance Table -->
+            <section class="charts-section">
+                <h2 class="section-title">Radiologist Performance</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Radiologist Name</th>
+                                <th>Total Reports</th>
+                                <th>Average TAT</th>
+                                <th>% Meeting Target</th>
+                                <th>Median TAT</th>
+                                <th>Performance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Dr. Rajesh Singh</strong></td>
+                                <td>87</td>
+                                <td>7.2 hrs</td>
+                                <td><span class="status-dot green"></span>96%</td>
+                                <td>6.8 hrs</td>
+                                <td><span class="performance-badge excellent">Excellent</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Dr. Michelle Chen</strong></td>
+                                <td>92</td>
+                                <td>8.8 hrs</td>
+                                <td><span class="status-dot green"></span>93%</td>
+                                <td>8.3 hrs</td>
+                                <td><span class="performance-badge excellent">Excellent</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Dr. Carlos Rodriguez</strong></td>
+                                <td>78</td>
+                                <td>9.4 hrs</td>
+                                <td><span class="status-dot green"></span>91%</td>
+                                <td>8.9 hrs</td>
+                                <td><span class="performance-badge good">Good</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Dr. Sarah Johnson</strong></td>
+                                <td>104</td>
+                                <td>7.6 hrs</td>
+                                <td><span class="status-dot green"></span>95%</td>
+                                <td>7.1 hrs</td>
+                                <td><span class="performance-badge excellent">Excellent</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Dr. Priya Patel</strong></td>
+                                <td>81</td>
+                                <td>10.2 hrs</td>
+                                <td><span class="status-dot yellow"></span>88%</td>
+                                <td>9.8 hrs</td>
+                                <td><span class="performance-badge average">Average</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Dr. David Kim</strong></td>
+                                <td>95</td>
+                                <td>8.1 hrs</td>
+                                <td><span class="status-dot green"></span>94%</td>
+                                <td>7.7 hrs</td>
+                                <td><span class="performance-badge excellent">Excellent</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Bottleneck Analysis -->
+            <section class="charts-section">
+                <h2 class="section-title">Bottleneck Analysis</h2>
+                <div class="insights-grid">
+                    <div class="insight-card">
+                        <div class="insight-icon">🌙</div>
+                        <div class="insight-title">Evening Shift Performance</div>
+                        <div class="insight-value">23% Longer TAT</div>
+                        <div class="insight-description">
+                            Reports completed during evening shift (5 PM - 12 AM) show significantly longer turnaround times compared to day shift. Average evening TAT: 12.4 hours vs. day shift: 10.1 hours.
+                        </div>
+                    </div>
+                    <div class="insight-card">
+                        <div class="insight-icon">🔬</div>
+                        <div class="insight-title">Complex CT Cases</div>
+                        <div class="insight-value">14.5 Hours Average</div>
+                        <div class="insight-description">
+                            Complex CT studies (contrast-enhanced, multi-phase) require detailed interpretation and result in extended TAT. These represent 18% of total CT volume but 35% of delayed reports.
+                        </div>
+                    </div>
+                    <div class="insight-card">
+                        <div class="insight-icon">📅</div>
+                        <div class="insight-title">Weekend Performance</div>
+                        <div class="insight-value">35% Longer TAT</div>
+                        <div class="insight-description">
+                            Weekend TAT averages 13.8 hours compared to 10.2 hours on weekdays. Limited staffing and higher proportion of urgent cases contribute to this disparity. Weekend volume: 15% of total.
+                        </div>
+                    </div>
+                    <div class="insight-card">
+                        <div class="insight-icon">⚡</div>
+                        <div class="insight-title">STAT Performance</div>
+                        <div class="insight-value">98% Compliance</div>
+                        <div class="insight-description">
+                            STAT orders show excellent compliance with 98% meeting the 60-minute target. Average STAT TAT: 45 minutes. Only 2% of cases exceed target, primarily due to technical issues or need for additional imaging.
+                        </div>
+                    </div>
+                    <div class="insight-card">
+                        <div class="insight-icon">🏥</div>
+                        <div class="insight-title">ED vs. Inpatient TAT</div>
+                        <div class="insight-value">4.2 hrs vs 11.8 hrs</div>
+                        <div class="insight-description">
+                            Emergency Department cases receive priority with average TAT of 4.2 hours, while inpatient routine studies average 11.8 hours. ED cases represent 40% of total volume.
+                        </div>
+                    </div>
+                    <div class="insight-card">
+                        <div class="insight-icon">🎯</div>
+                        <div class="insight-title">Peak Hours Impact</div>
+                        <div class="insight-value">2-4 PM Peak</div>
+                        <div class="insight-description">
+                            Orders placed between 2-4 PM show 18% longer TAT due to end-of-shift transitions and increased volume. Average TAT during peak: 11.6 hours vs. off-peak: 9.8 hours.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recommendations -->
+            <section class="charts-section">
+                <h2 class="section-title">Recommendations for Improvement</h2>
+                <div class="recommendations-section">
+                    <div class="recommendation-item">
+                        <div class="recommendation-icon">👥</div>
+                        <div class="recommendation-content">
+                            <div class="recommendation-text">Add Evening Radiologist Coverage</div>
+                            <div class="recommendation-detail">
+                                Implement dedicated evening shift coverage (5 PM - 12 AM) with at least 2 additional radiologists to address the 23% longer TAT during these hours. Projected impact: 15-20% reduction in overall TAT and improved work-life balance for existing staff.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="recommendation-item">
+                        <div class="recommendation-icon">🤖</div>
+                        <div class="recommendation-content">
+                            <div class="recommendation-text">Improve AI Triage Accuracy for Complex Cases</div>
+                            <div class="recommendation-detail">
+                                Enhance AI-powered triage system to better identify complex CT cases requiring senior radiologist review. Implement machine learning models trained on historical data to predict case complexity and optimize workload distribution. Expected outcome: 10-15% reduction in complex case TAT.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="recommendation-item">
+                        <div class="recommendation-icon">📊</div>
+                        <div class="recommendation-content">
+                            <div class="recommendation-text">Optimize Weekend Staffing Model</div>
+                            <div class="recommendation-detail">
+                                Increase weekend staffing to match weekday radiologist-to-volume ratios. Consider implementing rotating weekend teams with incentive compensation. This could reduce weekend TAT from 13.8 hours to target of 10-11 hours, improving patient care continuity.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="recommendation-item">
+                        <div class="recommendation-icon">⏰</div>
+                        <div class="recommendation-content">
+                            <div class="recommendation-text">Implement Peak Hour Load Balancing</div>
+                            <div class="recommendation-detail">
+                                Deploy automated workload balancing during peak hours (2-4 PM) to distribute cases more evenly across available radiologists. Consider staggered shift transitions to maintain consistent staffing during high-volume periods. Estimated TAT improvement: 12-18% during peak hours.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="recommendation-item">
+                        <div class="recommendation-icon">🎓</div>
+                        <div class="recommendation-content">
+                            <div class="recommendation-text">Standardize Complex Case Protocols</div>
+                            <div class="recommendation-detail">
+                                Develop standardized reporting templates and protocols for common complex cases (e.g., multi-phase CT, oncology staging). Provide focused training to reduce interpretation time while maintaining quality. Target: Reduce complex case TAT by 2-3 hours.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <button class="btn btn-export">📥 Export to PDF</button>
+                <button class="btn btn-export">📊 Export to Excel</button>
+                <button class="btn btn-secondary">🔄 Refresh Data</button>
+                <button class="btn btn-secondary">⚙️ Configure Alerts</button>
+                <button class="btn btn-primary">📧 Schedule Report</button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Simulate interactive functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('TAT Analysis Dashboard Loaded');
+            
+            // Filter button functionality
+            const applyFiltersBtn = document.querySelector('.apply-filters-btn');
+            applyFiltersBtn.addEventListener('click', function() {
+                console.log('Applying filters...');
+                // In a real application, this would trigger data refresh
+                alert('Filters applied successfully. Dashboard data would be refreshed here.');
+            });
+
+            // Export buttons
+            const exportButtons = document.querySelectorAll('.btn-export');
+            exportButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const format = this.textContent.includes('PDF') ? 'PDF' : 'Excel';
+                    console.log(`Exporting to ${format}...`);
+                    alert(`Exporting TAT Analysis to ${format}. In a real application, this would generate the report file.`);
+                });
+            });
+
+            // Schedule report button
+            const scheduleBtn = document.querySelector('.btn-primary');
+            scheduleBtn.addEventListener('click', function() {
+                console.log('Opening schedule dialog...');
+                alert('Schedule Report Dialog: Configure automated delivery frequency (daily/weekly/monthly) and recipients.');
+            });
+
+            // Refresh button
+            const refreshBtn = document.querySelector('.btn-secondary');
+            refreshBtn.addEventListener('click', function() {
+                console.log('Refreshing data...');
+                alert('Refreshing dashboard data...');
+            });
+
+            // Add hover effects to table rows
+            const tableRows = document.querySelectorAll('tbody tr');
+            tableRows.forEach(row => {
+                row.addEventListener('click', function() {
+                    console.log('Viewing detailed radiologist performance...');
+                    alert('In a real application, this would show detailed performance metrics for the selected radiologist.');
+                });
+            });
+
+            // Simulate real-time updates (for demonstration)
+            setInterval(() => {
+                console.log('TAT dashboard monitoring active...');
+            }, 30000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Status Tracker - Referring Physician Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .order-info {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            font-size: 16px;
+            opacity: 0.95;
+        }
+
+        .order-info-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .order-info-item strong {
+            font-weight: 600;
+        }
+
+        .content {
+            padding: 40px 30px;
+        }
+
+        .auto-refresh {
+            background: #f0f4ff;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            padding: 12px 20px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 14px;
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid #e0e7ff;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .timeline-container {
+            margin: 40px 0;
+            padding: 20px;
+        }
+
+        .timeline {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            position: relative;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        .timeline-line {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #e5e7eb;
+            z-index: 0;
+        }
+
+        .timeline-progress {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            height: 2px;
+            background: #10b981;
+            z-index: 1;
+            width: 40%;
+            transition: width 0.5s ease;
+        }
+
+        .timeline-stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .stage-node {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .stage-complete .stage-node {
+            background: #10b981;
+            color: white;
+            border: 3px solid #10b981;
+        }
+
+        .stage-current .stage-node {
+            background: #3b82f6;
+            color: white;
+            border: 3px solid #3b82f6;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .stage-pending .stage-node {
+            background: #e5e7eb;
+            color: #9ca3af;
+            border: 3px solid #e5e7eb;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+            50% { box-shadow: 0 4px 20px rgba(59, 130, 246, 0.6); }
+        }
+
+        .stage-label {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 8px;
+            text-align: center;
+            color: #1f2937;
+        }
+
+        .stage-complete .stage-label {
+            color: #10b981;
+        }
+
+        .stage-current .stage-label {
+            color: #3b82f6;
+        }
+
+        .stage-pending .stage-label {
+            color: #9ca3af;
+        }
+
+        .stage-timestamp {
+            font-size: 12px;
+            color: #6b7280;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .stage-detail {
+            font-size: 11px;
+            color: #3b82f6;
+            text-align: center;
+            font-style: italic;
+            max-width: 140px;
+        }
+
+        .stage-current .stage-detail {
+            font-weight: 500;
+        }
+
+        .estimated-completion {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left: 4px solid #f59e0b;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        .estimated-completion h3 {
+            font-size: 18px;
+            color: #92400e;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .estimated-completion p {
+            font-size: 22px;
+            color: #b45309;
+            font-weight: 700;
+        }
+
+        .contact-card {
+            background: #f9fafb;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        .contact-card h3 {
+            font-size: 18px;
+            color: #1f2937;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .contact-info {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            font-size: 16px;
+            color: #4b5563;
+        }
+
+        .contact-info a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .contact-info a:hover {
+            color: #764ba2;
+            text-decoration: underline;
+        }
+
+        .back-button {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 14px 32px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-top: 20px;
+        }
+
+        .back-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .button-container {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .order-info {
+                flex-direction: column;
+                gap: 10px;
+                font-size: 14px;
+            }
+
+            .content {
+                padding: 30px 20px;
+            }
+
+            .timeline {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .timeline-line,
+            .timeline-progress {
+                display: none;
+            }
+
+            .timeline-stage {
+                flex-direction: row;
+                align-items: center;
+                margin-bottom: 20px;
+                padding: 15px;
+                background: #f9fafb;
+                border-radius: 8px;
+            }
+
+            .stage-node {
+                margin-bottom: 0;
+                margin-right: 15px;
+                flex-shrink: 0;
+            }
+
+            .timeline-stage > div {
+                text-align: left;
+            }
+
+            .stage-label,
+            .stage-timestamp,
+            .stage-detail {
+                text-align: left;
+            }
+
+            .estimated-completion h3 {
+                font-size: 16px;
+            }
+
+            .estimated-completion p {
+                font-size: 18px;
+            }
+
+            .contact-info {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Order Status Tracker</h1>
+            <div class="order-info">
+                <div class="order-info-item">
+                    <strong>Order #:</strong> ORD-2024-001234
+                </div>
+                <div class="order-info-item">
+                    <strong>Patient:</strong> John Smith
+                </div>
+                <div class="order-info-item">
+                    <strong>Exam:</strong> MRI Lumbar Spine
+                </div>
+            </div>
+        </header>
+
+        <main class="content">
+            <div class="auto-refresh">
+                <div class="spinner"></div>
+                <span>Status updates automatically every 30 seconds</span>
+            </div>
+
+            <section class="timeline-container">
+                <div class="timeline">
+                    <div class="timeline-line"></div>
+                    <div class="timeline-progress"></div>
+
+                    <div class="timeline-stage stage-complete">
+                        <div class="stage-node">✓</div>
+                        <div>
+                            <div class="stage-label">Order Placed</div>
+                            <div class="stage-timestamp">04/14/2024, 9:30 AM</div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-stage stage-complete">
+                        <div class="stage-node">✓</div>
+                        <div>
+                            <div class="stage-label">Scheduled</div>
+                            <div class="stage-timestamp">04/15/2024, 2:00 PM</div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-stage stage-current">
+                        <div class="stage-node">●</div>
+                        <div>
+                            <div class="stage-label">In Progress</div>
+                            <div class="stage-timestamp">04/15/2024, 2:15 PM</div>
+                            <div class="stage-detail">Patient arrived, exam underway</div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-stage stage-pending">
+                        <div class="stage-node">○</div>
+                        <div>
+                            <div class="stage-label">Exam Complete</div>
+                            <div class="stage-timestamp">Pending</div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-stage stage-pending">
+                        <div class="stage-node">○</div>
+                        <div>
+                            <div class="stage-label">Report Ready</div>
+                            <div class="stage-timestamp">Pending</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="estimated-completion">
+                <h3>Estimated Completion</h3>
+                <p>Report ready: 04/15/2024, 6:00 PM</p>
+            </section>
+
+            <section class="contact-card">
+                <h3>Questions?</h3>
+                <div class="contact-info">
+                    <div>Call <a href="tel:+15551234567">(555) 123-4567</a></div>
+                    <div>Email <a href="mailto:radiology@hospital.com">radiology@hospital.com</a></div>
+                </div>
+            </section>
+
+            <div class="button-container">
+                <a href="#" class="back-button">← Back to Dashboard</a>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

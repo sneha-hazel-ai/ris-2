@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Referring Physician Portal Login">
+    <title>Physician Portal Login</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;">
+    
+    <main style="background: #ffffff; max-width: 400px; width: 100%; border-radius: 8px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1); padding: 40px 32px; position: relative;">
+        
+        <!-- Logo Section -->
+        <header style="text-align: center; margin-bottom: 32px;">
+            <div style="width: 120px; height: 120px; margin: 0 auto 16px; background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid #007BFF;">
+                <svg width="60" height="60" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M19 3H5C3.89 3 3 3.89 3 5V19C3 20.1 3.89 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.89 20.1 3 19 3ZM19 19H5V5H19V19Z" fill="#007BFF"/>
+                    <path d="M17 8H13V6H11V8H7V10H11V14H13V10H17V8Z" fill="#007BFF"/>
+                </svg>
+            </div>
+            <h1 style="font-size: 24px; font-weight: 600; color: #1a202c; margin-bottom: 8px;">Referring Physician Portal</h1>
+            <p style="font-size: 14px; color: #718096; font-weight: 400;">Sign in to access your account</p>
+        </header>
+
+        <!-- Login Form -->
+        <form action="#" method="POST" style="margin-bottom: 24px;">
+            
+            <!-- Email/Username Field -->
+            <div style="margin-bottom: 20px;">
+                <label for="email" style="display: block; font-size: 14px; font-weight: 500; color: #2d3748; margin-bottom: 8px;">Email or Username</label>
+                <input 
+                    type="text" 
+                    id="email" 
+                    name="email" 
+                    placeholder="Enter your email or username"
+                    aria-label="Email or Username"
+                    aria-required="true"
+                    required
+                    style="width: 100%; height: 40px; padding: 0 12px; border: 1px solid #CCC; border-radius: 4px; font-size: 14px; color: #2d3748; background: #ffffff; transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;"
+                    onfocus="this.style.borderColor='#007BFF'; this.style.boxShadow='0 0 0 3px rgba(0, 123, 255, 0.1)';"
+                    onblur="this.style.borderColor='#CCC'; this.style.boxShadow='none';">
+            </div>
+
+            <!-- Password Field with Show/Hide Toggle -->
+            <div style="margin-bottom: 16px; position: relative;">
+                <label for="password" style="display: block; font-size: 14px; font-weight: 500; color: #2d3748; margin-bottom: 8px;">Password</label>
+                <div style="position: relative;">
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        placeholder="Enter your password"
+                        aria-label="Password"
+                        aria-required="true"
+                        required
+                        style="width: 100%; height: 40px; padding: 0 40px 0 12px; border: 1px solid #CCC; border-radius: 4px; font-size: 14px; color: #2d3748; background: #ffffff; transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;"
+                        onfocus="this.style.borderColor='#007BFF'; this.style.boxShadow='0 0 0 3px rgba(0, 123, 255, 0.1)';"
+                        onblur="this.style.borderColor='#CCC'; this.style.boxShadow='none';">
+                    <button 
+                        type="button" 
+                        onclick="togglePassword()"
+                        aria-label="Toggle password visibility"
+                        style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 8px; color: #718096; display: flex; align-items: center; justify-content: center;">
+                        <svg id="eyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Remember Me and Forgot Password -->
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
+                <div style="display: flex; align-items: center;">
+                    <input 
+                        type="checkbox" 
+                        id="remember" 
+                        name="remember"
+                        aria-label="Remember me"
+                        style="width: 16px; height: 16px; margin-right: 8px; cursor: pointer; accent-color: #007BFF;">
+                    <label for="remember" style="font-size: 14px; color: #4a5568; cursor: pointer; user-select: none;">Remember Me</label>
+                </div>
+                <a href="#forgot-password" style="font-size: 14px; color: #007BFF; text-decoration: none; font-weight: 500; transition: color 0.15s ease-in-out;" onmouseover="this.style.color='#0056b3';" onmouseout="this.style.color='#007BFF';">Forgot Password?</a>
+            </div>
+
+            <!-- Login Button -->
+            <button 
+                type="submit" 
+                style="width: 100%; height: 48px; background: #007BFF; color: #ffffff; border: none; border-radius: 4px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color 0.15s ease-in-out, transform 0.1s ease-in-out; box-shadow: 0 2px 4px rgba(0, 123, 255, 0.3);"
+                onmouseover="this.style.backgroundColor='#0056b3'; this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 8px rgba(0, 123, 255, 0.4)';"
+                onmouseout="this.style.backgroundColor='#007BFF'; this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0, 123, 255, 0.3)';"
+                onmousedown="this.style.transform='translateY(0)';"
+                onmouseup="this.style.transform='translateY(-1px)';">
+                Sign In
+            </button>
+        </form>
+
+        <!-- Divider -->
+        <div style="position: relative; margin: 28px 0;">
+            <div style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: #e2e8f0;"></div>
+            <div style="position: relative; text-align: center;">
+                <span style="background: #ffffff; padding: 0 16px; font-size: 14px; color: #718096; font-weight: 500;">Or continue with</span>
+            </div>
+        </div>
+
+        <!-- SSO Options Section -->
+        <section aria-label="Single Sign-On Options">
+            
+            <!-- Google Sign-In Button -->
+            <button 
+                type="button"
+                onclick="signInWithGoogle()"
+                aria-label="Sign in with Google"
+                style="width: 100%; height: 44px; background: #ffffff; color: #2d3748; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 14px; font-weight: 500; cursor: pointer; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;"
+                onmouseover="this.style.backgroundColor='#f7fafc'; this.style.borderColor='#a0aec0'; this.style.boxShadow='0 2px 4px rgba(0, 0, 0, 0.05)';"
+                onmouseout="this.style.backgroundColor='#ffffff'; this.style.borderColor='#cbd5e0'; this.style.boxShadow='none';">
+                <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" style="margin-right: 12px;" aria-hidden="true">
+                    <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
+                    <path d="M9.003 18c2.43 0 4.467-.806 5.956-2.18L12.05 13.56c-.806.54-1.837.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9.003 18z" fill="#34A853"/>
+                    <path d="M3.964 10.712c-.18-.54-.282-1.117-.282-1.71 0-.593.102-1.17.282-1.71V4.96H.957C.347 6.175 0 7.55 0 9.002c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/>
+                    <path d="M9.003 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.464.891 11.426 0 9.003 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29c.708-2.127 2.692-3.71 5.036-3.71z" fill="#EA4335"/>
+                </svg>
+                Sign in with Google
+            </button>
+
+            <!-- Microsoft Sign-In Button -->
+            <button 
+                type="button"
+                onclick="signInWithMicrosoft()"
+                aria-label="Sign in with Microsoft"
+                style="width: 100%; height: 44px; background: #ffffff; color: #2d3748; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;"
+                onmouseover="this.style.backgroundColor='#f7fafc'; this.style.borderColor='#a0aec0'; this.style.boxShadow='0 2px 4px rgba(0, 0, 0, 0.05)';"
+                onmouseout="this.style.backgroundColor='#ffffff'; this.style.borderColor='#cbd5e0'; this.style.boxShadow='none';">
+                <svg width="18" height="18" viewBox="0 0 23 23" xmlns="http://www.w3.org/2000/svg" style="margin-right: 12px;" aria-hidden="true">
+                    <path fill="#f25022" d="M1 1h10v10H1z"/>
+                    <path fill="#00a4ef" d="M12 1h10v10H12z"/>
+                    <path fill="#7fba00" d="M1 12h10v10H1z"/>
+                    <path fill="#ffb900" d="M12 12h10v10H12z"/>
+                </svg>
+                Sign in with Microsoft
+            </button>
+        </section>
+
+        <!-- Footer -->
+        <footer style="margin-top: 24px; text-align: center;">
+            <p style="font-size: 13px; color: #718096;">
+                Don't have an account? 
+                <a href="#register" style="color: #007BFF; text-decoration: none; font-weight: 500; transition: color 0.15s ease-in-out;" onmouseover="this.style.color='#0056b3';" onmouseout="this.style.color='#007BFF';">Request Access</a>
+            </p>
+        </footer>
+    </main>
+
+    <!-- JavaScript for Password Toggle and SSO -->
+    <script>
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const eyeIcon = document.getElementById('eyeIcon');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+            }
+        }
+
+        function signInWithGoogle() {
+            // Placeholder for Google SSO integration
+            console.log('Google Sign-In clicked');
+            alert('Google Sign-In integration would be implemented here');
+        }
+
+        function signInWithMicrosoft() {
+            // Placeholder for Microsoft SSO integration
+            console.log('Microsoft Sign-In clicked');
+            alert('Microsoft Sign-In integration would be implemented here');
+        }
+
+        // Form submission handler (placeholder)
+        document.querySelector('form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            console.log('Form submitted');
+            // Add your authentication logic here
+            alert('Login functionality would be implemented here');
+        });
+    </script>
+</body>
+</html>

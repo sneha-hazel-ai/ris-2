@@ -1,0 +1,128 @@
+graph TB
+    subgraph "External Systems"
+        EMR[External EMR<br/>HL7 ORM Orders]
+        Modalities[Imaging Modalities<br/>MRI, CT, X-Ray, Ultrasound]
+        Clearinghouse[Insurance Clearinghouse<br/>Change Healthcare]
+        AWS[AWS Services<br/>Transcribe Medical, KMS]
+    end
+    
+    subgraph "Integration Layer"
+        HL7Broker[HL7/FHIR Broker<br/>Mirth Connect<br/>Port 6661]
+        Orthanc[DICOM Server<br/>Orthanc<br/>Ports 4242/8042]
+        MockServer[MockServer<br/>Dev Environment<br/>Port 4080]
+    end
+    
+    subgraph "API Gateway"
+        Kong[Kong API Gateway<br/>TLS Termination<br/>Rate Limiting]
+    end
+    
+    subgraph "Core Microservices"
+        AuthService[Auth Service<br/>JWT + RBAC<br/>Port 5010]
+        PatientService[Patient Service<br/>Demographics<br/>Port 5002]
+        OrderService[Order Service<br/>HL7 ORM<br/>Port 5001]
+        SchedulingService[Scheduling Service<br/>Appointments<br/>Port 5003]
+        ExamService[Exam Service<br/>DICOM Integration<br/>Port 5004]
+        ReportingService[Reporting Service<br/>HL7 ORU<br/>Port 5005]
+        BillingService[Billing Service<br/>Claims & Analytics<br/>Port 5006]
+    end
+    
+    subgraph "AI Services"
+        AppropriatenessAI[Appropriateness AI<br/>ACR Rules<br/>Port 5000]
+        TriageAI[Triage AI<br/>P5-P1 Priority<br/>Port 5001]
+        NLPAI[NLP Coding AI<br/>BioBERT<br/>Port 5002]
+    end
+    
+    subgraph "Data Layer"
+        PostgreSQL[(PostgreSQL<br/>Encrypted PHI<br/>Port 5432)]
+        Redis[(Redis<br/>Cache & Sessions<br/>Port 6379)]
+        S3[S3 Storage<br/>Backups & Archives]
+    end
+    
+    subgraph "Frontend Applications"
+        ReferringPortal[Referring Physician Portal<br/>React SPA]
+        FrontDeskPortal[Front Desk Portal<br/>React SPA]
+        TechPortal[Technologist Portal<br/>React SPA]
+        RadPortal[Radiologist Portal<br/>React SPA]
+        BillingPortal[Billing Portal<br/>React SPA]
+    end
+    
+    %% External Connections
+    EMR -->|HL7 v2.x<br/>MLLP/TLS| HL7Broker
+    Modalities -->|DICOM C-STORE<br/>C-FIND| Orthanc
+    
+    %% Integration Layer Connections
+    HL7Broker -->|REST API| OrderService
+    HL7Broker -->|REST API| PatientService
+    HL7Broker -->|REST API| ReportingService
+    Orthanc -->|REST API| ExamService
+    Orthanc -->|WebSocket| ReportingService
+    
+    %% API Gateway Routing
+    ReferringPortal -->|HTTPS| Kong
+    FrontDeskPortal -->|HTTPS| Kong
+    TechPortal -->|HTTPS| Kong
+    RadPortal -->|HTTPS| Kong
+    BillingPortal -->|HTTPS| Kong
+    
+    Kong -->|JWT Auth| AuthService
+    Kong -->|Routes| PatientService
+    Kong -->|Routes| OrderService
+    Kong -->|Routes| SchedulingService
+    Kong -->|Routes| ExamService
+    Kong -->|Routes| ReportingService
+    Kong -->|Routes| BillingService
+    
+    %% Service-to-Service Communication
+    OrderService -->|gRPC| AppropriatenessAI
+    OrderService -->|REST| SchedulingService
+    OrderService -->|REST| PatientService
+    
+    SchedulingService -->|REST| Clearinghouse
+    SchedulingService -->|REST| PatientService
+    SchedulingService -->|MWL Push| Orthanc
+    
+    ExamService -->|REST| TriageAI
+    ExamService -->|REST| ReportingService
+    
+    ReportingService -->|WebSocket| AWS
+    ReportingService -->|REST| NLPAI
+    ReportingService -->|REST| BillingService
+    
+    BillingService -->|REST| OrderService
+    BillingService -->|REST| ExamService
+    
+    %% Data Layer Connections
+    AuthService -.->|Read/Write| PostgreSQL
+    PatientService -.->|Read/Write| PostgreSQL
+    OrderService -.->|Read/Write| PostgreSQL
+    SchedulingService -.->|Read/Write| PostgreSQL
+    ExamService -.->|Read/Write| PostgreSQL
+    ReportingService -.->|Read/Write| PostgreSQL
+    BillingService -.->|Read/Write| PostgreSQL
+    
+    AuthService -.->|Sessions| Redis
+    AppropriatenessAI -.->|Cache| Redis
+    TriageAI -.->|Cache| Redis
+    
+    PostgreSQL -.->|Backup| S3
+    Orthanc -.->|Archive| S3
+    
+    %% Development Environment
+    OrderService -.->|Dev Only| MockServer
+    SchedulingService -.->|Dev Only| MockServer
+    ReportingService -.->|Dev Only| MockServer
+    
+    %% Styling
+    classDef external fill:#e1f5ff,stroke:#0288d1,stroke-width:2px
+    classDef integration fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    classDef service fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    classDef ai fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef data fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    classDef frontend fill:#e0f2f1,stroke:#00796b,stroke-width:2px
+    
+    class EMR,Modalities,Clearinghouse,AWS external
+    class HL7Broker,Orthanc,MockServer integration
+    class Kong,AuthService,PatientService,OrderService,SchedulingService,ExamService,ReportingService,BillingService service
+    class AppropriatenessAI,TriageAI,NLPAI ai
+    class PostgreSQL,Redis,S3 data
+    class ReferringPortal,FrontDeskPortal,TechPortal,RadPortal,BillingPortal frontend

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radiology Report - Referring Physician Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .critical-alert {
+            background-color: #DC3545;
+            color: white;
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+            font-size: 16px;
+            box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
+        }
+        
+        .critical-alert .icon {
+            font-size: 24px;
+            margin-right: 12px;
+        }
+        
+        .report-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .report-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 24px;
+            border-bottom: 4px solid #3498db;
+        }
+        
+        .report-header h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .header-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+        }
+        
+        .header-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px 16px;
+            border-radius: 6px;
+            border-left: 3px solid #3498db;
+        }
+        
+        .header-item label {
+            display: block;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.9;
+            margin-bottom: 4px;
+        }
+        
+        .header-item .value {
+            font-size: 15px;
+            font-weight: 500;
+        }
+        
+        .report-body {
+            padding: 32px;
+        }
+        
+        .report-section {
+            margin-bottom: 32px;
+        }
+        
+        .report-section:last-child {
+            margin-bottom: 0;
+        }
+        
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #2c3e50;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #3498db;
+        }
+        
+        .section-content {
+            font-size: 15px;
+            color: #444;
+            line-height: 1.8;
+        }
+        
+        .section-content p {
+            margin-bottom: 12px;
+        }
+        
+        .section-content p:last-child {
+            margin-bottom: 0;
+        }
+        
+        .impression-list {
+            list-style: none;
+            counter-reset: impression-counter;
+        }
+        
+        .impression-list li {
+            counter-increment: impression-counter;
+            margin-bottom: 12px;
+            padding-left: 32px;
+            position: relative;
+        }
+        
+        .impression-list li::before {
+            content: counter(impression-counter) ".";
+            position: absolute;
+            left: 0;
+            font-weight: 700;
+            color: #3498db;
+        }
+        
+        .images-section {
+            background: #f8f9fa;
+            padding: 24px;
+            border-top: 1px solid #e9ecef;
+        }
+        
+        .images-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 16px;
+        }
+        
+        .image-card {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .image-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .image-placeholder {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .image-caption {
+            padding: 12px 16px;
+            font-size: 13px;
+            color: #666;
+            text-align: center;
+        }
+        
+        .image-link {
+            display: block;
+            padding: 10px 16px;
+            background: #3498db;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        
+        .image-link:hover {
+            background: #2980b9;
+        }
+        
+        .actions-section {
+            padding: 24px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #2980b9;
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+        
+        .btn-tertiary {
+            background: white;
+            color: #2c3e50;
+            border: 2px solid #bdc3c7;
+        }
+        
+        .btn-tertiary:hover {
+            background: #ecf0f1;
+            border-color: #95a5a6;
+        }
+        
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            
+            .critical-alert {
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+            
+            .actions-section,
+            .images-section {
+                display: none;
+            }
+            
+            .report-card {
+                box-shadow: none;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .report-body {
+                padding: 20px;
+            }
+            
+            .header-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .actions-section {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Critical Finding Alert -->
+        <div class="critical-alert">
+            <span class="icon">⚠</span>
+            <span>CRITICAL FINDING - Immediate attention required</span>
+        </div>
+        
+        <!-- Report Card -->
+        <div class="report-card">
+            <!-- Report Header -->
+            <header class="report-header">
+                <h1>Radiology Report</h1>
+                <div class="header-grid">
+                    <div class="header-item">
+                        <label>Patient</label>
+                        <div class="value">John Smith</div>
+                    </div>
+                    <div class="header-item">
+                        <label>Date of Birth</label>
+                        <div class="value">05/15/1978</div>
+                    </div>
+                    <div class="header-item">
+                        <label>Medical Record Number</label>
+                        <div class="value">12345678</div>
+                    </div>
+                    <div class="header-item">
+                        <label>Exam</label>
+                        <div class="value">MRI Lumbar Spine without contrast</div>
+                    </div>
+                    <div class="header-item">
+                        <label>Study Date</label>
+                        <div class="value">04/15/2024, 2:00 PM</div>
+                    </div>
+                    <div class="header-item">
+                        <label>Radiologist</label>
+                        <div class="value">Dr. Rajesh Singh, MD</div>
+                    </div>
+                    <div class="header-item">
+                        <label>Report Date</label>
+                        <div class="value">04/15/2024, 5:45 PM</div>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Report Body -->
+            <main class="report-body">
+                <!-- Clinical History Section -->
+                <section class="report-section">
+                    <h2 class="section-title">Clinical History</h2>
+                    <div class="section-content">
+                        <p>Low back pain with radiculopathy, duration 8 weeks</p>
+                    </div>
+                </section>
+                
+                <!-- Technique Section -->
+                <section class="report-section">
+                    <h2 class="section-title">Technique</h2>
+                    <div class="section-content">
+                        <p>MRI lumbar spine performed without contrast using 1.5T magnet. Sagittal T1, T2, STIR sequences. Axial T2 sequences through L3-S1.</p>
+                    </div>
+                </section>
+                
+                <!-- Findings Section -->
+                <section class="report-section">
+                    <h2 class="section-title">Findings</h2>
+                    <div class="section-content">
+                        <p>The lumbar vertebral bodies demonstrate normal height and alignment. No acute fracture or osseous destruction is identified. Mild degenerative endplate changes are noted at L4-L5 and L5-S1 levels.</p>
+                        
+                        <p>At L4-L5, there is a broad-based posterior disc bulge with a superimposed right paracentral disc protrusion measuring approximately 4mm. This results in mild central canal stenosis with an AP diameter of 9mm (normal >10mm) and moderate right lateral recess stenosis. The right L5 nerve root is displaced posteriorly and demonstrates mild compression. The left lateral recess and neural foramen are patent. Mild facet arthropathy is present bilaterally.</p>
+                        
+                        <p>At L5-S1, there is a diffuse disc bulge without significant central canal stenosis. Mild bilateral facet arthropathy is noted. The neural foramina are patent bilaterally. The remaining lumbar intervertebral discs demonstrate normal signal intensity and height without significant herniation or stenosis. The conus medullaris terminates at the L1 level and demonstrates normal signal intensity. The visualized paraspinal soft tissues are unremarkable.</p>
+                    </div>
+                </section>
+                
+                <!-- Impression Section -->
+                <section class="report-section">
+                    <h2 class="section-title">Impression</h2>
+                    <div class="section-content">
+                        <ul class="impression-list">
+                            <li>L4-L5 disc bulge with right paracentral protrusion causing mild central canal stenosis and moderate right lateral recess stenosis with compression of the right L5 nerve root. Clinical correlation recommended for right L5 radiculopathy.</li>
+                            <li>Degenerative changes at L4-L5 and L5-S1 with facet arthropathy and endplate changes.</li>
+                            <li>L5-S1 diffuse disc bulge without significant stenosis.</li>
+                            <li>No acute fracture or destructive osseous lesion.</li>
+                        </ul>
+                    </div>
+                </section>
+                
+                <!-- Recommendations Section -->
+                <section class="report-section">
+                    <h2 class="section-title">Recommendations</h2>
+                    <div class="section-content">
+                        <p>Follow-up as clinically indicated. Consider correlation with physical examination findings and electromyography if symptoms persist or worsen.</p>
+                    </div>
+                </section>
+            </main>
+            
+            <!-- Image Thumbnails Section -->
+            <section class="images-section">
+                <h2 class="section-title">Study Images</h2>
+                <div class="images-grid">
+                    <div class="image-card">
+                        <div class="image-placeholder">
+                            Sagittal T2 - Midline
+                        </div>
+                        <div class="image-caption">
+                            Sagittal T2-weighted image showing L4-L5 disc pathology
+                        </div>
+                        <a href="#" class="image-link">View in PACS Viewer</a>
+                    </div>
+                    
+                    <div class="image-card">
+                        <div class="image-placeholder">
+                            Axial T2 - L4-L5
+                        </div>
+                        <div class="image-caption">
+                            Axial T2-weighted image at L4-L5 disc level
+                        </div>
+                        <a href="#" class="image-link">View in PACS Viewer</a>
+                    </div>
+                    
+                    <div class="image-card">
+                        <div class="image-placeholder">
+                            Sagittal T1 - Midline
+                        </div>
+                        <div class="image-caption">
+                            Sagittal T1-weighted image demonstrating vertebral alignment
+                        </div>
+                        <a href="#" class="image-link">View in PACS Viewer</a>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Action Buttons -->
+            <section class="actions-section">
+                <button class="btn btn-primary" onclick="window.print()">Download PDF</button>
+                <button class="btn btn-secondary" onclick="window.print()">Print Report</button>
+                <a href="#" class="btn btn-tertiary">Back to Dashboard</a>
+            </section>
+        </div>
+    </div>
+</body>
+</html>

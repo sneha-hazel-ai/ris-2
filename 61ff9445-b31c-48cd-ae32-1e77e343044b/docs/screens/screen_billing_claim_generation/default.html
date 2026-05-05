@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claim Generation & Submission - Billing Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.95;
+        }
+
+        .patient-info-banner {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            padding: 20px 30px;
+            color: white;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .patient-info-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .patient-info-label {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+
+        .patient-info-value {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 25px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-icon {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .validation-check {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #28a745;
+            color: white;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+
+        .form-input {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-input.validated {
+            border-color: #28a745;
+            background: #f8fff9;
+        }
+
+        .subsection {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .subsection-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .validation-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .validation-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: white;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .validation-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #28a745;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-weight: bold;
+        }
+
+        .validation-text {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .validation-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .validation-status {
+            font-size: 12px;
+            color: #28a745;
+            font-weight: 500;
+        }
+
+        .payer-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .scrubbing-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .scrubbing-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            border: 2px solid #28a745;
+        }
+
+        .scrubbing-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #28a745;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .scrubbing-text {
+            flex: 1;
+        }
+
+        .scrubbing-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .scrubbing-value {
+            font-size: 12px;
+            color: #28a745;
+            font-weight: 500;
+        }
+
+        .attachment-area {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            border: 2px dashed #dee2e6;
+            text-align: center;
+        }
+
+        .upload-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .upload-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .attachment-note {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .radio-option.selected {
+            border-color: #667eea;
+            background: #f0f3ff;
+        }
+
+        .radio-option input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .radio-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .submission-note {
+            margin-top: 12px;
+            padding: 12px;
+            background: #e7f3ff;
+            border-left: 4px solid #0066cc;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #0066cc;
+            font-weight: 500;
+        }
+
+        .checkbox-group {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+        }
+
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+        }
+
+        .checkbox-option input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .checkbox-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .batch-note {
+            margin-top: 12px;
+            padding: 12px;
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #856404;
+            font-weight: 500;
+        }
+
+        .preview-area {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .preview-button {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .preview-button:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .confirmation-display {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .confirmation-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .confirmation-number {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .charge-display {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .charge-label {
+            font-size: 13px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .charge-amount {
+            font-size: 32px;
+            font-weight: 700;
+        }
+
+        .actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            padding: 30px;
+            background: #f8f9fa;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .btn {
+            padding: 16px 40px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(17, 153, 142, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(17, 153, 142, 0.5);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .btn-tertiary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-tertiary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .form-grid,
+            .scrubbing-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .patient-info-banner {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>Claim Generation & Submission</h1>
+            <p>Complete and submit insurance claims for reimbursement</p>
+        </header>
+
+        <!-- Patient Info Banner -->
+        <div class="patient-info-banner">
+            <div class="patient-info-item">
+                <span class="patient-info-label">PATIENT</span>
+                <span class="patient-info-value">Michael Chen</span>
+            </div>
+            <div class="patient-info-item">
+                <span class="patient-info-label">MRN</span>
+                <span class="patient-info-value">55667788</span>
+            </div>
+            <div class="patient-info-item">
+                <span class="patient-info-label">EXAM</span>
+                <span class="patient-info-value">CT Chest with contrast</span>
+            </div>
+            <div class="patient-info-item">
+                <span class="patient-info-label">CPT CODE</span>
+                <span class="patient-info-value">71260</span>
+            </div>
+            <div class="patient-info-item">
+                <span class="patient-info-label">ICD-10</span>
+                <span class="patient-info-value">Z12.89</span>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content">
+            <!-- Claim Form Editor -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">📋</span>
+                    Claim Form Editor (CMS-1500 Format)
+                </h2>
+
+                <!-- Section 1: Patient Information -->
+                <div class="subsection">
+                    <h3 class="subsection-title">Section 1: Patient Information</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">
+                                Patient Name
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="Michael Chen" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Date of Birth
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="03/15/1978" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Gender
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="Male" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Address
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="456 Oak Avenue, Springfield, IL 62701" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Phone Number
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="(217) 555-0198" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Patient ID / MRN
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="55667788" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Insurance Information -->
+                <div class="subsection">
+                    <h3 class="subsection-title">Section 2: Insurance Information</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">
+                                Primary Insurance
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="Blue Cross Blue Shield" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Policy Number
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="BCBS-556677889900" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Group Number
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="GRP-456789" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Insured's Name
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="Michael Chen" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Relationship to Patient
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="Self" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Insurance Phone
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="(800) 555-BCBS" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Exam/Service Details -->
+                <div class="subsection">
+                    <h3 class="subsection-title">Section 3: Exam/Service Details</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">
+                                Date of Service
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="04/22/2024" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Place of Service
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="22 - Outpatient Hospital" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Procedure Code (CPT)
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="71260" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Procedure Description
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="CT Chest with contrast" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Modifiers
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="None" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Rendering Provider
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="Dr. Sarah Martinez, NPI: 1234567890" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 4: Diagnosis Codes -->
+                <div class="subsection">
+                    <h3 class="subsection-title">Section 4: Diagnosis Codes</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">
+                                Primary Diagnosis (ICD-10)
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="Z12.89 - Screening for malignant neoplasm, other" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Secondary Diagnosis
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="None" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Diagnosis Pointer
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="A" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Medical Necessity
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="Documented - Screening protocol" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 5: Charges -->
+                <div class="subsection">
+                    <h3 class="subsection-title">Section 5: Charges</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">
+                                Service Charge
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="$850.00" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Units
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="1" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Total Charge
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <div class="charge-display">
+                                <div class="charge-label">Total Amount</div>
+                                <div class="charge-amount">$850.00</div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">
+                                Amount Paid
+                                <span class="validation-check">✓</span>
+                            </label>
+                            <input type="text" class="form-input validated" value="$0.00" />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Payer-Specific Requirements Validation -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">✓</span>
+                    Payer-Specific Requirements Validation
+                </h2>
+                <div class="payer-badge">Payer: Blue Cross Blue Shield</div>
+                <div class="validation-list" style="margin-top: 20px;">
+                    <div class="validation-item">
+                        <span class="validation-icon">✓</span>
+                        <div class="validation-text">
+                            <span class="validation-label">Prior Authorization</span>
+                            <span class="validation-status">Not required ✓</span>
+                        </div>
+                    </div>
+                    <div class="validation-item">
+                        <span class="validation-icon">✓</span>
+                        <div class="validation-text">
+                            <span class="validation-label">Medical Necessity</span>
+                            <span class="validation-status">Documented ✓</span>
+                        </div>
+                    </div>
+                    <div class="validation-item">
+                        <span class="validation-icon">✓</span>
+                        <div class="validation-text">
+                            <span class="validation-label">Timely Filing</span>
+                            <span class="validation-status">Within limit ✓ (7 days of 365-day limit)</span>
+                        </div>
+                    </div>
+                    <div class="validation-item">
+                        <span class="validation-icon">✓</span>
+                        <div class="validation-text">
+                            <span class="validation-label">Diagnosis Supports Procedure</span>
+                            <span class="validation-status">Valid ✓</span>
+                        </div>
+                    </div>
+                    <div class="validation-item">
+                        <span class="validation-icon">✓</span>
+                        <div class="validation-text">
+                            <span class="validation-label">Modifier Requirements</span>
+                            <span class="validation-status">Met ✓ (No modifiers required)</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Scrubbing/Validation Checks -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">🔍</span>
+                    Automated Scrubbing & Validation Checks
+                </h2>
+                <div class="scrubbing-grid">
+                    <div class="scrubbing-item">
+                        <span class="scrubbing-icon">✓</span>
+                        <div class="scrubbing-text">
+                            <div class="scrubbing-label">Missing Information</div>
+                            <div class="scrubbing-value">None</div>
+                        </div>
+                    </div>
+                    <div class="scrubbing-item">
+                        <span class="scrubbing-icon">✓</span>
+                        <div class="scrubbing-text">
+                            <div class="scrubbing-label">Coding Errors</div>
+                            <div class="scrubbing-value">None</div>
+                        </div>
+                    </div>
+                    <div class="scrubbing-item">
+                        <span class="scrubbing-icon">✓</span>
+                        <div class="scrubbing-text">
+                            <div class="scrubbing-label">Duplicate Claim Check</div>
+                            <div class="scrubbing-value">Passed</div>
+                        </div>
+                    </div>
+                    <div class="scrubbing-item">
+                        <span class="scrubbing-icon">✓</span>
+                        <div class="scrubbing-text">
+                            <div class="scrubbing-label">Eligibility Verified</div>
+                            <div class="scrubbing-value">Yes</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Attachments -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">📎</span>
+                    Supporting Documents
+                </h2>
+                <div class="attachment-area">
+                    <p style="font-size: 14px; color: #6c757d; margin-bottom: 10px;">Attach supporting documents (if required)</p>
+                    <button class="upload-button">📁 Choose Files to Upload</button>
+                    <div class="attachment-note">Attachments required by payer: None</div>
+                </div>
+            </section>
+
+            <!-- Submission Options -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">📤</span>
+                    Submission Options
+                </h2>
+                <div class="radio-group">
+                    <label class="radio-option selected">
+                        <input type="radio" name="submission-method" checked />
+                        <span class="radio-label">Submit Electronically (ANSI 837)</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="submission-method" />
+                        <span class="radio-label">Print for Manual Submission</span>
+                    </label>
+                </div>
+                <div class="submission-note">
+                    ℹ️ Claim will be submitted via clearinghouse within 2 hours
+                </div>
+            </section>
+
+            <!-- Batch Submission -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">📦</span>
+                    Batch Submission
+                </h2>
+                <div class="checkbox-group">
+                    <label class="checkbox-option">
+                        <input type="checkbox" />
+                        <span class="checkbox-label">Add to batch for bulk submission</span>
+                    </label>
+                </div>
+                <div class="batch-note">
+                    📊 Current batch: 15 claims ready to submit
+                </div>
+            </section>
+
+            <!-- Claim Preview -->
+            <section class="section">
+                <h2 class="section-title">
+                    <span class="section-icon">👁</span>
+                    Claim Preview
+                </h2>
+                <div class="preview-area">
+                    <button class="preview-button">🔍 Preview Claim Summary</button>
+                    <div class="confirmation-display">
+                        <div class="confirmation-label">Claim Reference Number</div>
+                        <div class="confirmation-number">CLM-2024-005678</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="actions">
+            <button class="btn btn-primary">✓ Submit Claim</button>
+            <button class="btn btn-secondary">💾 Save Draft</button>
+            <button class="btn btn-tertiary">✕ Cancel</button>
+        </div>
+    </div>
+</body>
+</html>

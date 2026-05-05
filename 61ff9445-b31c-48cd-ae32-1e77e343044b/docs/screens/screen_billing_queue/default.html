@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billing Queue - Healthcare Billing Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 24px;
+        }
+        
+        /* Header */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .page-header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #212529;
+        }
+        
+        .queue-count {
+            background-color: #007BFF;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        /* Statistics Bar */
+        .statistics-bar {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-card {
+            flex: 1;
+            min-width: 150px;
+            background-color: #f8f9fa;
+            padding: 16px;
+            border-radius: 6px;
+            border-left: 4px solid #007BFF;
+        }
+        
+        .stat-card.total {
+            border-left-color: #6C757D;
+        }
+        
+        .stat-card.ready {
+            border-left-color: #28A745;
+        }
+        
+        .stat-card.pending {
+            border-left-color: #FFC107;
+        }
+        
+        .stat-card.hold {
+            border-left-color: #FF9800;
+        }
+        
+        .stat-card.submitted {
+            border-left-color: #007BFF;
+        }
+        
+        .stat-card.paid {
+            border-left-color: #6C757D;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #212529;
+        }
+        
+        /* Filter Controls */
+        .filter-section {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        
+        .filter-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .filter-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 6px;
+        }
+        
+        .filter-group select,
+        .filter-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+            background-color: white;
+        }
+        
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: #007BFF;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+        }
+        
+        .date-range-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .date-range-group input {
+            flex: 1;
+        }
+        
+        /* Bulk Actions Toolbar */
+        .bulk-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background-color: #e9ecef;
+            border-radius: 6px;
+            margin-bottom: 16px;
+        }
+        
+        .bulk-select {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .bulk-select input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .bulk-select label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #495057;
+            cursor: pointer;
+        }
+        
+        .bulk-actions-buttons {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background-color: #007BFF;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+        
+        .btn-success {
+            background-color: #28A745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #218838;
+        }
+        
+        .btn-secondary {
+            background-color: #6C757D;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        
+        .btn-link {
+            background: none;
+            color: #007BFF;
+            padding: 4px 8px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .btn-link:hover {
+            text-decoration: underline;
+        }
+        
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        
+        thead {
+            background-color: #f8f9fa;
+        }
+        
+        th {
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        th:hover {
+            background-color: #e9ecef;
+        }
+        
+        .sort-indicator {
+            display: inline-block;
+            margin-left: 4px;
+            font-size: 10px;
+            color: #adb5bd;
+        }
+        
+        td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #dee2e6;
+            vertical-align: middle;
+        }
+        
+        tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        td input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        
+        /* Status Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        .badge-ready {
+            background-color: #28A745;
+            color: white;
+        }
+        
+        .badge-pending {
+            background-color: #FFC107;
+            color: #212529;
+        }
+        
+        .badge-hold {
+            background-color: #FF9800;
+            color: white;
+        }
+        
+        .badge-submitted {
+            background-color: #007BFF;
+            color: white;
+        }
+        
+        .badge-paid {
+            background-color: #6C757D;
+            color: white;
+        }
+        
+        /* Aging Indicators */
+        .aging {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .aging-0-7 {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .aging-8-14 {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .aging-15-30 {
+            background-color: #ffe4cc;
+            color: #cc5200;
+        }
+        
+        .aging-30plus {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        /* Pagination */
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+        }
+        
+        .pagination-info {
+            font-size: 14px;
+            color: #495057;
+        }
+        
+        .pagination-controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        
+        .page-size-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .page-size-selector label {
+            font-size: 14px;
+            color: #495057;
+        }
+        
+        .page-size-selector select {
+            padding: 6px 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+            background-color: white;
+            cursor: pointer;
+        }
+        
+        .pagination-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .pagination-buttons button {
+            padding: 8px 16px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            background-color: white;
+            color: #495057;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .pagination-buttons button:hover:not(:disabled) {
+            background-color: #007BFF;
+            color: white;
+            border-color: #007BFF;
+        }
+        
+        .pagination-buttons button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .table-container {
+                overflow-x: scroll;
+            }
+            
+            table {
+                min-width: 1400px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            
+            .statistics-bar {
+                flex-direction: column;
+            }
+            
+            .stat-card {
+                min-width: 100%;
+            }
+            
+            .filter-row {
+                flex-direction: column;
+            }
+            
+            .filter-group {
+                min-width: 100%;
+            }
+            
+            .bulk-actions {
+                flex-direction: column;
+                gap: 12px;
+            }
+            
+            .bulk-actions-buttons {
+                width: 100%;
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .pagination-container {
+                flex-direction: column;
+                gap: 16px;
+            }
+            
+            .pagination-controls {
+                flex-direction: column;
+                width: 100%;
+            }
+        }
+        
+        .amount {
+            font-weight: 600;
+            color: #28A745;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Page Header -->
+        <header class="page-header">
+            <h1>Billing Queue</h1>
+            <div class="queue-count">47 Total Items</div>
+        </header>
+        
+        <!-- Statistics Bar -->
+        <section class="statistics-bar">
+            <div class="stat-card total">
+                <div class="stat-label">Total Items</div>
+                <div class="stat-value">10</div>
+            </div>
+            <div class="stat-card ready">
+                <div class="stat-label">Ready to Bill</div>
+                <div class="stat-value">4</div>
+            </div>
+            <div class="stat-card pending">
+                <div class="stat-label">Pending Info</div>
+                <div class="stat-value">2</div>
+            </div>
+            <div class="stat-card hold">
+                <div class="stat-label">On Hold</div>
+                <div class="stat-value">1</div>
+            </div>
+            <div class="stat-card submitted">
+                <div class="stat-label">Submitted</div>
+                <div class="stat-value">2</div>
+            </div>
+            <div class="stat-card paid">
+                <div class="stat-label">Paid</div>
+                <div class="stat-value">1</div>
+            </div>
+        </section>
+        
+        <!-- Filter Controls -->
+        <section class="filter-section">
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label for="status-filter">Status</label>
+                    <select id="status-filter">
+                        <option value="">All Statuses</option>
+                        <option value="ready">Ready to Bill</option>
+                        <option value="pending">Pending Info</option>
+                        <option value="hold">On Hold</option>
+                        <option value="submitted">Submitted</option>
+                        <option value="paid">Paid</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="payer-filter">Insurance Payer</label>
+                    <select id="payer-filter">
+                        <option value="">All Payers</option>
+                        <option value="bcbs">Blue Cross Blue Shield</option>
+                        <option value="uhc">UnitedHealthcare</option>
+                        <option value="aetna">Aetna</option>
+                        <option value="cigna">Cigna</option>
+                        <option value="medicare">Medicare</option>
+                        <option value="medicaid">Medicaid</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>Date Range</label>
+                    <div class="date-range-group">
+                        <input type="date" id="date-from" value="2026-04-01">
+                        <span>to</span>
+                        <input type="date" id="date-to" value="2026-04-29">
+                    </div>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="coder-filter">Assigned Coder</label>
+                    <select id="coder-filter">
+                        <option value="">All Coders</option>
+                        <option value="sarah">Sarah Johnson</option>
+                        <option value="mike">Mike Chen</option>
+                        <option value="emily">Emily Rodriguez</option>
+                        <option value="david">David Kim</option>
+                        <option value="unassigned">Unassigned</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="search">Search Patient/MRN</label>
+                    <input type="text" id="search" placeholder="Enter name or MRN...">
+                </div>
+            </div>
+        </section>
+        
+        <!-- Bulk Actions Toolbar -->
+        <section class="bulk-actions">
+            <div class="bulk-select">
+                <input type="checkbox" id="select-all">
+                <label for="select-all">Select All</label>
+            </div>
+            <div class="bulk-actions-buttons">
+                <button class="btn btn-success">Submit Selected Claims</button>
+                <button class="btn btn-secondary">Export to Excel</button>
+            </div>
+        </section>
+        
+        <!-- Work Queue Table -->
+        <section class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">
+                            <input type="checkbox" id="header-checkbox">
+                        </th>
+                        <th>Patient Name <span class="sort-indicator">▲▼</span></th>
+                        <th>MRN <span class="sort-indicator">▲▼</span></th>
+                        <th>Exam Date <span class="sort-indicator">▲▼</span></th>
+                        <th>Modality <span class="sort-indicator">▲▼</span></th>
+                        <th>Exam Type <span class="sort-indicator">▲▼</span></th>
+                        <th>Status <span class="sort-indicator">▲▼</span></th>
+                        <th>Insurance Payer <span class="sort-indicator">▲▼</span></th>
+                        <th>Est. Reimbursement <span class="sort-indicator">▲▼</span></th>
+                        <th>Aging <span class="sort-indicator">▲▼</span></th>
+                        <th>Assigned Coder <span class="sort-indicator">▲▼</span></th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox"></td>
+                        <td>Johnson, Michael A.</td>
+                        <td>MRN-10245</td>
+                        <td>2026-04-27</td>
+                        <td>MRI</td>
+                        <td>MRI Brain with Contrast</td>
+                        <td><span class="badge badge-ready">Ready to Bill</span></td>
+                        <td>Blue Cross Blue Shield</td>
+                        <td><span class="amount">$1,185.00</span></td>
+                        <td><span class="aging aging-0-7">2 days</span></td>
+                        <td>Sarah Johnson</td>
+                        <td><button class="btn btn-primary" style="padding: 6px 12px; font-size: 13px;">Code Now</button></td>
+                    </tr>
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox"></td>
+                        <td>Williams, Sarah K.</td>
+                        <td>MRN-10598</td>
+                        <td>2026-04-25</td>
+                        <td>CT</td>
+                        <td>CT Chest without Contrast</td>
+                        <td><span class="badge badge-pending">Pending Info</span></td>
+                        <td>UnitedHealthcare</td>
+                        <td><span class="amount">$875.00</span></td>
+                        <td><span class="aging aging-0-7">4 days</span></td>
+                        <td>Mike Chen</td>
+                        <td><button class="btn btn-link">View Details</button></td>
+                    </tr>
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox"></td>
+                        <td>Martinez, Carlos R.</td>
+                        <td>MRN-11032</td>
+                        <td>2026-04-23</td>
+                        <td>X-Ray</td>
+                        <td>X-Ray Lumbar Spine 2 Views</td>
+                        <td><span class="badge badge-ready">Ready to Bill</span></td>
+                        <td>Aetna</td>
+                        <td><span class="amount">$285.00</span></td>
+                        <td><span class="aging aging-0-7">6 days</span></td>
+                        <td>Emily Rodriguez</td>
+                        <td><button class="btn btn-primary" style="padding: 6px 12px; font-size: 13px;">Code Now</button></td>
+                    </tr>
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox"></td>
+                        <td>Davis, Jennifer L.</td>
+                        <td>MRN-10876</td>
+                        <td>2026-04-20</td>
+                        <td>Ultrasound</td>
+                        <td>Ultrasound Abdomen Complete</td>
+                        <td><span class="badge badge-submitted">Submitted</span></td>
+                        <td>Cigna</td>
+                        <td><span class="amount">$425.00</span></td>
+                        <td><span class="aging aging-8-14">9 days</span></td>
+                        <td>David Kim</td>
+                        <td><button class="btn btn-link">View Details</button></td>
+                    </tr>
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox"></td>
+                        <td>Thompson, Robert J.</td>
+                        <td>MRN-10334</td>
+                        <td>2026-04-18</td>
+                        <td>MRI</td>
+                        <td>MRI Lumbar Spine without Contrast</td>
+                        <td><span class="badge badge-ready">Ready to Bill</span></td>
+                        <td>Medicare</td>
+                        <td><span class="amount">$950.00</span></td>
+                        <td><span class="aging aging-8-14">11 days</span></td>
+                        <td>Sarah Johnson</td>
+                        <td><button class="btn btn-primary" style="padding: 6px 12px; font-size: 13px;">Code Now</button></td>
+                    </tr>
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox"></td>
+                        <td>Anderson, Patricia M.</td>
+                        <td>MRN-11145</td>
+                        <td>2026-04-15</td>
+                        <td>CT</td>
+                        <td>CT Abdomen/Pelvis with Contrast</td>
+                        <td><span class="badge badge-hold">On Hold</span></td>
+                        <td>Blue Cross Blue Shield</td>
+                        <td><span class="amount">$1,200.00</span></td>
+                        <td><span class="aging aging-8-14">14 days</span></td>
+                        <td>Mike Chen</td>
+                        <td><button class="btn btn-link">View Details</button></td>
+                    </tr>
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox"></td>
+                        <td>Garcia, Maria S.</td>
+                        <td>MRN-10721</td>
+                        <td>2026-04-12</td>
+                        <td>X-Ray</td>
+                        <td>X-Ray Chest PA and Lateral</td>
+                        <td><span class="badge badge-submitted">Submitted</span></td>
+                        <td>Medicaid</td>
+                        <td><span class="amount">$265.00</span></td>
+                        <td><span class="aging aging-15-30">17 days</span></td>
+                        <td>Emily Rodriguez</td>
+                        <td><button class="btn btn-link">View Details</button></td>
+                    </tr>
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox"></td>
+                        <td>Wilson, David E.</td>
+                        <td>MRN-10498</td>
+                        <td>2026-04-10</td>
+                        <td>MRI</td>
+                        <td>MRI Knee with Contrast</td>
+                        <td><span class="badge badge-ready">Ready to Bill</span></td>
+                        <td>UnitedHealthcare</td>
+                        <td><span class="amount">$775.00</span></td>
+                        <td><span class="aging aging-15-30">19 days</span></td>
+                        <td>David Kim</td>
+                        <td><button class="btn btn-primary" style="padding: 6px 12px; font-size: 13px;">Code Now</button></td>
+                    </tr>
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox"></td>
+                        <td>Brown, Elizabeth T.</td>
+                        <td>MRN-11267</td>
+                        <td>2026-04-05</td>
+                        <td>Ultrasound</td>
+                        <td>Ultrasound Pelvis Transvaginal</td>
+                        <td><span class="badge badge-pending">Pending Info</span></td>
+                        <td>Aetna</td>
+                        <td><span class="amount">$385.00</span></td>
+                        <td><span class="aging aging-15-30">24 days</span></td>
+                        <td>Sarah Johnson</td>
+                        <td><button class="btn btn-link">View Details</button></td>
+                    </tr>
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox"></td>
+                        <td>Lee, Christopher H.</td>
+                        <td>MRN-10156</td>
+                        <td>2026-03-25</td>
+                        <td>CT</td>
+                        <td>CT Head without Contrast</td>
+                        <td><span class="badge badge-paid">Paid</span></td>
+                        <td>Medicare</td>
+                        <td><span class="amount">$650.00</span></td>
+                        <td><span class="aging aging-30plus">35 days</span></td>
+                        <td>Mike Chen</td>
+                        <td><button class="btn btn-link">View Details</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+        
+        <!-- Pagination -->
+        <section class="pagination-container">
+            <div class="pagination-info">
+                Showing 1-10 of 47 results
+            </div>
+            <div class="pagination-controls">
+                <div class="page-size-selector">
+                    <label for="page-size">Items per page:</label>
+                    <select id="page-size">
+                        <option value="25" selected>25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+                <div class="pagination-buttons">
+                    <button disabled>Previous</button>
+                    <button>Next</button>
+                </div>
+            </div>
+        </section>
+    </div>
+    
+    <script>
+        // Select All functionality
+        document.getElementById('select-all').addEventListener('change', function() {
+            const checkboxes = document.querySelectorAll('.row-checkbox');
+            checkboxes.forEach(checkbox => checkbox.checked = this.checked);
+        });
+        
+        document.getElementById('header-checkbox').addEventListener('change', function() {
+            const checkboxes = document.querySelectorAll('.row-checkbox');
+            checkboxes.forEach(checkbox => checkbox.checked = this.checked);
+        });
+        
+        // Row checkboxes
+        document.querySelectorAll('.row-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                const allCheckboxes = document.querySelectorAll('.row-checkbox');
+                const checkedCheckboxes = document.querySelectorAll('.row-checkbox:checked');
+                document.getElementById('select-all').checked = allCheckboxes.length === checkedCheckboxes.length;
+                document.getElementById('header-checkbox').checked = allCheckboxes.length === checkedCheckboxes.length;
+            });
+        });
+        
+        // Sortable columns
+        document.querySelectorAll('th').forEach(header => {
+            if (header.querySelector('.sort-indicator')) {
+                header.addEventListener('click', function() {
+                    console.log('Sorting by:', this.textContent.trim());
+                });
+            }
+        });
+        
+        // Filter changes
+        document.querySelectorAll('select, input[type="date"], input[type="text"]').forEach(element => {
+            element.addEventListener('change', function() {
+                console.log('Filter changed:', this.id, this.value);
+            });
+        });
+        
+        // Bulk actions
+        document.querySelector('.btn-success').addEventListener('click', function() {
+            const selected = document.querySelectorAll('.row-checkbox:checked').length;
+            if (selected > 0) {
+                alert(`Submitting ${selected} selected claim(s) to insurance payers...`);
+            } else {
+                alert('Please select at least one claim to submit.');
+            }
+        });
+        
+        document.querySelector('.btn-secondary').addEventListener('click', function() {
+            alert('Exporting billing queue to Excel...');
+        });
+        
+        // Code Now buttons
+        document.querySelectorAll('.btn-primary').forEach(button => {
+            button.addEventListener('click', function() {
+                const row = this.closest('tr');
+                const patientName = row.cells[1].textContent;
+                alert(`Opening coding interface for: ${patientName}`);
+            });
+        });
+        
+        // View Details links
+        document.querySelectorAll('.btn-link').forEach(link => {
+            link.addEventListener('click', function() {
+                const row = this.closest('tr');
+                const patientName = row.cells[1].textContent;
+                alert(`Viewing details for: ${patientName}`);
+            });
+        });
+        
+        // Page size selector
+        document.getElementById('page-size').addEventListener('change', function() {
+            console.log('Page size changed to:', this.value);
+        });
+        
+        // Pagination buttons
+        document.querySelectorAll('.pagination-buttons button').forEach(button => {
+            button.addEventListener('click', function() {
+                if (!this.disabled) {
+                    console.log('Navigate to:', this.textContent);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

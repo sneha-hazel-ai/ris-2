@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Front Desk Administrator Portal - Login</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f5f7fa; min-height: 100vh; display: flex; align-items: center; justify-content: center;">
+    
+    <main style="width: 100%; max-width: 400px; padding: 20px; box-sizing: border-box;">
+        
+        <!-- Login Card -->
+        <div style="background-color: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); padding: 40px 32px; text-align: center;">
+            
+            <!-- Logo Placeholder -->
+            <div style="margin-bottom: 24px;">
+                <div style="width: 120px; height: 120px; margin: 0 auto; background-color: #e9ecef; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #6c757d; font-size: 14px; font-weight: 500;" aria-label="Healthcare Organization Logo">
+                    LOGO
+                </div>
+            </div>
+            
+            <!-- Title and Subtitle -->
+            <h1 style="margin: 0 0 8px 0; font-size: 24px; font-weight: 600; color: #212529;">Welcome Back</h1>
+            <p style="margin: 0 0 32px 0; font-size: 14px; color: #6c757d; font-weight: 500;">Front Desk Administrator Portal</p>
+            
+            <!-- Login Form -->
+            <form style="text-align: left;">
+                
+                <!-- Email/Username Field -->
+                <div style="margin-bottom: 20px;">
+                    <label for="username" style="display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: #495057;">Email or Username</label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        name="username"
+                        placeholder="john.doe@hospital.com"
+                        aria-label="Email or Username"
+                        required
+                        style="width: 100%; height: 40px; padding: 0 12px; box-sizing: border-box; border: 1px solid #CCC; border-radius: 4px; font-size: 14px; color: #495057; outline: none; transition: border-color 0.15s ease-in-out;"
+                        onfocus="this.style.borderColor='#007BFF'; this.style.boxShadow='0 0 0 3px rgba(0, 123, 255, 0.1)';"
+                        onblur="this.style.borderColor='#CCC'; this.style.boxShadow='none';">
+                </div>
+                
+                <!-- Password Field -->
+                <div style="margin-bottom: 20px;">
+                    <label for="password" style="display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: #495057;">Password</label>
+                    <div style="position: relative;">
+                        <input 
+                            type="password" 
+                            id="password" 
+                            name="password"
+                            placeholder="Enter your password"
+                            aria-label="Password"
+                            required
+                            style="width: 100%; height: 40px; padding: 0 40px 0 12px; box-sizing: border-box; border: 1px solid #CCC; border-radius: 4px; font-size: 14px; color: #495057; outline: none; transition: border-color 0.15s ease-in-out;"
+                            onfocus="this.style.borderColor='#007BFF'; this.style.boxShadow='0 0 0 3px rgba(0, 123, 255, 0.1)';"
+                            onblur="this.style.borderColor='#CCC'; this.style.boxShadow='none';">
+                        <button 
+                            type="button"
+                            onclick="togglePassword()"
+                            aria-label="Toggle password visibility"
+                            style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 4px 8px; color: #6c757d; font-size: 12px; font-weight: 500;">
+                            SHOW
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Shift Selection Dropdown -->
+                <div style="margin-bottom: 20px;">
+                    <label for="shift" style="display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: #495057;">Shift</label>
+                    <select 
+                        id="shift" 
+                        name="shift"
+                        aria-label="Select your shift"
+                        required
+                        style="width: 100%; height: 40px; padding: 0 12px; box-sizing: border-box; border: 1px solid #CCC; border-radius: 4px; font-size: 14px; color: #495057; background-color: white; outline: none; transition: border-color 0.15s ease-in-out; cursor: pointer;"
+                        onfocus="this.style.borderColor='#007BFF'; this.style.boxShadow='0 0 0 3px rgba(0, 123, 255, 0.1)';"
+                        onblur="this.style.borderColor='#CCC'; this.style.boxShadow='none';">
+                        <option value="">Select your shift</option>
+                        <option value="morning">Morning (6:00 AM - 2:00 PM)</option>
+                        <option value="afternoon">Afternoon (2:00 PM - 10:00 PM)</option>
+                        <option value="evening">Evening (10:00 PM - 6:00 AM)</option>
+                        <option value="night">Night (10:00 PM - 6:00 AM)</option>
+                    </select>
+                </div>
+                
+                <!-- Workstation ID Field -->
+                <div style="margin-bottom: 20px;">
+                    <label for="workstation" style="display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: #495057;">Workstation ID</label>
+                    <input 
+                        type="text" 
+                        id="workstation" 
+                        name="workstation"
+                        placeholder="e.g., DESK-FD-01"
+                        aria-label="Workstation ID"
+                        required
+                        style="width: 100%; height: 40px; padding: 0 12px; box-sizing: border-box; border: 1px solid #CCC; border-radius: 4px; font-size: 14px; color: #495057; outline: none; transition: border-color 0.15s ease-in-out;"
+                        onfocus="this.style.borderColor='#007BFF'; this.style.boxShadow='0 0 0 3px rgba(0, 123, 255, 0.1)';"
+                        onblur="this.style.borderColor='#CCC'; this.style.boxShadow='none';">
+                </div>
+                
+                <!-- Remember Me and Forgot Password -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                    <div style="display: flex; align-items: center;">
+                        <input 
+                            type="checkbox" 
+                            id="remember" 
+                            name="remember"
+                            aria-label="Remember me"
+                            style="width: 16px; height: 16px; margin: 0 8px 0 0; cursor: pointer;">
+                        <label for="remember" style="font-size: 14px; color: #495057; margin: 0; cursor: pointer; user-select: none;">Remember Me</label>
+                    </div>
+                    <a href="#forgot-password" style="font-size: 14px; color: #007BFF; text-decoration: none; font-weight: 500;">Forgot Password?</a>
+                </div>
+                
+                <!-- Login Button -->
+                <button 
+                    type="submit"
+                    style="width: 100%; height: 48px; background-color: #007BFF; color: white; border: none; border-radius: 4px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color 0.15s ease-in-out; margin-bottom: 16px;"
+                    onmouseover="this.style.backgroundColor='#0056b3';"
+                    onmouseout="this.style.backgroundColor='#007BFF';"
+                    aria-label="Login to Front Desk Portal">
+                    Sign In
+                </button>
+                
+                <!-- Additional Info -->
+                <p style="margin: 0; font-size: 12px; color: #6c757d; text-align: center; line-height: 1.5;">
+                    By signing in, you agree to comply with all hospital policies and HIPAA regulations.
+                </p>
+                
+            </form>
+            
+        </div>
+        
+        <!-- Footer -->
+        <div style="margin-top: 24px; text-align: center;">
+            <p style="margin: 0; font-size: 13px; color: #6c757d;">
+                Need help? Contact IT Support: <a href="tel:+1-555-0123" style="color: #007BFF; text-decoration: none;">ext. 5555</a>
+            </p>
+        </div>
+        
+    </main>
+    
+    <script>
+        // Toggle password visibility
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const toggleButton = event.target;
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleButton.textContent = 'HIDE';
+            } else {
+                passwordInput.type = 'password';
+                toggleButton.textContent = 'SHOW';
+            }
+        }
+        
+        // Form validation and submission
+        document.querySelector('form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const shift = document.getElementById('shift').value;
+            const workstation = document.getElementById('workstation').value;
+            
+            if (!username || !password || !shift || !workstation) {
+                alert('Please fill in all required fields.');
+                return;
+            }
+            
+            // Simulate login (replace with actual authentication)
+            console.log('Login attempt:', {
+                username,
+                shift,
+                workstation,
+                remember: document.getElementById('remember').checked
+            });
+            
+            alert('Login functionality would be implemented here.');
+        });
+        
+        // Add keyboard accessibility for links
+        document.querySelectorAll('a').forEach(link => {
+            link.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    this.click();
+                }
+            });
+        });
+    </script>
+    
+</body>
+</html>

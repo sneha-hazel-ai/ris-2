@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physician Order Entry - Referring Physician Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        /* Progress Indicator */
+        .progress-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            position: relative;
+        }
+        
+        .progress-indicator::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #e0e0e0;
+            z-index: 0;
+        }
+        
+        .progress-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .progress-step-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #999;
+            margin-bottom: 8px;
+        }
+        
+        .progress-step.active .progress-step-circle {
+            background: #007BFF;
+            border-color: #007BFF;
+            color: white;
+        }
+        
+        .progress-step.completed .progress-step-circle {
+            background: #28A745;
+            border-color: #28A745;
+            color: white;
+        }
+        
+        .progress-step-label {
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+        
+        /* Form Sections */
+        .form-section {
+            margin-bottom: 35px;
+            padding-bottom: 35px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .form-section:last-of-type {
+            border-bottom: none;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .section-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background: #007BFF;
+            color: white;
+            border-radius: 50%;
+            font-size: 14px;
+            margin-right: 12px;
+        }
+        
+        /* Form Controls */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        input[type="text"],
+        input[type="date"],
+        input[type="time"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d0d0d0;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        
+        input[type="text"]:focus,
+        input[type="date"]:focus,
+        input[type="time"]:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #007BFF;
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        /* Patient Banner */
+        .patient-banner {
+            background: #e8f4f8;
+            border-left: 4px solid #007BFF;
+            padding: 15px 20px;
+            border-radius: 4px;
+            margin-top: 15px;
+        }
+        
+        .patient-banner h3 {
+            color: #2c3e50;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+        
+        .patient-info {
+            display: flex;
+            gap: 30px;
+            color: #555;
+            font-size: 14px;
+        }
+        
+        .patient-info-item {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .patient-info-label {
+            font-weight: 600;
+        }
+        
+        /* Radio Buttons */
+        .radio-group {
+            display: flex;
+            gap: 25px;
+            margin-top: 10px;
+        }
+        
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        
+        input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .radio-option label {
+            margin: 0;
+            cursor: pointer;
+            font-weight: 400;
+        }
+        
+        /* Date/Time Group */
+        .datetime-group {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .datetime-group .form-group {
+            flex: 1;
+        }
+        
+        /* Character Counter */
+        .char-counter {
+            text-align: right;
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        /* AI Appropriateness Panel */
+        .ai-panel-container {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 25px;
+            align-items: start;
+        }
+        
+        .ai-appropriateness-panel {
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 10px;
+        }
+        
+        .ai-panel-header {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .ai-icon {
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            display: inline-block;
+        }
+        
+        .score-display {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+        }
+        
+        .score-number {
+            font-size: 56px;
+            font-weight: 700;
+            line-height: 1;
+        }
+        
+        .score-number.green {
+            color: #28A745;
+        }
+        
+        .score-number.yellow {
+            color: #FFC107;
+        }
+        
+        .score-number.red {
+            color: #DC3545;
+        }
+        
+        .score-details {
+            flex: 1;
+        }
+        
+        .score-label {
+            font-weight: 600;
+            font-size: 18px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .score-label.green {
+            color: #28A745;
+        }
+        
+        .score-label.yellow {
+            color: #FFC107;
+        }
+        
+        .score-label.red {
+            color: #DC3545;
+        }
+        
+        .score-icon {
+            font-size: 20px;
+        }
+        
+        .score-description {
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .rationale {
+            margin-bottom: 15px;
+        }
+        
+        .rationale-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .rationale-text {
+            font-size: 13px;
+            color: #555;
+            line-height: 1.6;
+        }
+        
+        .guidelines-link {
+            display: inline-block;
+            color: #007BFF;
+            text-decoration: none;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+        
+        .guidelines-link:hover {
+            text-decoration: underline;
+        }
+        
+        .alternatives {
+            background: #fff3cd;
+            border-left: 3px solid #FFC107;
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #856404;
+        }
+        
+        .alternatives-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .alternatives-list {
+            margin-left: 20px;
+        }
+        
+        /* Buttons */
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 2px solid #e0e0e0;
+        }
+        
+        .btn {
+            padding: 0 30px;
+            height: 48px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        
+        .btn-primary {
+            background: #007BFF;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #0056b3;
+            box-shadow: 0 4px 12px rgba(0,123,255,0.3);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+        
+        /* Helper text */
+        .helper-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        
+        /* Loading state for AI panel */
+        .ai-loading {
+            text-align: center;
+            padding: 30px;
+            color: #666;
+        }
+        
+        .ai-loading::after {
+            content: '...';
+            animation: dots 1.5s infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+        
+        @media (max-width: 900px) {
+            .ai-panel-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .progress-indicator {
+                flex-wrap: wrap;
+            }
+            
+            .progress-step {
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>New Imaging Order Request</h1>
+        
+        <!-- Progress Indicator -->
+        <div class="progress-indicator">
+            <div class="progress-step completed">
+                <div class="progress-step-circle">1</div>
+                <div class="progress-step-label">Patient</div>
+            </div>
+            <div class="progress-step completed">
+                <div class="progress-step-circle">2</div>
+                <div class="progress-step-label">Exam</div>
+            </div>
+            <div class="progress-step active">
+                <div class="progress-step-circle">3</div>
+                <div class="progress-step-label">Clinical Info</div>
+            </div>
+            <div class="progress-step">
+                <div class="progress-step-circle">4</div>
+                <div class="progress-step-label">Priority</div>
+            </div>
+            <div class="progress-step">
+                <div class="progress-step-circle">5</div>
+                <div class="progress-step-label">Schedule</div>
+            </div>
+            <div class="progress-step">
+                <div class="progress-step-circle">6</div>
+                <div class="progress-step-label">Review</div>
+            </div>
+        </div>
+        
+        <form id="orderForm">
+            <!-- Section 1: Patient Selection -->
+            <section class="form-section">
+                <h2 class="section-title">
+                    <span class="section-number">1</span>
+                    Patient Selection
+                </h2>
+                <div class="form-group">
+                    <label for="patientSearch">Search Patient</label>
+                    <input 
+                        type="text" 
+                        id="patientSearch" 
+                        placeholder="Search by name, MRN, or date of birth..."
+                        value="John Smith"
+                    />
+                    <div class="helper-text">Start typing to search for a patient</div>
+                </div>
+                
+                <div class="patient-banner">
+                    <h3>Selected Patient</h3>
+                    <div class="patient-info">
+                        <div class="patient-info-item">
+                            <span class="patient-info-label">Name:</span>
+                            <span>John Smith</span>
+                        </div>
+                        <div class="patient-info-item">
+                            <span class="patient-info-label">DOB:</span>
+                            <span>05/15/1978</span>
+                        </div>
+                        <div class="patient-info-item">
+                            <span class="patient-info-label">MRN:</span>
+                            <span>12345678</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Section 2: Exam Selection -->
+            <section class="form-section">
+                <h2 class="section-title">
+                    <span class="section-number">2</span>
+                    Exam Selection
+                </h2>
+                <div class="form-group">
+                    <label for="examType">Select Imaging Exam</label>
+                    <select id="examType" required>
+                        <option value="">-- Select an exam type --</option>
+                        <option value="mri-brain">MRI Brain</option>
+                        <option value="ct-chest">CT Chest</option>
+                        <option value="xray-lumbar" selected>X-Ray Lumbar Spine</option>
+                        <option value="ultrasound-abdomen">Ultrasound Abdomen</option>
+                    </select>
+                </div>
+            </section>
+            
+            <!-- Section 3: Clinical Indication with AI Panel -->
+            <section class="form-section">
+                <h2 class="section-title">
+                    <span class="section-number">3</span>
+                    Clinical Indication
+                </h2>
+                
+                <div class="ai-panel-container">
+                    <div class="form-group">
+                        <label for="clinicalIndication">Clinical Indication / Reason for Exam *</label>
+                        <textarea 
+                            id="clinicalIndication" 
+                            maxlength="500" 
+                            required
+                            placeholder="Enter clinical indication, symptoms, and relevant patient history..."
+                        >Low back pain with radiculopathy radiating down left leg for 6 weeks. Failed conservative management including physical therapy and NSAIDs. Weakness in left foot dorsiflexion noted on exam.</textarea>
+                        <div class="char-counter">
+                            <span id="charCount">221</span> / 500 characters
+                        </div>
+                    </div>
+                    
+                    <!-- AI Appropriateness Panel -->
+                    <div class="ai-appropriateness-panel">
+                        <div class="ai-panel-header">
+                            <span class="ai-icon"></span>
+                            AI Appropriateness Assessment
+                        </div>
+                        
+                        <div id="aiContent">
+                            <div class="score-display">
+                                <div class="score-number green">8</div>
+                                <div class="score-details">
+                                    <div class="score-label green">
+                                        <span class="score-icon">✓</span>
+                                        Usually Appropriate
+                                    </div>
+                                    <div class="score-description">Score: 8 out of 9</div>
+                                </div>
+                            </div>
+                            
+                            <div class="rationale">
+                                <div class="rationale-title">Clinical Rationale</div>
+                                <div class="rationale-text">
+                                    Imaging for low back pain with radiculopathy is highly appropriate when there are neurological findings and conservative treatment has failed. The presence of weakness and radicular symptoms for 6 weeks supports the need for advanced imaging to evaluate for nerve root compression or disc herniation.
+                                </div>
+                            </div>
+                            
+                            <a href="#" class="guidelines-link">📋 View ACR Appropriateness Criteria →</a>
+                            
+                            <!-- Alternative suggestions shown for low scores -->
+                            <div class="alternatives" style="display: none;">
+                                <div class="alternatives-title">⚠️ Alternative Recommendations:</div>
+                                <ul class="alternatives-list">
+                                    <li>Consider MRI Lumbar Spine instead</li>
+                                    <li>CT Lumbar Spine if MRI contraindicated</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Section 4: Priority Level -->
+            <section class="form-section">
+                <h2 class="section-title">
+                    <span class="section-number">4</span>
+                    Priority Level
+                </h2>
+                <div class="form-group">
+                    <label>Select Priority *</label>
+                    <div class="radio-group">
+                        <div class="radio-option">
+                            <input type="radio" id="routine" name="priority" value="routine" checked>
+                            <label for="routine">Routine</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="urgent" name="priority" value="urgent">
+                            <label for="urgent">Urgent</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="stat" name="priority" value="stat">
+                            <label for="stat">STAT</label>
+                        </div>
+                    </div>
+                    <div class="helper-text">Routine: 3-5 business days | Urgent: 24-48 hours | STAT: Within 4 hours</div>
+                </div>
+            </section>
+            
+            <!-- Section 5: Preferred Date/Time -->
+            <section class="form-section">
+                <h2 class="section-title">
+                    <span class="section-number">5</span>
+                    Preferred Date and Time
+                </h2>
+                <div class="datetime-group">
+                    <div class="form-group">
+                        <label for="preferredDate">Preferred Date</label>
+                        <input type="date" id="preferredDate" value="2026-05-05">
+                    </div>
+                    <div class="form-group">
+                        <label for="preferredTime">Preferred Time</label>
+                        <input type="time" id="preferredTime" value="10:00">
+                    </div>
+                </div>
+                <div class="helper-text">Note: Preferred times are not guaranteed. Scheduling will contact patient to confirm appointment.</div>
+            </section>
+            
+            <!-- Section 6: Special Instructions -->
+            <section class="form-section">
+                <h2 class="section-title">
+                    <span class="section-number">6</span>
+                    Special Instructions
+                </h2>
+                <div class="form-group">
+                    <label for="specialInstructions">Additional Notes or Special Instructions (Optional)</label>
+                    <textarea 
+                        id="specialInstructions" 
+                        placeholder="Enter any special instructions, patient preferences, or additional information..."
+                        rows="4"
+                    >Patient prefers morning appointments. Has claustrophobia but willing to try with sedation if needed.</textarea>
+                </div>
+            </section>
+            
+            <!-- Action Buttons -->
+            <div class="button-group">
+                <button type="submit" class="btn btn-primary">Submit Order</button>
+                <button type="button" class="btn btn-secondary" onclick="cancelOrder()">Cancel</button>
+            </div>
+        </form>
+    </div>
+    
+    <script>
+        // Character counter for clinical indication
+        const clinicalIndicationTextarea = document.getElementById('clinicalIndication');
+        const charCountSpan = document.getElementById('charCount');
+        
+        clinicalIndicationTextarea.addEventListener('input', function() {
+            const count = this.value.length;
+            charCountSpan.textContent = count;
+            
+            // Change color when approaching limit
+            if (count > 450) {
+                charCountSpan.style.color = '#DC3545';
+                charCountSpan.style.fontWeight = 'bold';
+            } else if (count > 400) {
+                charCountSpan.style.color = '#FFC107';
+            } else {
+                charCountSpan.style.color = '#666';
+                charCountSpan.style.fontWeight = 'normal';
+            }
+            
+            // Trigger AI appropriateness check simulation
+            if (count > 20) {
+                updateAIAppropriatenessScore();
+            }
+        });
+        
+        // Exam type change handler
+        const examTypeSelect = document.getElementById('examType');
+        examTypeSelect.addEventListener('change', function() {
+            updateAIAppropriatenessScore();
+        });
+        
+        // AI Appropriateness Score Simulation
+        function updateAIAppropriatenessScore() {
+            const indication = clinicalIndicationTextarea.value.toLowerCase();
+            const examType = examTypeSelect.value;
+            const aiContent = document.getElementById('aiContent');
+            
+            // Show loading state
+            aiContent.innerHTML = '<div class="ai-loading">Analyzing appropriateness</div>';
+            
+            // Simulate API delay
+            setTimeout(() => {
+                let score, label, color, icon, rationale, showAlternatives;
+                
+                // Determine score based on exam and indication (simplified simulation)
+                if (indication.includes('radiculopathy') || indication.includes('weakness')) {
+                    if (examType === 'xray-lumbar') {
+                        score = 8;
+                        label = 'Usually Appropriate';
+                        color = 'green';
+                        icon = '✓';
+                        rationale = 'Imaging for low back pain with radiculopathy is highly appropriate when there are neurological findings and conservative treatment has failed. The presence of weakness and radicular symptoms for 6 weeks supports the need for advanced imaging to evaluate for nerve root compression or disc herniation.';
+                        showAlternatives = false;
+                    } else {
+                        score = 7;
+                        label = 'Usually Appropriate';
+                        color = 'green';
+                        icon = '✓';
+                        rationale = 'The selected exam is appropriate for the clinical indication provided. The symptoms and clinical findings support the need for diagnostic imaging.';
+                        showAlternatives = false;
+                    }
+                } else if (indication.includes('chest pain') || indication.includes('cough')) {
+                    if (examType === 'ct-chest') {
+                        score = 7;
+                        label = 'Usually Appropriate';
+                        color = 'green';
+                        icon = '✓';
+                        rationale = 'CT chest is appropriate for evaluation of persistent respiratory symptoms or chest pain with concerning features.';
+                        showAlternatives = false;
+                    } else {
+                        score = 4;
+                        label = 'May Be Appropriate';
+                        color = 'yellow';
+                        icon = 'ℹ';
+                        rationale = 'The indication suggests possible pulmonary pathology. Consider if the selected exam is the most appropriate initial imaging modality.';
+                        showAlternatives = true;
+                    }
+                } else if (indication.includes('headache') || indication.includes('neurological')) {
+                    if (examType === 'mri-brain') {
+                        score = 8;
+                        label = 'Usually Appropriate';
+                        color = 'green';
+                        icon = '✓';
+                        rationale = 'MRI brain is highly appropriate for evaluation of neurological symptoms or persistent headaches with concerning features.';
+                        showAlternatives = false;
+                    } else {
+                        score = 3;
+                        label = 'Rarely Appropriate';
+                        color = 'red';
+                        icon = '⚠';
+                        rationale = 'The clinical indication suggests neurological concerns that may be better evaluated with different imaging. Consider alternative modalities.';
+                        showAlternatives = true;
+                    }
+                } else {
+                    // Default moderate score
+                    score = 6;
+                    label = 'May Be Appropriate';
+                    color = 'yellow';
+                    icon = 'ℹ';
+                    rationale = 'The selected exam may be appropriate for the indication. Additional clinical details could help improve appropriateness assessment.';
+                    showAlternatives = false;
+                }
+                
+                // Build the AI panel content
+                let html = `
+                    <div class="score-display">
+                        <div class="score-number ${color}">${score}</div>
+                        <div class="score-details">
+                            <div class="score-label ${color}">
+                                <span class="score-icon">${icon}</span>
+                                ${label}
+                            </div>
+                            <div class="score-description">Score: ${score} out of 9</div>
+                        </div>
+                    </div>
+                    
+                    <div class="rationale">
+                        <div class="rationale-title">Clinical Rationale</div>
+                        <div class="rationale-text">${rationale}</div>
+                    </div>
+                    
+                    <a href="#" class="guidelines-link">📋 View ACR Appropriateness Criteria →</a>
+                `;
+                
+                if (showAlternatives) {
+                    html += `
+                        <div class="alternatives">
+                            <div class="alternatives-title">⚠️ Alternative Recommendations:</div>
+                            <ul class="alternatives-list">
+                                <li>Consider MRI instead of CT for better soft tissue evaluation</li>
+                                <li>X-Ray may be appropriate as initial screening</li>
+                            </ul>
+                        </div>
+                    `;
+                }
+                
+                aiContent.innerHTML = html;
+            }, 800);
+        }
+        
+        // Form submission handler
+        document.getElementById('orderForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            alert('Order submitted successfully!\n\nIn a real application, this would send the order to the system for processing and scheduling.');
+        });
+        
+        // Cancel handler
+        function cancelOrder() {
+            if (confirm('Are you sure you want to cancel this order? All entered information will be lost.')) {
+                window.location.href = '/physician-portal/dashboard';
+            }
+        }
+        
+        // Initialize character count on page load
+        charCountSpan.textContent = clinicalIndicationTextarea.value.length;
+        
+        // Initialize AI score on page load
+        updateAIAppropriatenessScore();
+    </script>
+</body>
+</html>

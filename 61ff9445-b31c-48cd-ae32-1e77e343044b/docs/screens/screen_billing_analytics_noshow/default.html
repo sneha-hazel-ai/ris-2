@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>No-Show Analysis - Healthcare RIS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            color: #2c3e50;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        /* Header Section */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 40px;
+        }
+
+        .breadcrumb {
+            font-size: 14px;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .breadcrumb a {
+            color: white;
+            text-decoration: none;
+            opacity: 0.8;
+        }
+
+        .breadcrumb a:hover {
+            opacity: 1;
+            text-decoration: underline;
+        }
+
+        .breadcrumb span {
+            margin: 0 8px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        /* Main Content */
+        .content {
+            padding: 40px;
+        }
+
+        /* Filters Section */
+        .filters {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: flex-end;
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .filter-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 5px;
+            color: #495057;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .apply-filter-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .apply-filter-btn:hover {
+            background: #5568d3;
+        }
+
+        /* KPI Cards */
+        .kpi-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .kpi-card .label {
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .kpi-card .value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .kpi-card .percentage {
+            font-size: 16px;
+            font-weight: 500;
+            color: #6c757d;
+        }
+
+        .kpi-card.scheduled .value {
+            color: #3498db;
+        }
+
+        .kpi-card.no-show .value {
+            color: #e74c3c;
+        }
+
+        .kpi-card.late-cancel .value {
+            color: #f39c12;
+        }
+
+        .kpi-card.completed .value {
+            color: #27ae60;
+        }
+
+        /* Section Headers */
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-header {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-header::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: #667eea;
+            border-radius: 2px;
+        }
+
+        /* Chart Containers */
+        .chart-container {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        .chart-placeholder {
+            background: #f8f9fa;
+            border: 2px dashed #dee2e6;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6c757d;
+            font-size: 14px;
+            position: relative;
+        }
+
+        .chart-info {
+            font-size: 13px;
+            color: #6c757d;
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .insight-note {
+            background: #e7f3ff;
+            border-left: 4px solid #3498db;
+            padding: 12px 15px;
+            margin-top: 15px;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+
+        .insight-note strong {
+            color: #3498db;
+        }
+
+        .warning-note {
+            background: #fff3cd;
+            border-left: 4px solid #f39c12;
+            padding: 12px 15px;
+            margin-top: 15px;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+
+        /* Grid Layout for Charts */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        /* Demographics Table */
+        .demographics-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .demographics-table th,
+        .demographics-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .demographics-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+            font-size: 14px;
+        }
+
+        .demographics-table td {
+            font-size: 14px;
+        }
+
+        .demographics-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .rate-cell {
+            font-weight: 600;
+        }
+
+        .rate-high {
+            color: #e74c3c;
+        }
+
+        .rate-medium {
+            color: #f39c12;
+        }
+
+        .rate-low {
+            color: #27ae60;
+        }
+
+        /* Bar Visualization in Table */
+        .rate-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bar-bg {
+            flex: 1;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.3s;
+        }
+
+        .bar-fill.high {
+            background: #e74c3c;
+        }
+
+        .bar-fill.medium {
+            background: #f39c12;
+        }
+
+        .bar-fill.low {
+            background: #27ae60;
+        }
+
+        /* Recommendations Cards */
+        .recommendations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .recommendation-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .recommendation-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: #667eea;
+        }
+
+        .recommendation-card h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        .recommendation-card p {
+            font-size: 14px;
+            color: #495057;
+            margin-bottom: 10px;
+        }
+
+        .recommendation-impact {
+            display: inline-block;
+            background: #27ae60;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .recommendation-impact.high {
+            background: #27ae60;
+        }
+
+        .recommendation-impact.medium {
+            background: #3498db;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 1px solid #e9ecef;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #229954;
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+        }
+
+        /* Day of Week Chart */
+        .day-chart {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .day-bar {
+            flex: 1;
+            text-align: center;
+        }
+
+        .day-bar-visual {
+            background: #e9ecef;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            height: 200px;
+            position: relative;
+        }
+
+        .day-bar-fill {
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .day-bar:hover .day-bar-fill {
+            opacity: 0.8;
+        }
+
+        .day-bar-value {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .day-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #495057;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .filters {
+                flex-direction: column;
+            }
+
+            .filter-group {
+                min-width: 100%;
+            }
+
+            .kpi-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .recommendations-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .day-chart {
+                overflow-x: auto;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .kpi-card .value {
+                font-size: 24px;
+            }
+
+            .section-header {
+                font-size: 18px;
+            }
+        }
+
+        /* Benchmark Line */
+        .benchmark-line {
+            border-top: 2px dashed #f39c12;
+            position: relative;
+            margin: 10px 0;
+        }
+
+        .benchmark-label {
+            position: absolute;
+            right: 0;
+            top: -10px;
+            background: #f39c12;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Status Badge */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-badge.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-badge.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-badge.danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="breadcrumb">
+                <a href="../screen_billing_analytics/default.html">Analytics Dashboard</a>
+                <span>&gt;</span>
+                <span>No-Show Analysis</span>
+            </div>
+            <h1>No-Show Analysis</h1>
+            <p>Comprehensive analysis of appointment no-shows and patterns</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="content">
+            <!-- Filters Section -->
+            <section class="filters">
+                <div class="filter-group">
+                    <label for="dateRange">Date Range</label>
+                    <select id="dateRange">
+                        <option>Last 6 Months</option>
+                        <option>Last 3 Months</option>
+                        <option>Last Month</option>
+                        <option>Last Year</option>
+                        <option>Custom Range</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="modality">Modality</label>
+                    <select id="modality">
+                        <option>All Modalities</option>
+                        <option>MRI</option>
+                        <option>CT</option>
+                        <option>X-Ray</option>
+                        <option>Ultrasound</option>
+                        <option>Mammography</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="physician">Referring Physician</label>
+                    <select id="physician">
+                        <option>All Physicians</option>
+                        <option>Dr. Smith, John</option>
+                        <option>Dr. Johnson, Emily</option>
+                        <option>Dr. Williams, Michael</option>
+                        <option>Dr. Brown, Sarah</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="timeOfDay">Time of Day</label>
+                    <select id="timeOfDay">
+                        <option>All Time Slots</option>
+                        <option>Morning (8 AM - 12 PM)</option>
+                        <option>Afternoon (12 PM - 5 PM)</option>
+                        <option>Evening (5 PM - 8 PM)</option>
+                    </select>
+                </div>
+                <button class="apply-filter-btn">Apply Filters</button>
+            </section>
+
+            <!-- KPI Cards -->
+            <section class="kpi-cards">
+                <div class="kpi-card scheduled">
+                    <div class="label">Total Scheduled</div>
+                    <div class="value">1,247</div>
+                    <div class="percentage">appointments</div>
+                </div>
+                <div class="kpi-card no-show">
+                    <div class="label">No-Shows</div>
+                    <div class="value">87</div>
+                    <div class="percentage">7.0% rate <span class="status-badge success">Below Target</span></div>
+                </div>
+                <div class="kpi-card late-cancel">
+                    <div class="label">Late Cancellations</div>
+                    <div class="value">34</div>
+                    <div class="percentage">2.7% rate</div>
+                </div>
+                <div class="kpi-card completed">
+                    <div class="label">Successfully Completed</div>
+                    <div class="value">1,126</div>
+                    <div class="percentage">90.3% rate</div>
+                </div>
+            </section>
+
+            <!-- No-Show Rate Trend -->
+            <section class="section">
+                <h2 class="section-header">No-Show Rate Trend</h2>
+                <div class="chart-container">
+                    <div class="chart-title">No-Show Percentage Over Last 6 Months</div>
+                    <div class="chart-placeholder" style="height: 400px; width: 100%; max-width: 700px; margin: 0 auto;">
+                        <svg width="700" height="400" style="max-width: 100%; height: auto;">
+                            <!-- Grid lines -->
+                            <line x1="50" y1="50" x2="50" y2="350" stroke="#dee2e6" stroke-width="2"/>
+                            <line x1="50" y1="350" x2="670" y2="350" stroke="#dee2e6" stroke-width="2"/>
+                            
+                            <!-- Y-axis labels -->
+                            <text x="30" y="55" font-size="12" fill="#6c757d">12%</text>
+                            <text x="30" y="125" font-size="12" fill="#6c757d">10%</text>
+                            <text x="30" y="195" font-size="12" fill="#6c757d">8%</text>
+                            <text x="30" y="265" font-size="12" fill="#6c757d">6%</text>
+                            <text x="30" y="335" font-size="12" fill="#6c757d">4%</text>
+                            <text x="30" y="355" font-size="12" fill="#6c757d">0%</text>
+                            
+                            <!-- Target line at 10% -->
+                            <line x1="50" y1="125" x2="670" y2="125" stroke="#f39c12" stroke-width="2" stroke-dasharray="5,5"/>
+                            <text x="600" y="120" font-size="11" fill="#f39c12" font-weight="600">Target: 10%</text>
+                            
+                            <!-- Data line -->
+                            <polyline points="100,180 200,160 300,155 400,170 500,165 600,195" 
+                                      fill="none" stroke="#667eea" stroke-width="3"/>
+                            
+                            <!-- Data points -->
+                            <circle cx="100" cy="180" r="5" fill="#667eea"/>
+                            <circle cx="200" cy="160" r="5" fill="#667eea"/>
+                            <circle cx="300" cy="155" r="5" fill="#667eea"/>
+                            <circle cx="400" cy="170" r="5" fill="#667eea"/>
+                            <circle cx="500" cy="165" r="5" fill="#667eea"/>
+                            <circle cx="600" cy="195" r="6" fill="#27ae60"/>
+                            
+                            <!-- X-axis labels -->
+                            <text x="85" y="375" font-size="12" fill="#6c757d">Nov</text>
+                            <text x="185" y="375" font-size="12" fill="#6c757d">Dec</text>
+                            <text x="285" y="375" font-size="12" fill="#6c757d">Jan</text>
+                            <text x="385" y="375" font-size="12" fill="#6c757d">Feb</text>
+                            <text x="485" y="375" font-size="12" fill="#6c757d">Mar</text>
+                            <text x="585" y="375" font-size="12" fill="#6c757d">Apr</text>
+                            
+                            <!-- Current rate annotation -->
+                            <rect x="580" y="210" width="90" height="30" fill="#27ae60" rx="4"/>
+                            <text x="625" y="230" font-size="13" fill="white" font-weight="600" text-anchor="middle">7.0%</text>
+                        </svg>
+                    </div>
+                    <div class="insight-note">
+                        <strong>Insight:</strong> Current no-show rate of 7.0% is below the 10% target threshold. Rate has improved by 1.2% over the last 6 months.
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Grid -->
+            <div class="charts-grid">
+                <!-- No-Show Rate by Modality -->
+                <section class="section">
+                    <h2 class="section-header">No-Show Rate by Modality</h2>
+                    <div class="chart-container">
+                        <div class="chart-placeholder" style="height: 300px; width: 100%; max-width: 500px;">
+                            <svg width="500" height="300" style="max-width: 100%; height: auto;">
+                                <!-- MRI Bar -->
+                                <text x="10" y="40" font-size="14" fill="#2c3e50">MRI</text>
+                                <rect x="100" y="25" width="280" height="30" fill="#e9ecef" rx="4"/>
+                                <rect x="100" y="25" width="238" height="30" fill="#e74c3c" rx="4"/>
+                                <text x="390" y="45" font-size="13" fill="#2c3e50" font-weight="600">8.5%</text>
+                                
+                                <!-- CT Bar -->
+                                <text x="10" y="100" font-size="14" fill="#2c3e50">CT</text>
+                                <rect x="100" y="85" width="280" height="30" fill="#e9ecef" rx="4"/>
+                                <rect x="100" y="85" width="174" height="30" fill="#27ae60" rx="4"/>
+                                <text x="390" y="105" font-size="13" fill="#2c3e50" font-weight="600">6.2%</text>
+                                
+                                <!-- X-Ray Bar -->
+                                <text x="10" y="160" font-size="14" fill="#2c3e50">X-Ray</text>
+                                <rect x="100" y="145" width="280" height="30" fill="#e9ecef" rx="4"/>
+                                <rect x="100" y="145" width="162" height="30" fill="#27ae60" rx="4"/>
+                                <text x="390" y="165" font-size="13" fill="#2c3e50" font-weight="600">5.8%</text>
+                                
+                                <!-- Ultrasound Bar -->
+                                <text x="10" y="220" font-size="14" fill="#2c3e50">Ultrasound</text>
+                                <rect x="100" y="205" width="280" height="30" fill="#e9ecef" rx="4"/>
+                                <rect x="100" y="205" width="198" height="30" fill="#f39c12" rx="4"/>
+                                <text x="390" y="225" font-size="13" fill="#2c3e50" font-weight="600">7.1%</text>
+                                
+                                <!-- Benchmark line at 7% -->
+                                <line x1="100" y1="260" x2="380" y2="260" stroke="#f39c12" stroke-width="2" stroke-dasharray="5,5"/>
+                                <text x="280" y="285" font-size="11" fill="#f39c12" font-weight="600">Benchmark: 7%</text>
+                            </svg>
+                        </div>
+                        <div class="warning-note">
+                            MRI appointments show the highest no-show rate at 8.5%, exceeding the 7% benchmark.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- No-Show Rate by Time of Day -->
+                <section class="section">
+                    <h2 class="section-header">No-Show Rate by Time of Day</h2>
+                    <div class="chart-container">
+                        <div class="chart-placeholder" style="height: 300px; width: 100%; max-width: 500px;">
+                            <svg width="500" height="300" style="max-width: 100%; height: auto;">
+                                <!-- Morning Bar -->
+                                <text x="10" y="40" font-size="13" fill="#2c3e50">Morning</text>
+                                <text x="10" y="55" font-size="11" fill="#6c757d">(8 AM - 12 PM)</text>
+                                <rect x="120" y="30" width="300" height="35" fill="#e9ecef" rx="4"/>
+                                <rect x="120" y="30" width="156" height="35" fill="#27ae60" rx="4"/>
+                                <text x="435" y="52" font-size="14" fill="#2c3e50" font-weight="600">5.2%</text>
+                                
+                                <!-- Afternoon Bar -->
+                                <text x="10" y="120" font-size="13" fill="#2c3e50">Afternoon</text>
+                                <text x="10" y="135" font-size="11" fill="#6c757d">(12 PM - 5 PM)</text>
+                                <rect x="120" y="110" width="300" height="35" fill="#e9ecef" rx="4"/>
+                                <rect x="120" y="110" width="234" height="35" fill="#f39c12" rx="4"/>
+                                <text x="435" y="132" font-size="14" fill="#2c3e50" font-weight="600">7.8%</text>
+                                
+                                <!-- Evening Bar -->
+                                <text x="10" y="200" font-size="13" fill="#2c3e50">Evening</text>
+                                <text x="10" y="215" font-size="11" fill="#6c757d">(5 PM - 8 PM)</text>
+                                <rect x="120" y="190" width="300" height="35" fill="#e9ecef" rx="4"/>
+                                <rect x="120" y="190" width="279" height="35" fill="#e74c3c" rx="4"/>
+                                <text x="435" y="212" font-size="14" fill="#2c3e50" font-weight="600">9.3%</text>
+                            </svg>
+                        </div>
+                        <div class="insight-note">
+                            <strong>Insight:</strong> Evening appointments have the highest no-show rate at 9.3%, nearly double the morning rate.
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- No-Show Rate by Day of Week -->
+            <section class="section">
+                <h2 class="section-header">No-Show Rate by Day of Week</h2>
+                <div class="chart-container">
+                    <div class="day-chart">
+                        <div class="day-bar">
+                            <div class="day-bar-visual">
+                                <div class="day-bar-fill" style="height: 40.5%;">
+                                    <div class="day-bar-value">8.1%</div>
+                                </div>
+                            </div>
+                            <div class="day-label">Monday</div>
+                        </div>
+                        <div class="day-bar">
+                            <div class="day-bar-visual">
+                                <div class="day-bar-fill" style="height: 32%;">
+                                    <div class="day-bar-value">6.4%</div>
+                                </div>
+                            </div>
+                            <div class="day-label">Tuesday</div>
+                        </div>
+                        <div class="day-bar">
+                            <div class="day-bar-visual">
+                                <div class="day-bar-fill" style="height: 30%;">
+                                    <div class="day-bar-value">6.0%</div>
+                                </div>
+                            </div>
+                            <div class="day-label">Wednesday</div>
+                        </div>
+                        <div class="day-bar">
+                            <div class="day-bar-visual">
+                                <div class="day-bar-fill" style="height: 34%;">
+                                    <div class="day-bar-value">6.8%</div>
+                                </div>
+                            </div>
+                            <div class="day-label">Thursday</div>
+                        </div>
+                        <div class="day-bar">
+                            <div class="day-bar-visual">
+                                <div class="day-bar-fill" style="height: 46%;">
+                                    <div class="day-bar-value">9.2%</div>
+                                </div>
+                            </div>
+                            <div class="day-label">Friday</div>
+                        </div>
+                    </div>
+                    <div class="warning-note">
+                        Friday shows the highest no-show rate at 9.2%, followed by Monday at 8.1%. Mid-week appointments have better attendance.
+                    </div>
+                </div>
+            </section>
+
+            <!-- Patient Demographics Analysis -->
+            <section class="section">
+                <h2 class="section-header">Patient Demographics Analysis</h2>
+                <div class="chart-container">
+                    <div class="chart-title">No-Show Rate by Demographics</div>
+                    
+                    <h3 style="font-size: 16px; margin: 20px 0 10px 0; color: #495057;">By Age Group</h3>
+                    <table class="demographics-table">
+                        <thead>
+                            <tr>
+                                <th>Age Group</th>
+                                <th>No-Show Rate</th>
+                                <th>Visual</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>18-30 years</td>
+                                <td class="rate-cell rate-high">11.0%</td>
+                                <td>
+                                    <div class="rate-bar">
+                                        <div class="bar-bg">
+                                            <div class="bar-fill high" style="width: 73%;"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="status-badge danger">High Risk</span></td>
+                            </tr>
+                            <tr>
+                                <td>31-50 years</td>
+                                <td class="rate-cell rate-medium">6.0%</td>
+                                <td>
+                                    <div class="rate-bar">
+                                        <div class="bar-bg">
+                                            <div class="bar-fill low" style="width: 40%;"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="status-badge success">Low Risk</span></td>
+                            </tr>
+                            <tr>
+                                <td>51-70 years</td>
+                                <td class="rate-cell rate-low">5.0%</td>
+                                <td>
+                                    <div class="rate-bar">
+                                        <div class="bar-bg">
+                                            <div class="bar-fill low" style="width: 33%;"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="status-badge success">Low Risk</span></td>
+                            </tr>
+                            <tr>
+                                <td>70+ years</td>
+                                <td class="rate-cell rate-low">4.0%</td>
+                                <td>
+                                    <div class="rate-bar">
+                                        <div class="bar-bg">
+                                            <div class="bar-fill low" style="width: 27%;"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="status-badge success">Low Risk</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3 style="font-size: 16px; margin: 30px 0 10px 0; color: #495057;">By Insurance Type</h3>
+                    <table class="demographics-table">
+                        <thead>
+                            <tr>
+                                <th>Insurance Type</th>
+                                <th>No-Show Rate</th>
+                                <th>Visual</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Self-Pay</td>
+                                <td class="rate-cell rate-high">15.0%</td>
+                                <td>
+                                    <div class="rate-bar">
+                                        <div class="bar-bg">
+                                            <div class="bar-fill high" style="width: 100%;"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="status-badge danger">High Risk</span></td>
+                            </tr>
+                            <tr>
+                                <td>Medicaid</td>
+                                <td class="rate-cell rate-high">12.0%</td>
+                                <td>
+                                    <div class="rate-bar">
+                                        <div class="bar-bg">
+                                            <div class="bar-fill high" style="width: 80%;"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="status-badge danger">High Risk</span></td>
+                            </tr>
+                            <tr>
+                                <td>Commercial</td>
+                                <td class="rate-cell rate-low">5.0%</td>
+                                <td>
+                                    <div class="rate-bar">
+                                        <div class="bar-bg">
+                                            <div class="bar-fill low" style="width: 33%;"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="status-badge success">Low Risk</span></td>
+                            </tr>
+                            <tr>
+                                <td>Medicare</td>
+                                <td class="rate-cell rate-low">4.0%</td>
+                                <td>
+                                    <div class="rate-bar">
+                                        <div class="bar-bg">
+                                            <div class="bar-fill low" style="width: 27%;"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="status-badge success">Low Risk</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="insight-note" style="margin-top: 20px;">
+                        <strong>Key Finding:</strong> Younger patients (18-30) and self-pay patients show significantly higher no-show rates. These groups require targeted intervention strategies.
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recommendations -->
+            <section class="section">
+                <h2 class="section-header">Recommended Actions</h2>
+                <div class="recommendations-grid">
+                    <div class="recommendation-card">
+                        <h3>📱 Implement SMS Reminders</h3>
+                        <p>Automated text message reminders 24-48 hours before appointments have been proven to reduce no-shows by up to 30%.</p>
+                        <span class="recommendation-impact high">High Impact</span>
+                        <p style="margin-top: 10px; font-size: 13px; color: #6c757d;">Estimated reduction: 26 no-shows/month</p>
+                    </div>
+                    <div class="recommendation-card">
+                        <h3>📞 Add Confirmation Calls for Evening Slots</h3>
+                        <p>Evening appointments have 9.3% no-show rate. Personal phone confirmation 24 hours prior can reduce this by 40%.</p>
+                        <span class="recommendation-impact high">High Impact</span>
+                        <p style="margin-top: 10px; font-size: 13px; color: #6c757d;">Target: Reduce evening no-shows to 5.6%</p>
+                    </div>
+                    <div class="recommendation-card">
+                        <h3>🎯 Review Scheduling Policies for High-Risk Groups</h3>
+                        <p>Implement double-confirmation for self-pay and 18-30 age group patients who show 11-15% no-show rates.</p>
+                        <span class="recommendation-impact medium">Medium Impact</span>
+                        <p style="margin-top: 10px; font-size: 13px; color: #6c757d;">Focus on patients with history of no-shows</p>
+                    </div>
+                    <div class="recommendation-card">
+                        <h3>📅 Optimize Friday and Monday Scheduling</h3>
+                        <p>Reduce capacity or add buffer appointments on high no-show days (Monday 8.1%, Friday 9.2%).</p>
+                        <span class="recommendation-impact medium">Medium Impact</span>
+                        <p style="margin-top: 10px; font-size: 13px; color: #6c757d;">Improve resource utilization</p>
+                    </div>
+                    <div class="recommendation-card">
+                        <h3>💰 Implement No-Show Fee Policy</h3>
+                        <p>Establish and enforce a reasonable no-show fee for patients who miss appointments without 24-hour notice.</p>
+                        <span class="recommendation-impact medium">Medium Impact</span>
+                        <p style="margin-top: 10px; font-size: 13px; color: #6c757d;">Particularly effective for self-pay patients</p>
+                    </div>
+                    <div class="recommendation-card">
+                        <h3>🔄 Enable Online Rescheduling</h3>
+                        <p>Patient portal with easy rescheduling options can convert no-shows into rescheduled appointments.</p>
+                        <span class="recommendation-impact medium">Medium Impact</span>
+                        <p style="margin-top: 10px; font-size: 13px; color: #6c757d;">Reduce last-minute cancellations</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <button class="btn btn-primary">
+                    <span>📊</span>
+                    Export No-Show Report to Excel
+                </button>
+                <a href="../screen_billing_analytics/default.html" class="btn btn-secondary">
+                    <span>←</span>
+                    Return to Analytics Dashboard
+                </a>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

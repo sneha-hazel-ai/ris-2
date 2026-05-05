@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billing & Administrative Portal - Login</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center;">
+    
+    <div style="background: #ffffff; max-width: 400px; width: 100%; margin: 20px; padding: 40px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);">
+        
+        <!-- Logo Placeholder -->
+        <div style="text-align: center; margin-bottom: 24px;">
+            <div style="width: 120px; height: 120px; margin: 0 auto; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
+                <span style="color: #ffffff; font-size: 48px; font-weight: bold;">HC</span>
+            </div>
+        </div>
+        
+        <!-- Portal Title -->
+        <div style="text-align: center; margin-bottom: 32px;">
+            <h1 style="margin: 0 0 8px 0; font-size: 24px; font-weight: 600; color: #1a202c;">Billing & Administrative Portal</h1>
+            <p style="margin: 0; font-size: 14px; color: #718096;">Secure access for billing and administrative staff</p>
+        </div>
+        
+        <!-- Login Form -->
+        <form action="#" method="post" style="margin: 0;">
+            
+            <!-- Email/Username Field -->
+            <div style="margin-bottom: 20px;">
+                <label for="email" style="display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: #2d3748;">Email or Username</label>
+                <input 
+                    type="text" 
+                    id="email" 
+                    name="email" 
+                    placeholder="billing.staff@healthcare.org"
+                    aria-label="Email or Username"
+                    required
+                    style="width: 100%; height: 40px; padding: 0 12px; font-size: 14px; color: #2d3748; border: 1px solid #CCC; border-radius: 4px; box-sizing: border-box; transition: border-color 0.2s;"
+                    onfocus="this.style.borderColor='#007BFF'; this.style.outline='none';"
+                    onblur="this.style.borderColor='#CCC';">
+            </div>
+            
+            <!-- Password Field with Toggle -->
+            <div style="margin-bottom: 20px;">
+                <label for="password" style="display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: #2d3748;">Password</label>
+                <div style="position: relative;">
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        placeholder="Enter your password"
+                        aria-label="Password"
+                        required
+                        style="width: 100%; height: 40px; padding: 0 40px 0 12px; font-size: 14px; color: #2d3748; border: 1px solid #CCC; border-radius: 4px; box-sizing: border-box; transition: border-color 0.2s;"
+                        onfocus="this.style.borderColor='#007BFF'; this.style.outline='none';"
+                        onblur="this.style.borderColor='#CCC';">
+                    <button 
+                        type="button" 
+                        onclick="togglePassword()"
+                        aria-label="Toggle password visibility"
+                        style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 4px 8px; color: #718096; font-size: 12px; font-weight: 500;">
+                        SHOW
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Role Selection Dropdown -->
+            <div style="margin-bottom: 20px;">
+                <label for="role" style="display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: #2d3748;">Role</label>
+                <select 
+                    id="role" 
+                    name="role" 
+                    aria-label="Select your role"
+                    required
+                    style="width: 100%; height: 40px; padding: 0 12px; font-size: 14px; color: #2d3748; border: 1px solid #CCC; border-radius: 4px; box-sizing: border-box; background-color: #ffffff; cursor: pointer; transition: border-color 0.2s;"
+                    onfocus="this.style.borderColor='#007BFF'; this.style.outline='none';"
+                    onblur="this.style.borderColor='#CCC';">
+                    <option value="">Select your role</option>
+                    <option value="billing_specialist">Billing Specialist</option>
+                    <option value="medical_coder">Medical Coder</option>
+                    <option value="administrator">Administrator</option>
+                    <option value="financial_analyst">Financial Analyst</option>
+                </select>
+            </div>
+            
+            <!-- Remember Me and Forgot Password -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <label style="display: flex; align-items: center; cursor: pointer; font-size: 14px; color: #2d3748;">
+                    <input 
+                        type="checkbox" 
+                        id="remember" 
+                        name="remember"
+                        aria-label="Remember me"
+                        style="margin: 0 8px 0 0; width: 16px; height: 16px; cursor: pointer;">
+                    <span>Remember Me</span>
+                </label>
+                <a 
+                    href="#forgot-password" 
+                    style="font-size: 14px; color: #007BFF; text-decoration: none; font-weight: 500;"
+                    onmouseover="this.style.textDecoration='underline';"
+                    onmouseout="this.style.textDecoration='none';">
+                    Forgot Password?
+                </a>
+            </div>
+            
+            <!-- Login Button -->
+            <button 
+                type="submit"
+                style="width: 100%; height: 48px; background-color: #007BFF; color: #ffffff; border: none; border-radius: 4px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color 0.2s; box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);"
+                onmouseover="this.style.backgroundColor='#0056b3';"
+                onmouseout="this.style.backgroundColor='#007BFF';"
+                aria-label="Login to Billing Portal">
+                Login
+            </button>
+            
+        </form>
+        
+        <!-- Security Note -->
+        <div style="margin-top: 24px; padding: 12px; background-color: #f7fafc; border-left: 3px solid #007BFF; border-radius: 4px;">
+            <div style="display: flex; align-items: start;">
+                <span style="color: #007BFF; font-size: 18px; margin-right: 8px; line-height: 1;">🔒</span>
+                <p style="margin: 0; font-size: 12px; color: #4a5568; line-height: 1.5;">
+                    <strong>Security Notice:</strong> Audit logging enabled for all billing actions. Your session will be monitored in compliance with HIPAA regulations.
+                </p>
+            </div>
+        </div>
+        
+        <!-- Additional Info -->
+        <div style="margin-top: 20px; text-align: center;">
+            <p style="margin: 0; font-size: 12px; color: #a0aec0;">
+                Need access? Contact your system administrator
+            </p>
+        </div>
+        
+    </div>
+    
+    <script>
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const toggleButton = event.target;
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleButton.textContent = 'HIDE';
+            } else {
+                passwordInput.type = 'password';
+                toggleButton.textContent = 'SHOW';
+            }
+        }
+    </script>
+    
+</body>
+</html>

@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Appointment Confirmation - Front Desk Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #f8f9fa;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        /* Success Banner */
+        .success-banner {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .checkmark-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 3px solid white;
+            border-radius: 50%;
+            margin-bottom: 15px;
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .success-banner h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .success-banner p {
+            font-size: 16px;
+            opacity: 0.95;
+        }
+
+        /* Main Content */
+        .content {
+            padding: 30px;
+        }
+
+        /* Appointment Summary Card */
+        .appointment-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #3b82f6;
+        }
+
+        .appointment-card h2 {
+            color: #1f2937;
+            font-size: 24px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .appointment-details {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .detail-row {
+            display: flex;
+            padding: 12px 0;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #4b5563;
+            min-width: 180px;
+            display: flex;
+            align-items: center;
+        }
+
+        .detail-label::before {
+            content: "•";
+            color: #3b82f6;
+            font-size: 20px;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        .detail-value {
+            color: #1f2937;
+            font-weight: 500;
+        }
+
+        .confirmation-number {
+            background: #fef3c7;
+            border: 2px dashed #f59e0b;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .confirmation-number strong {
+            color: #92400e;
+            font-size: 18px;
+            letter-spacing: 1px;
+        }
+
+        /* Preparation Instructions */
+        .preparation-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .preparation-section h2 {
+            color: #1f2937;
+            font-size: 22px;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .preparation-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .preparation-list li {
+            display: flex;
+            align-items: flex-start;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border-left: 4px solid #3b82f6;
+            transition: all 0.3s ease;
+        }
+
+        .preparation-list li:hover {
+            background: #eff6ff;
+            transform: translateX(5px);
+        }
+
+        .prep-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 32px;
+            height: 32px;
+            background: #3b82f6;
+            color: white;
+            border-radius: 50%;
+            margin-right: 15px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        /* Location Section */
+        .location-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .location-section h2 {
+            color: #1f2937;
+            font-size: 22px;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .map-placeholder {
+            width: 100%;
+            max-width: 400px;
+            height: 300px;
+            background: linear-gradient(135deg, #d1d5db 0%, #9ca3af 100%);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: #4b5563;
+            font-weight: 600;
+            border: 2px solid #e5e7eb;
+        }
+
+        .address-info {
+            margin-bottom: 15px;
+        }
+
+        .address-info p {
+            color: #1f2937;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .address-info strong {
+            color: #4b5563;
+        }
+
+        .parking-info {
+            background: #ecfdf5;
+            border-left: 4px solid #10b981;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .parking-info::before {
+            content: "🅿️";
+            margin-right: 10px;
+            font-size: 20px;
+        }
+
+        /* Contact Information */
+        .contact-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .contact-card h2 {
+            color: #1f2937;
+            font-size: 22px;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .contact-info {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: #f9fafb;
+            border-radius: 8px;
+        }
+
+        .contact-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            background: #3b82f6;
+            color: white;
+            border-radius: 50%;
+            margin-right: 15px;
+            font-size: 18px;
+        }
+
+        .contact-details {
+            flex: 1;
+        }
+
+        .contact-details strong {
+            display: block;
+            color: #1f2937;
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        .contact-details p {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        /* Communication Options */
+        .communication-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .communication-section h2 {
+            color: #1f2937;
+            font-size: 22px;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .comm-option {
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 8px;
+        }
+
+        .comm-option:last-of-type {
+            margin-bottom: 0;
+        }
+
+        .comm-option label {
+            display: block;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .input-group input {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #3b82f6;
+            border: 2px solid #3b82f6;
+        }
+
+        .btn-secondary:hover {
+            background: #eff6ff;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-print {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        /* Action Bar */
+        .action-bar {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .action-bar .btn {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .success-banner {
+                padding: 20px;
+            }
+
+            .success-banner h1 {
+                font-size: 24px;
+            }
+
+            .appointment-card,
+            .preparation-section,
+            .location-section,
+            .contact-card,
+            .communication-section {
+                padding: 20px;
+            }
+
+            .detail-label {
+                min-width: 140px;
+                font-size: 14px;
+            }
+
+            .detail-value {
+                font-size: 14px;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            .input-group input {
+                width: 100%;
+            }
+
+            .action-bar {
+                flex-direction: column;
+            }
+
+            .action-bar .btn {
+                width: 100%;
+            }
+
+            .map-placeholder {
+                max-width: 100%;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .container {
+                box-shadow: none;
+                max-width: 100%;
+            }
+
+            .success-banner {
+                background: #10b981 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .communication-section,
+            .action-bar {
+                display: none;
+            }
+
+            .appointment-card,
+            .preparation-section,
+            .location-section,
+            .contact-card {
+                box-shadow: none;
+                border: 1px solid #e5e7eb;
+                page-break-inside: avoid;
+            }
+
+            .btn {
+                display: none;
+            }
+
+            .preparation-list li,
+            .contact-item,
+            .comm-option {
+                background: white !important;
+                border: 1px solid #e5e7eb;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Success Banner -->
+        <header class="success-banner">
+            <div class="checkmark-icon">✓</div>
+            <h1>Appointment Confirmed</h1>
+            <p>Your appointment has been successfully scheduled</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="content">
+            <!-- Appointment Summary Card -->
+            <section class="appointment-card">
+                <h2>Appointment Summary</h2>
+                <div class="appointment-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Patient Name</span>
+                        <span class="detail-value">Sarah Johnson</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Medical Record Number</span>
+                        <span class="detail-value">MRN: 87654321</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Exam Type</span>
+                        <span class="detail-value">MRI Brain with contrast</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Date & Time</span>
+                        <span class="detail-value">Friday, April 15, 2024 at 2:00 PM</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Duration</span>
+                        <span class="detail-value">Approximately 45 minutes</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Location</span>
+                        <span class="detail-value">Main Imaging Center, Room 3</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Technologist</span>
+                        <span class="detail-value">Mark Rodriguez, RT(R)(MR)</span>
+                    </div>
+                </div>
+                <div class="confirmation-number">
+                    <p><strong>Confirmation Number: APPT-2024-005678</strong></p>
+                    <p style="font-size: 14px; color: #6b7280; margin-top: 5px;">Please reference this number for any inquiries</p>
+                </div>
+            </section>
+
+            <!-- Preparation Instructions -->
+            <section class="preparation-section">
+                <h2>Patient Preparation Instructions</h2>
+                <ul class="preparation-list">
+                    <li>
+                        <span class="prep-icon">🍽️</span>
+                        <span>No food or drink 4 hours before exam</span>
+                    </li>
+                    <li>
+                        <span class="prep-icon">💍</span>
+                        <span>Remove all metal objects and jewelry</span>
+                    </li>
+                    <li>
+                        <span class="prep-icon">⚕️</span>
+                        <span>Inform staff of any metal implants or pacemaker</span>
+                    </li>
+                    <li>
+                        <span class="prep-icon">⏰</span>
+                        <span>Arrive 15 minutes early for check-in</span>
+                    </li>
+                    <li>
+                        <span class="prep-icon">💳</span>
+                        <span>Bring insurance card and photo ID</span>
+                    </li>
+                    <li>
+                        <span class="prep-icon">📋</span>
+                        <span>Bring list of current medications</span>
+                    </li>
+                </ul>
+            </section>
+
+            <!-- Location & Directions -->
+            <section class="location-section">
+                <h2>Location & Directions</h2>
+                <div class="map-placeholder">
+                    📍 Map View
+                </div>
+                <div class="address-info">
+                    <p><strong>Address:</strong></p>
+                    <p>123 Medical Plaza Drive, Suite 200</p>
+                    <p>Cityville, ST 12345</p>
+                </div>
+                <div class="parking-info">
+                    <strong>Parking:</strong> Free parking available in Lot B
+                </div>
+            </section>
+
+            <!-- Contact Information -->
+            <section class="contact-card">
+                <h2>Contact Information</h2>
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <div class="contact-icon">📞</div>
+                        <div class="contact-details">
+                            <strong>(555) 123-4567</strong>
+                            <p>Call if you need to reschedule or have questions</p>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">🕐</div>
+                        <div class="contact-details">
+                            <strong>Office Hours</strong>
+                            <p>Monday-Friday 7:00 AM - 6:00 PM</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Communication Options -->
+            <section class="communication-section">
+                <h2>Send Confirmation</h2>
+                <div class="comm-option">
+                    <label for="sms-phone">Send Confirmation via SMS</label>
+                    <div class="input-group">
+                        <input type="tel" id="sms-phone" placeholder="Enter phone number" pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}">
+                        <button class="btn btn-success">Send SMS</button>
+                    </div>
+                </div>
+                <div class="comm-option">
+                    <label for="email">Send Confirmation via Email</label>
+                    <div class="input-group">
+                        <input type="email" id="email" placeholder="Enter email address">
+                        <button class="btn btn-success">Send Email</button>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-print" onclick="window.print()">🖨️ Print Confirmation</button>
+            </section>
+
+            <!-- Action Bar -->
+            <nav class="action-bar">
+                <button class="btn btn-primary" onclick="window.location.href='../screen_frontdesk_dashboard/default.html'">
+                    ← Return to Dashboard
+                </button>
+                <button class="btn btn-secondary" onclick="window.location.href='../screen_frontdesk_scheduling/default.html'">
+                    📅 Schedule Another Appointment
+                </button>
+            </nav>
+        </main>
+    </div>
+</body>
+</html>
