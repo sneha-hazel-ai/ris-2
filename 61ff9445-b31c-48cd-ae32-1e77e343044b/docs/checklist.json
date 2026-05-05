@@ -2,15 +2,15 @@
   "items": [],
   "categories": [],
   "phase_gates": {
-    "4c": {
+    "4a": {
       "target_pct": 80.0,
       "required_categories": []
     },
-    "5c": {
+    "5a": {
       "target_pct": 100.0,
       "required_categories": []
     },
-    "6c": {
+    "6a": {
       "target_pct": 100.0,
       "required_categories": []
     }
