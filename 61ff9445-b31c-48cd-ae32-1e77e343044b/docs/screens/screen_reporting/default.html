@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporting Interface - MRI LUMBAR SPINE</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 14px;
+            background-color: #F3F4F6;
+            color: #111827;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <!-- Main Container -->
+    <div style="max-width: 1600px; margin: 0 auto; padding: 20px;">
+        
+        <!-- Header Section -->
+        <header style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+            <nav style="margin-bottom: 12px;">
+                <a href="{{SCREEN:screen_radiologist_worklist}}" style="color: #2563EB; text-decoration: none; font-size: 14px; display: inline-flex; align-items: center;" aria-label="Back to Worklist">
+                    ← Back to Worklist
+                </a>
+            </nav>
+            <h1 style="font-size: 24px; font-weight: 600; color: #111827; margin-bottom: 8px;">
+                Reporting Interface - MRI LUMBAR SPINE
+            </h1>
+            <p style="font-size: 16px; color: #6B7280;">
+                Miller, Sarah (42F)
+            </p>
+        </header>
+
+        <!-- 3-Pane Layout -->
+        <div style="display: grid; grid-template-columns: 25% 45% 30%; gap: 20px; min-height: calc(100vh - 200px);">
+            
+            <!-- LEFT PANE - Clinical Context -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                
+                <!-- Collapse/Expand Toggle -->
+                <div style="text-align: right;">
+                    <button style="padding: 6px 12px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-weight: 500; cursor: pointer; font-size: 12px;" aria-label="Collapse clinical context panel">
+                        ◀ Collapse
+                    </button>
+                </div>
+
+                <!-- Patient Demographics Card -->
+                <section style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px;" aria-label="Patient demographics">
+                    <h2 style="font-size: 16px; font-weight: 600; color: #111827; margin-bottom: 12px;">
+                        Patient Demographics
+                    </h2>
+                    <div style="margin-bottom: 8px;">
+                        <p style="font-size: 18px; font-weight: 700; color: #111827; margin-bottom: 8px;">
+                            Miller, Sarah
+                        </p>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 14px;">
+                        <div>
+                            <span style="color: #6B7280;">Age:</span>
+                            <span style="color: #111827; font-weight: 500;"> 42</span>
+                        </div>
+                        <div>
+                            <span style="color: #6B7280;">Sex:</span>
+                            <span style="color: #111827; font-weight: 500;"> F</span>
+                        </div>
+                        <div style="grid-column: 1 / -1;">
+                            <span style="color: #6B7280;">MRN:</span>
+                            <span style="color: #111827; font-weight: 500;"> MRN-123456</span>
+                        </div>
+                        <div>
+                            <span style="color: #6B7280;">Height:</span>
+                            <span style="color: #111827; font-weight: 500;"> 5'6"</span>
+                        </div>
+                        <div>
+                            <span style="color: #6B7280;">Weight:</span>
+                            <span style="color: #111827; font-weight: 500;"> 145 lbs</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Clinical Indication Card -->
+                <section style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px;" aria-label="Clinical indication">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <h2 style="font-size: 16px; font-weight: 600; color: #111827;">
+                            Clinical Indication
+                        </h2>
+                        <span style="padding: 4px 8px; border-radius: 4px; background-color: #D1FAE5; color: #065F46; font-size: 12px; font-weight: 600;">
+                            ROUTINE
+                        </span>
+                    </div>
+                    <p style="color: #374151; font-size: 14px; line-height: 1.6;">
+                        Low back pain with radiculopathy, duration 8 weeks. Patient reports pain radiating to left leg with numbness in left foot.
+                    </p>
+                </section>
+
+                <!-- Ordering Physician Card -->
+                <section style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px;" aria-label="Ordering physician">
+                    <h2 style="font-size: 16px; font-weight: 600; color: #111827; margin-bottom: 12px;">
+                        Ordering Physician
+                    </h2>
+                    <div style="font-size: 14px;">
+                        <p style="font-weight: 600; color: #111827; margin-bottom: 4px;">
+                            Dr. Robert Johnson
+                        </p>
+                        <p style="color: #6B7280; margin-bottom: 4px;">
+                            Primary Care
+                        </p>
+                        <a href="tel:+15551234567" style="color: #2563EB; text-decoration: none;" aria-label="Call Dr. Robert Johnson">
+                            📞 (555) 123-4567
+                        </a>
+                    </div>
+                </section>
+
+                <!-- Relevant History Card -->
+                <section style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px;" aria-label="Relevant history from EMR">
+                    <h2 style="font-size: 16px; font-weight: 600; color: #111827; margin-bottom: 12px;">
+                        Relevant History (from EMR)
+                    </h2>
+                    <div style="font-size: 14px; display: flex; flex-direction: column; gap: 8px;">
+                        <div>
+                            <span style="color: #6B7280; font-weight: 500;">Chief Complaint:</span>
+                            <p style="color: #374151; margin-top: 2px;">Lower back pain radiating to left leg</p>
+                        </div>
+                        <div>
+                            <span style="color: #6B7280; font-weight: 500;">Physical Exam:</span>
+                            <p style="color: #374151; margin-top: 2px;">Positive straight leg raise on left</p>
+                        </div>
+                        <div>
+                            <span style="color: #6B7280; font-weight: 500;">Medications:</span>
+                            <p style="color: #374151; margin-top: 2px;">Ibuprofen 800mg TID</p>
+                        </div>
+                        <div>
+                            <span style="color: #6B7280; font-weight: 500;">Allergies:</span>
+                            <p style="color: #374151; margin-top: 2px;">No known drug allergies</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Prior Imaging Card -->
+                <section style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px;" aria-label="Prior imaging studies">
+                    <h2 style="font-size: 16px; font-weight: 600; color: #111827; margin-bottom: 12px;">
+                        Prior Imaging
+                    </h2>
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <!-- Prior Study 1 -->
+                        <div style="border-left: 3px solid #2563EB; padding-left: 12px;">
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px;">
+                                <p style="font-weight: 600; color: #111827; font-size: 13px;">X-RAY LUMBAR SPINE</p>
+                                <span style="font-size: 12px; color: #6B7280;">6 months ago</span>
+                            </div>
+                            <p style="font-size: 13px; color: #6B7280; margin-bottom: 6px;">Mild degenerative changes</p>
+                            <a href="#" style="color: #2563EB; text-decoration: none; font-size: 12px;" aria-label="View X-RAY LUMBAR SPINE in PACS">
+                                View in PACS →
+                            </a>
+                        </div>
+
+                        <!-- Prior Study 2 -->
+                        <div style="border-left: 3px solid #2563EB; padding-left: 12px;">
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px;">
+                                <p style="font-weight: 600; color: #111827; font-size: 13px;">MRI LUMBAR SPINE</p>
+                                <span style="font-size: 12px; color: #6B7280;">18 months ago</span>
+                            </div>
+                            <p style="font-size: 13px; color: #6B7280; margin-bottom: 6px;">Small disc bulge L5-S1</p>
+                            <a href="#" style="color: #2563EB; text-decoration: none; font-size: 12px;" aria-label="View MRI LUMBAR SPINE in PACS">
+                                View in PACS →
+                            </a>
+                        </div>
+
+                        <!-- Prior Study 3 -->
+                        <div style="border-left: 3px solid #2563EB; padding-left: 12px;">
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 4px;">
+                                <p style="font-weight: 600; color: #111827; font-size: 13px;">X-RAY LUMBAR SPINE</p>
+                                <span style="font-size: 12px; color: #6B7280;">2 years ago</span>
+                            </div>
+                            <p style="font-size: 13px; color: #6B7280; margin-bottom: 6px;">Normal alignment</p>
+                            <a href="#" style="color: #2563EB; text-decoration: none; font-size: 12px;" aria-label="View X-RAY LUMBAR SPINE in PACS">
+                                View in PACS →
+                            </a>
+                        </div>
+                    </div>
+                    <button style="width: 100%; margin-top: 12px; padding: 8px 16px; border: 1px solid #2563EB; border-radius: 6px; background-color: #EFF6FF; color: #2563EB; font-weight: 500; cursor: pointer; font-size: 14px;" aria-label="Compare with current study">
+                        Compare with Current
+                    </button>
+                </section>
+
+            </div>
+
+            <!-- CENTER PANE - PACS Viewer -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                
+                <!-- PACS Viewer Placeholder -->
+                <section style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px; flex: 1; display: flex; flex-direction: column;" aria-label="PACS viewer">
+                    
+                    <!-- Viewer Area -->
+                    <div style="flex: 1; background-color: #F3F4F6; border: 2px dashed #D1D5DB; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 500px;">
+                        <div style="text-align: center; padding: 40px;">
+                            <div style="font-size: 48px; margin-bottom: 16px;">🖼️</div>
+                            <h3 style="font-size: 18px; font-weight: 600; color: #111827; margin-bottom: 8px;">
+                                PACS Viewer Integration
+                            </h3>
+                            <p style="font-size: 14px; color: #6B7280; margin-bottom: 16px;">
+                                DICOM Web WADO-RS or iFrame
+                            </p>
+                            <p style="font-size: 16px; font-weight: 500; color: #374151;">
+                                MRI LUMBAR SPINE - 24 series, 348 images
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Viewer Toolbar -->
+                    <div style="margin-top: 16px; padding: 12px; background-color: #F9FAFB; border-radius: 6px;">
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;">
+                            
+                            <!-- Window/Level Preset -->
+                            <div style="display: flex; align-items: center; gap: 4px;">
+                                <label for="windowLevel" style="font-size: 12px; color: #6B7280; font-weight: 500;">W/L:</label>
+                                <select id="windowLevel" style="padding: 6px 8px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 12px; background-color: #FFFFFF;" aria-label="Window level presets">
+                                    <option>Soft Tissue</option>
+                                    <option>Bone</option>
+                                    <option>Lung</option>
+                                    <option>Custom</option>
+                                </select>
+                            </div>
+
+                            <!-- Tool Buttons -->
+                            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Zoom tool" title="Zoom">
+                                    🔍 Zoom
+                                </button>
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Pan tool" title="Pan">
+                                    ✋ Pan
+                                </button>
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Rotate tool" title="Rotate">
+                                    🔄 Rotate
+                                </button>
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Flip tool" title="Flip">
+                                    ↔️ Flip
+                                </button>
+                            </div>
+
+                            <!-- Measurement Tools -->
+                            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Distance measurement" title="Distance">
+                                    📏 Distance
+                                </button>
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Angle measurement" title="Angle">
+                                    📐 Angle
+                                </button>
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Area measurement" title="Area">
+                                    ◼️ Area
+                                </button>
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Volume measurement" title="Volume">
+                                    🧊 Volume
+                                </button>
+                            </div>
+
+                            <!-- Annotation Tools -->
+                            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Arrow annotation" title="Arrow">
+                                    ➡️ Arrow
+                                </button>
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Circle annotation" title="Circle">
+                                    ⭕ Circle
+                                </button>
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Text annotation" title="Text">
+                                    📝 Text
+                                </button>
+                            </div>
+
+                            <!-- Advanced Tools -->
+                            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Multi-planar reconstruction" title="MPR">
+                                    🔲 MPR
+                                </button>
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Cine mode" title="Cine">
+                                    ▶️ Cine
+                                </button>
+                                <button style="padding: 6px 10px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-size: 12px; cursor: pointer;" aria-label="Capture key image" title="Key Image">
+                                    📷 Key Image
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Series Thumbnail Strip -->
+                    <div style="margin-top: 16px;">
+                        <h3 style="font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 8px;">Series</h3>
+                        <div style="display: flex; gap: 8px; overflow-x: auto; padding: 8px 0;">
+                            
+                            <!-- Thumbnail 1 -->
+                            <div style="min-width: 120px; background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; padding: 8px; cursor: pointer; text-align: center;">
+                                <div style="width: 100%; height: 80px; background-color: #E5E7EB; border-radius: 4px; margin-bottom: 6px; display: flex; align-items: center; justify-content: center;">
+                                    <span style="font-size: 24px;">🖼️</span>
+                                </div>
+                                <p style="font-size: 11px; font-weight: 600; color: #111827; margin-bottom: 2px;">Series 1: Scout</p>
+                                <p style="font-size: 10px; color: #6B7280;">3 images</p>
+                            </div>
+
+                            <!-- Thumbnail 2 -->
+                            <div style="min-width: 120px; background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; padding: 8px; cursor: pointer; text-align: center;">
+                                <div style="width: 100%; height: 80px; background-color: #E5E7EB; border-radius: 4px; margin-bottom: 6px; display: flex; align-items: center; justify-content: center;">
+                                    <span style="font-size: 24px;">🖼️</span>
+                                </div>
+                                <p style="font-size: 11px; font-weight: 600; color: #111827; margin-bottom: 2px;">Series 2: T1 SAG</p>
+                                <p style="font-size: 10px; color: #6B7280;">13 images</p>
+                            </div>
+
+                            <!-- Thumbnail 3 -->
+                            <div style="min-width: 120px; background-color: #EFF6FF; border: 2px solid #2563EB; border-radius: 6px; padding: 8px; cursor: pointer; text-align: center;">
+                                <div style="width: 100%; height: 80px; background-color: #DBEAFE; border-radius: 4px; margin-bottom: 6px; display: flex; align-items: center; justify-content: center;">
+                                    <span style="font-size: 24px;">🖼️</span>
+                                </div>
+                                <p style="font-size: 11px; font-weight: 600; color: #111827; margin-bottom: 2px;">Series 3: T2 SAG</p>
+                                <p style="font-size: 10px; color: #2563EB;">15 images</p>
+                            </div>
+
+                            <!-- Thumbnail 4 -->
+                            <div style="min-width: 120px; background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; padding: 8px; cursor: pointer; text-align: center;">
+                                <div style="width: 100%; height: 80px; background-color: #E5E7EB; border-radius: 4px; margin-bottom: 6px; display: flex; align-items: center; justify-content: center;">
+                                    <span style="font-size: 24px;">🖼️</span>
+                                </div>
+                                <p style="font-size: 11px; font-weight: 600; color: #111827; margin-bottom: 2px;">Series 4: STIR SAG</p>
+                                <p style="font-size: 10px; color: #6B7280;">13 images</p>
+                            </div>
+
+                            <!-- Thumbnail 5 -->
+                            <div style="min-width: 120px; background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; padding: 8px; cursor: pointer; text-align: center;">
+                                <div style="width: 100%; height: 80px; background-color: #E5E7EB; border-radius: 4px; margin-bottom: 6px; display: flex; align-items: center; justify-content: center;">
+                                    <span style="font-size: 24px;">🖼️</span>
+                                </div>
+                                <p style="font-size: 11px; font-weight: 600; color: #111827; margin-bottom: 2px;">Series 5: T2 AXL</p>
+                                <p style="font-size: 10px; color: #6B7280;">20 images</p>
+                            </div>
+
+                            <!-- Thumbnail 6 -->
+                            <div style="min-width: 120px; background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; padding: 8px; cursor: pointer; text-align: center;">
+                                <div style="width: 100%; height: 80px; background-color: #E5E7EB; border-radius: 4px; margin-bottom: 6px; display: flex; align-items: center; justify-content: center;">
+                                    <span style="font-size: 24px;">🖼️</span>
+                                </div>
+                                <p style="font-size: 11px; font-weight: 600; color: #111827; margin-bottom: 2px;">Series 6: T1 AXL</p>
+                                <p style="font-size: 10px; color: #6B7280;">20 images</p>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </section>
+
+            </div>
+
+            <!-- RIGHT PANE - Structured Reporting -->
+            <div style="display: flex; flex-direction: column; gap: 16px; overflow-y: auto; max-height: calc(100vh - 200px);">
+                
+                <!-- Report Header -->
+                <section style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px;" aria-label="Report template selection">
+                    <h2 style="font-size: 16px; font-weight: 600; color: #111827; margin-bottom: 12px;">
+                        Report Template
+                    </h2>
+                    <div style="margin-bottom: 12px;">
+                        <select style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; background-color: #FFFFFF; font-family: inherit;" aria-label="Select report template">
+                            <option selected>MRI Lumbar Spine</option>
+                            <option>CT Head without Contrast</option>
+                            <option>Chest X-Ray (2 Views)</option>
+                            <option>CT Abdomen/Pelvis with Contrast</option>
+                            <option>MRI Brain with and without Contrast</option>
+                            <option>Ultrasound Abdomen Complete</option>
+                            <option>Mammography Screening Bilateral</option>
+                        </select>
+                        <p style="font-size: 12px; color: #6B7280; margin-top: 6px;">
+                            100+ templates available
+                        </p>
+                    </div>
+                    <button style="width: 100%; padding: 8px 16px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-weight: 500; cursor: pointer; font-size: 14px;" aria-label="Insert macro">
+                        Insert Macro ▼
+                    </button>
+                </section>
+
+                <!-- Voice-to-Text Controls -->
+                <section style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px;" aria-label="Voice-to-text dictation controls">
+                    <h2 style="font-size: 16px; font-weight: 600; color: #111827; margin-bottom: 12px;">
+                        Voice Dictation
+                    </h2>
+                    
+                    <!-- Microphone Button -->
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <button style="width: 80px; height: 80px; border: 3px solid #2563EB; border-radius: 50%; background-color: #EFF6FF; color: #2563EB; font-size: 36px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;" aria-label="Toggle voice dictation">
+                            🎤
+                        </button>
+                        <p style="font-size: 14px; color: #2563EB; font-weight: 500; margin-top: 8px;">
+                            Ready to dictate
+                        </p>
+                    </div>
+
+                    <!-- Status Indicators -->
+                    <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; font-size: 13px;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="color: #10B981; font-size: 16px;">✓</span>
+                            <span style="color: #374151;">Foot pedal connected</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="color: #6B7280; font-size: 12px;">⚡</span>
+                            <span style="color: #6B7280; font-size: 12px;">&lt;500ms latency</span>
+                        </div>
+                    </div>
+
+                    <!-- Voice Command Cheat Sheet -->
+                    <details style="margin-top: 12px;">
+                        <summary style="cursor: pointer; font-size: 13px; font-weight: 500; color: #374151; padding: 8px; background-color: #F9FAFB; border-radius: 6px;">
+                            Voice Commands Cheat Sheet
+                        </summary>
+                        <ul style="margin-top: 8px; padding-left: 20px; font-size: 12px; color: #6B7280; line-height: 1.8;">
+                            <li>"New paragraph"</li>
+                            <li>"Delete last sentence"</li>
+                            <li>"Insert normal MRI spine template"</li>
+                            <li>"Insert measurement"</li>
+                        </ul>
+                    </details>
+                </section>
+
+                <!-- Report Sections -->
+                <section style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px;" aria-label="Report content sections">
+                    
+                    <!-- HISTORY Section -->
+                    <div style="margin-bottom: 20px;">
+                        <label for="historySection" style="display: block; font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 8px;">
+                            HISTORY
+                        </label>
+                        <textarea id="historySection" rows="4" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; font-family: inherit; resize: vertical; line-height: 1.5;" aria-label="History section">42-year-old female with low back pain and left lower extremity radiculopathy.</textarea>
+                    </div>
+
+                    <!-- TECHNIQUE Section -->
+                    <div style="margin-bottom: 20px;">
+                        <label for="techniqueSection" style="display: block; font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 8px;">
+                            TECHNIQUE
+                        </label>
+                        <textarea id="techniqueSection" rows="4" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; font-family: inherit; resize: vertical; line-height: 1.5;" aria-label="Technique section">MRI lumbar spine without contrast. Sagittal T1, T2, and STIR, and axial T2 sequences.</textarea>
+                    </div>
+
+                    <!-- COMPARISON Section -->
+                    <div style="margin-bottom: 20px;">
+                        <label for="comparisonSection" style="display: block; font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 8px;">
+                            COMPARISON
+                        </label>
+                        <div style="margin-bottom: 8px;">
+                            <a href="#" style="color: #2563EB; text-decoration: none; font-size: 13px;" aria-label="Link to prior X-RAY LUMBAR SPINE report">
+                                📄 X-RAY LUMBAR SPINE - 6 months ago
+                            </a>
+                        </div>
+                        <textarea id="comparisonSection" rows="3" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; font-family: inherit; resize: vertical; line-height: 1.5;" aria-label="Comparison section"></textarea>
+                    </div>
+
+                    <!-- FINDINGS Section -->
+                    <div style="margin-bottom: 20px;">
+                        <label for="findingsSection" style="display: block; font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 8px;">
+                            FINDINGS
+                        </label>
+                        <textarea id="findingsSection" rows="12" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; font-family: inherit; resize: vertical; line-height: 1.5;" aria-label="Findings section">The vertebral bodies are normal in height and alignment. There is normal bone marrow signal. At L4-L5, there is a large left paracentral disc herniation measuring 8 mm, causing moderate left lateral recess stenosis and impingement of the left L5 nerve root. At L5-S1, there is a small central disc bulge without significant stenosis. No other significant disc abnormalities. The conus medullaris terminates normally at L1.</textarea>
+                    </div>
+
+                    <!-- IMPRESSION Section -->
+                    <div style="margin-bottom: 20px;">
+                        <label for="impressionSection" style="display: block; font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 8px;">
+                            IMPRESSION
+                        </label>
+                        <textarea id="impressionSection" rows="6" style="width: 100%; padding: 8px 12px; border: 1px solid #D1D5DB; border-radius: 6px; font-size: 14px; font-family: inherit; resize: vertical; line-height: 1.5;" aria-label="Impression section">Large left paracentral disc herniation at L4-L5 with left L5 nerve root impingement, correlates with clinical symptoms. Recommend clinical correlation and consideration of neurosurgical evaluation.</textarea>
+                    </div>
+
+                </section>
+
+                <!-- Critical Finding Checkbox -->
+                <section style="background-color: #FEF3C7; border: 2px solid #F59E0B; border-radius: 8px; padding: 16px;" aria-label="Critical finding notification">
+                    <div style="display: flex; align-items: start; gap: 12px;">
+                        <input type="checkbox" id="criticalFinding" style="width: 20px; height: 20px; margin-top: 2px; cursor: pointer;" aria-label="Mark as critical finding">
+                        <div>
+                            <label for="criticalFinding" style="font-size: 14px; font-weight: 600; color: #92400E; cursor: pointer; display: block; margin-bottom: 4px;">
+                                This report contains a critical finding
+                            </label>
+                            <p style="font-size: 12px; color: #78350F;">
+                                Requires physician communication documentation
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Report Actions -->
+                <section style="background-color: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px;" aria-label="Report actions">
+                    
+                    <!-- Auto-save Indicator -->
+                    <div style="text-align: center; margin-bottom: 12px;">
+                        <p style="font-size: 12px; color: #6B7280;">
+                            Last saved: 2 minutes ago
+                        </p>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <button style="width: 100%; padding: 8px 16px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-weight: 500; cursor: pointer; font-size: 14px;" aria-label="Check spelling and grammar">
+                            📝 Spelling & Grammar Check
+                        </button>
+                        <button style="width: 100%; padding: 8px 16px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #FFFFFF; color: #374151; font-weight: 500; cursor: pointer; font-size: 14px;" aria-label="Preview report">
+                            👁️ Preview Report
+                        </button>
+                        <button style="width: 100%; padding: 8px 16px; border: 1px solid #D1D5DB; border-radius: 6px; background-color: #F9FAFB; color: #6B7280; font-weight: 500; cursor: pointer; font-size: 14px;" aria-label="Save draft">
+                            💾 Save Draft
+                        </button>
+                        <button style="width: 100%; padding: 12px 16px; border: none; border-radius: 6px; background-color: #10B981; color: #FFFFFF; font-weight: 600; cursor: pointer; font-size: 16px; margin-top: 8px;" aria-label="Sign and finalize report">
+                            ✓ Sign Report
+                        </button>
+                    </div>
+                </section>
+
+            </div>
+
+        </div>
+
+    </div>
+</body>
+</html>
