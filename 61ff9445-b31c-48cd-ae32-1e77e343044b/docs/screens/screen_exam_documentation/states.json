@@ -1,0 +1,685 @@
+{
+  "screen_id": "screen_exam_documentation",
+  "screen_name": "Exam Documentation (Tech Worksheet)",
+  "description": "Technologist exam documentation form with protocol selection, contrast tracking, patient condition assessment, image quality verification, and adverse event reporting",
+  "states": [
+    {
+      "state_id": "initial_load",
+      "state_name": "Initial Load",
+      "description": "Default state when form first loads with patient demographics pre-populated from DICOM MWL",
+      "ui_changes": {
+        "patient_info_section": {
+          "patient_name": "GARCIA, MARIA C",
+          "mrn": "MRN-234567",
+          "accession_number": "ACC-20260505-003",
+          "exam_type": "X-Ray Lumbar Spine",
+          "exam_start_time": "10:05 AM",
+          "current_time": "10:20 AM (live clock)",
+          "fields_readonly": true
+        },
+        "protocol_selection_section": {
+          "imaging_protocol": "Lumbar Spine 3-View (AP/Lateral/Oblique) - selected",
+          "technical_parameters": "empty"
+        },
+        "contrast_section": {
+          "contrast_used": "No - selected",
+          "conditional_fields_visible": false
+        },
+        "patient_condition_section": {
+          "cooperation_level": "Good - selected",
+          "motion_artifacts": false,
+          "claustrophobia": false,
+          "anxiety": false,
+          "additional_notes": "empty"
+        },
+        "image_quality_section": {
+          "quality_assessment": "Diagnostic - selected",
+          "technical_notes_visible": false,
+          "image_count": "4 images sent to PACS"
+        },
+        "adverse_events_section": {
+          "adverse_reaction": "No - selected",
+          "conditional_fields_visible": false
+        },
+        "form_actions": {
+          "auto_save_indicator": "Last saved: Never",
+          "save_draft_enabled": true,
+          "complete_exam_enabled": false
+        }
+      },
+      "data_sample": {
+        "form_dirty": false,
+        "validation_errors": [],
+        "last_auto_save": null
+      }
+    },
+    {
+      "state_id": "form_entry_in_progress",
+      "state_name": "Form Entry in Progress",
+      "description": "User is actively filling out the form, fields are being edited",
+      "ui_changes": {
+        "patient_info_section": {
+          "patient_name": "GARCIA, MARIA C",
+          "mrn": "MRN-234567",
+          "accession_number": "ACC-20260505-003",
+          "exam_type": "X-Ray Lumbar Spine",
+          "exam_start_time": "10:05 AM",
+          "current_time": "10:22 AM (live clock)",
+          "fields_readonly": true
+        },
+        "protocol_selection_section": {
+          "imaging_protocol": "Lumbar Spine 3-View (AP/Lateral/Oblique) - selected",
+          "technical_parameters": "kVp: 80, mAs: 20, Patient positioned supine"
+        },
+        "contrast_section": {
+          "contrast_used": "No - selected",
+          "conditional_fields_visible": false
+        },
+        "patient_condition_section": {
+          "cooperation_level": "Good - selected",
+          "motion_artifacts": false,
+          "claustrophobia": false,
+          "anxiety": true,
+          "additional_notes": "Patient expressed mild anxiety about positioning"
+        },
+        "image_quality_section": {
+          "quality_assessment": "Diagnostic - selected",
+          "technical_notes_visible": false,
+          "image_count": "4 images sent to PACS"
+        },
+        "adverse_events_section": {
+          "adverse_reaction": "No - selected",
+          "conditional_fields_visible": false
+        },
+        "form_actions": {
+          "auto_save_indicator": "Saving... (syncing icon animated)",
+          "save_draft_enabled": true,
+          "complete_exam_enabled": false
+        }
+      },
+      "data_sample": {
+        "form_dirty": true,
+        "validation_errors": [],
+        "last_auto_save": "2026-05-05 10:22:15"
+      }
+    },
+    {
+      "state_id": "contrast_administered",
+      "state_name": "Contrast Administered",
+      "description": "User selected 'Yes' for contrast used, conditional fields are now visible and required",
+      "ui_changes": {
+        "patient_info_section": {
+          "patient_name": "GARCIA, MARIA C",
+          "mrn": "MRN-234567",
+          "accession_number": "ACC-20260505-003",
+          "exam_type": "X-Ray Lumbar Spine",
+          "exam_start_time": "10:05 AM",
+          "current_time": "10:23 AM (live clock)",
+          "fields_readonly": true
+        },
+        "protocol_selection_section": {
+          "imaging_protocol": "Lumbar Spine 3-View (AP/Lateral/Oblique) - selected",
+          "technical_parameters": "kVp: 80, mAs: 20"
+        },
+        "contrast_section": {
+          "contrast_used": "Yes - selected",
+          "conditional_fields_visible": true,
+          "agent_type": "Iodinated Contrast",
+          "volume": "100 mL",
+          "lot_number": "LOT-20260401-789",
+          "injection_site": "Antecubital Vein - Right",
+          "administration_route": "IV - selected"
+        },
+        "patient_condition_section": {
+          "cooperation_level": "Good - selected",
+          "motion_artifacts": false,
+          "claustrophobia": false,
+          "anxiety": false,
+          "additional_notes": "empty"
+        },
+        "image_quality_section": {
+          "quality_assessment": "Diagnostic - selected",
+          "technical_notes_visible": false,
+          "image_count": "4 images sent to PACS"
+        },
+        "adverse_events_section": {
+          "adverse_reaction": "No - selected",
+          "conditional_fields_visible": false
+        },
+        "form_actions": {
+          "auto_save_indicator": "Last saved: 10:23 AM",
+          "save_draft_enabled": true,
+          "complete_exam_enabled": false
+        }
+      },
+      "data_sample": {
+        "form_dirty": true,
+        "validation_errors": [],
+        "contrast_documented": true,
+        "last_auto_save": "2026-05-05 10:23:30"
+      }
+    },
+    {
+      "state_id": "non_diagnostic_quality",
+      "state_name": "Non-diagnostic Image Quality",
+      "description": "User selected 'Non-diagnostic' for image quality, technical notes field is now required",
+      "ui_changes": {
+        "patient_info_section": {
+          "patient_name": "GARCIA, MARIA C",
+          "mrn": "MRN-234567",
+          "accession_number": "ACC-20260505-003",
+          "exam_type": "X-Ray Lumbar Spine",
+          "exam_start_time": "10:05 AM",
+          "current_time": "10:24 AM (live clock)",
+          "fields_readonly": true
+        },
+        "protocol_selection_section": {
+          "imaging_protocol": "Lumbar Spine 3-View (AP/Lateral/Oblique) - selected",
+          "technical_parameters": "kVp: 80, mAs: 20"
+        },
+        "contrast_section": {
+          "contrast_used": "No - selected",
+          "conditional_fields_visible": false
+        },
+        "patient_condition_section": {
+          "cooperation_level": "Fair - selected",
+          "motion_artifacts": true,
+          "claustrophobia": false,
+          "anxiety": false,
+          "additional_notes": "Patient unable to maintain position due to pain"
+        },
+        "image_quality_section": {
+          "quality_assessment": "Non-diagnostic - selected",
+          "technical_notes_visible": true,
+          "technical_notes": "Significant motion artifacts present. Patient could not tolerate positioning for oblique views. Recommend repeat with sedation or pain management.",
+          "image_count": "4 images sent to PACS",
+          "required_indicator": "Technical notes required for non-diagnostic quality"
+        },
+        "adverse_events_section": {
+          "adverse_reaction": "No - selected",
+          "conditional_fields_visible": false
+        },
+        "form_actions": {
+          "auto_save_indicator": "Last saved: 10:24 AM",
+          "save_draft_enabled": true,
+          "complete_exam_enabled": false
+        }
+      },
+      "data_sample": {
+        "form_dirty": true,
+        "validation_errors": [],
+        "quality_issue_documented": true,
+        "last_auto_save": "2026-05-05 10:24:45"
+      }
+    },
+    {
+      "state_id": "adverse_reaction_documented",
+      "state_name": "Adverse Reaction Documented",
+      "description": "User selected 'Yes' for adverse reaction, conditional fields are visible with alert badge",
+      "ui_changes": {
+        "patient_info_section": {
+          "patient_name": "GARCIA, MARIA C",
+          "mrn": "MRN-234567",
+          "accession_number": "ACC-20260505-003",
+          "exam_type": "X-Ray Lumbar Spine",
+          "exam_start_time": "10:05 AM",
+          "current_time": "10:25 AM (live clock)",
+          "fields_readonly": true
+        },
+        "protocol_selection_section": {
+          "imaging_protocol": "Lumbar Spine 3-View (AP/Lateral/Oblique) - selected",
+          "technical_parameters": "kVp: 80, mAs: 20"
+        },
+        "contrast_section": {
+          "contrast_used": "Yes - selected",
+          "conditional_fields_visible": true,
+          "agent_type": "Iodinated Contrast",
+          "volume": "100 mL",
+          "lot_number": "LOT-20260401-789",
+          "injection_site": "Antecubital Vein - Right",
+          "administration_route": "IV - selected"
+        },
+        "patient_condition_section": {
+          "cooperation_level": "Good - selected",
+          "motion_artifacts": false,
+          "claustrophobia": false,
+          "anxiety": false,
+          "additional_notes": "empty"
+        },
+        "image_quality_section": {
+          "quality_assessment": "Diagnostic - selected",
+          "technical_notes_visible": false,
+          "image_count": "4 images sent to PACS"
+        },
+        "adverse_events_section": {
+          "adverse_reaction": "Yes - selected",
+          "conditional_fields_visible": true,
+          "severity": "Moderate",
+          "description": "Patient developed hives and mild itching 5 minutes after contrast injection. Localized to upper extremities.",
+          "actions_taken": "Immediately notified radiologist. Administered Benadryl 25mg IV per standing orders. Monitored vital signs every 5 minutes. Symptoms resolved after 15 minutes.",
+          "alert_badge_visible": true,
+          "alert_message": "⚠️ Radiologist and Physician will be notified immediately"
+        },
+        "form_actions": {
+          "auto_save_indicator": "Last saved: 10:25 AM",
+          "save_draft_enabled": true,
+          "complete_exam_enabled": false
+        }
+      },
+      "data_sample": {
+        "form_dirty": true,
+        "validation_errors": [],
+        "adverse_reaction_documented": true,
+        "radiologist_notification_pending": true,
+        "last_auto_save": "2026-05-05 10:25:30"
+      }
+    },
+    {
+      "state_id": "validation_errors",
+      "state_name": "Validation Errors",
+      "description": "User attempted to complete exam but required fields are missing or invalid",
+      "ui_changes": {
+        "patient_info_section": {
+          "patient_name": "GARCIA, MARIA C",
+          "mrn": "MRN-234567",
+          "accession_number": "ACC-20260505-003",
+          "exam_type": "X-Ray Lumbar Spine",
+          "exam_start_time": "10:05 AM",
+          "current_time": "10:26 AM (live clock)",
+          "fields_readonly": true
+        },
+        "protocol_selection_section": {
+          "imaging_protocol": "Not selected - ERROR",
+          "technical_parameters": "empty",
+          "error_message": "Imaging protocol is required",
+          "field_highlight": "red border"
+        },
+        "contrast_section": {
+          "contrast_used": "Yes - selected",
+          "conditional_fields_visible": true,
+          "agent_type": "Not selected - ERROR",
+          "volume": "empty - ERROR",
+          "lot_number": "empty",
+          "injection_site": "Not selected",
+          "administration_route": "Not selected - ERROR",
+          "error_messages": [
+            "Agent type is required when contrast is used",
+            "Volume is required when contrast is used",
+            "Administration route is required when contrast is used"
+          ]
+        },
+        "patient_condition_section": {
+          "cooperation_level": "Good - selected",
+          "motion_artifacts": false,
+          "claustrophobia": false,
+          "anxiety": false,
+          "additional_notes": "empty"
+        },
+        "image_quality_section": {
+          "quality_assessment": "Non-diagnostic - selected",
+          "technical_notes_visible": true,
+          "technical_notes": "empty - ERROR",
+          "error_message": "Technical notes are required for non-diagnostic quality"
+        },
+        "adverse_events_section": {
+          "adverse_reaction": "No - selected",
+          "conditional_fields_visible": false
+        },
+        "form_actions": {
+          "auto_save_indicator": "Last saved: 10:26 AM",
+          "save_draft_enabled": true,
+          "complete_exam_enabled": true
+        },
+        "error_banner": {
+          "visible": true,
+          "type": "error",
+          "message": "Please correct 6 errors before completing the exam. See highlighted fields above.",
+          "dismissible": false
+        }
+      },
+      "data_sample": {
+        "form_dirty": true,
+        "validation_errors": [
+          {
+            "field": "imaging_protocol",
+            "message": "Imaging protocol is required"
+          },
+          {
+            "field": "contrast_agent_type",
+            "message": "Agent type is required when contrast is used"
+          },
+          {
+            "field": "contrast_volume",
+            "message": "Volume is required when contrast is used"
+          },
+          {
+            "field": "contrast_administration_route",
+            "message": "Administration route is required when contrast is used"
+          },
+          {
+            "field": "technical_notes",
+            "message": "Technical notes are required for non-diagnostic quality"
+          }
+        ],
+        "last_auto_save": "2026-05-05 10:26:00"
+      }
+    },
+    {
+      "state_id": "draft_saved",
+      "state_name": "Draft Saved",
+      "description": "User clicked 'Save Draft' button, form state saved to database for later completion",
+      "ui_changes": {
+        "patient_info_section": {
+          "patient_name": "GARCIA, MARIA C",
+          "mrn": "MRN-234567",
+          "accession_number": "ACC-20260505-003",
+          "exam_type": "X-Ray Lumbar Spine",
+          "exam_start_time": "10:05 AM",
+          "current_time": "10:27 AM (live clock)",
+          "fields_readonly": true
+        },
+        "protocol_selection_section": {
+          "imaging_protocol": "Lumbar Spine 3-View (AP/Lateral/Oblique) - selected",
+          "technical_parameters": "kVp: 80, mAs: 20"
+        },
+        "contrast_section": {
+          "contrast_used": "No - selected",
+          "conditional_fields_visible": false
+        },
+        "patient_condition_section": {
+          "cooperation_level": "Good - selected",
+          "motion_artifacts": false,
+          "claustrophobia": false,
+          "anxiety": false,
+          "additional_notes": "Partial documentation - will complete after exam finishes"
+        },
+        "image_quality_section": {
+          "quality_assessment": "Not selected yet",
+          "technical_notes_visible": false,
+          "image_count": "2 images sent to PACS (partial)"
+        },
+        "adverse_events_section": {
+          "adverse_reaction": "No - selected",
+          "conditional_fields_visible": false
+        },
+        "form_actions": {
+          "auto_save_indicator": "Last saved: 10:27 AM",
+          "save_draft_enabled": true,
+          "complete_exam_enabled": false
+        },
+        "success_toast": {
+          "visible": true,
+          "type": "success",
+          "message": "Draft saved successfully. You can return to complete this form later.",
+          "duration": 3000
+        }
+      },
+      "data_sample": {
+        "form_dirty": false,
+        "validation_errors": [],
+        "draft_saved": true,
+        "draft_id": "DRAFT-20260505-003",
+        "last_auto_save": "2026-05-05 10:27:15"
+      }
+    },
+    {
+      "state_id": "form_complete_ready",
+      "state_name": "Form Complete - Ready to Submit",
+      "description": "All required fields filled correctly, form ready for completion",
+      "ui_changes": {
+        "patient_info_section": {
+          "patient_name": "GARCIA, MARIA C",
+          "mrn": "MRN-234567",
+          "accession_number": "ACC-20260505-003",
+          "exam_type": "X-Ray Lumbar Spine",
+          "exam_start_time": "10:05 AM",
+          "current_time": "10:28 AM (live clock)",
+          "fields_readonly": true
+        },
+        "protocol_selection_section": {
+          "imaging_protocol": "Lumbar Spine 3-View (AP/Lateral/Oblique) - selected",
+          "technical_parameters": "kVp: 80, mAs: 20, Patient positioned supine, all views completed"
+        },
+        "contrast_section": {
+          "contrast_used": "No - selected",
+          "conditional_fields_visible": false
+        },
+        "patient_condition_section": {
+          "cooperation_level": "Good - selected",
+          "motion_artifacts": false,
+          "claustrophobia": false,
+          "anxiety": false,
+          "additional_notes": "Patient tolerated exam well, no complications"
+        },
+        "image_quality_section": {
+          "quality_assessment": "Diagnostic - selected",
+          "technical_notes_visible": false,
+          "image_count": "4 images sent to PACS"
+        },
+        "adverse_events_section": {
+          "adverse_reaction": "No - selected",
+          "conditional_fields_visible": false
+        },
+        "form_actions": {
+          "auto_save_indicator": "Last saved: 10:28 AM",
+          "save_draft_enabled": true,
+          "complete_exam_enabled": true,
+          "complete_button_style": "green #10B981 with pulse animation"
+        }
+      },
+      "data_sample": {
+        "form_dirty": false,
+        "validation_errors": [],
+        "all_required_fields_complete": true,
+        "ready_for_completion": true,
+        "last_auto_save": "2026-05-05 10:28:00"
+      }
+    },
+    {
+      "state_id": "exam_completion_in_progress",
+      "state_name": "Exam Completion in Progress",
+      "description": "User clicked 'Complete Exam' button, automated hand-off workflow is executing",
+      "ui_changes": {
+        "patient_info_section": {
+          "patient_name": "GARCIA, MARIA C",
+          "mrn": "MRN-234567",
+          "accession_number": "ACC-20260505-003",
+          "exam_type": "X-Ray Lumbar Spine",
+          "exam_start_time": "10:05 AM",
+          "current_time": "10:29 AM (live clock)",
+          "fields_readonly": true
+        },
+        "form_disabled": true,
+        "loading_overlay": true,
+        "progress_modal": {
+          "visible": true,
+          "title": "Completing Exam...",
+          "steps": [
+            {
+              "step": "Verifying images in PACS",
+              "status": "in_progress",
+              "icon": "spinner"
+            },
+            {
+              "step": "Saving tech worksheet",
+              "status": "pending",
+              "icon": "pending"
+            },
+            {
+              "step": "Adding to radiologist worklist",
+              "status": "pending",
+              "icon": "pending"
+            },
+            {
+              "step": "Updating order status",
+              "status": "pending",
+              "icon": "pending"
+            }
+          ],
+          "progress_percentage": 25
+        },
+        "form_actions": {
+          "auto_save_indicator": "Last saved: 10:28 AM",
+          "save_draft_enabled": false,
+          "complete_exam_enabled": false
+        }
+      },
+      "data_sample": {
+        "form_dirty": false,
+        "validation_errors": [],
+        "completion_initiated": true,
+        "completion_time": "2026-05-05 10:29:00",
+        "hand_off_status": "verifying_images"
+      }
+    },
+    {
+      "state_id": "exam_completed_success",
+      "state_name": "Exam Completed Successfully",
+      "description": "Automated hand-off workflow completed successfully, exam ready for radiologist review",
+      "ui_changes": {
+        "patient_info_section": {
+          "patient_name": "GARCIA, MARIA C",
+          "mrn": "MRN-234567",
+          "accession_number": "ACC-20260505-003",
+          "exam_type": "X-Ray Lumbar Spine",
+          "exam_start_time": "10:05 AM",
+          "current_time": "10:30 AM (live clock)",
+          "fields_readonly": true
+        },
+        "form_disabled": true,
+        "success_modal": {
+          "visible": true,
+          "type": "success",
+          "icon": "green checkmark",
+          "title": "Exam Completed Successfully",
+          "message": "All images verified in PACS. Tech worksheet saved. Added to radiologist worklist. Order status updated to 'Ready for Reading'.",
+          "actions": [
+            {
+              "label": "Back to Worklist",
+              "link": "{{SCREEN:screen_tech_worklist}}",
+              "style": "primary"
+            },
+            {
+              "label": "View Order Tracker",
+              "link": "{{SCREEN:screen_order_tracker}}",
+              "style": "secondary"
+            }
+          ]
+        },
+        "form_actions": {
+          "auto_save_indicator": "Completed: 10:30 AM",
+          "save_draft_enabled": false,
+          "complete_exam_enabled": false
+        }
+      },
+      "data_sample": {
+        "form_dirty": false,
+        "validation_errors": [],
+        "completion_status": "success",
+        "completion_time": "2026-05-05 10:30:00",
+        "hand_off_status": "completed",
+        "images_verified": true,
+        "worksheet_saved": true,
+        "radiologist_notified": true,
+        "order_status_updated": "Ready for Reading"
+      }
+    },
+    {
+      "state_id": "pacs_verification_failed",
+      "state_name": "PACS Verification Failed",
+      "description": "Automated hand-off workflow failed - images not found in PACS or storage commitment failed",
+      "ui_changes": {
+        "patient_info_section": {
+          "patient_name": "GARCIA, MARIA C",
+          "mrn": "MRN-234567",
+          "accession_number": "ACC-20260505-003",
+          "exam_type": "X-Ray Lumbar Spine",
+          "exam_start_time": "10:05 AM",
+          "current_time": "10:30 AM (live clock)",
+          "fields_readonly": true
+        },
+        "form_disabled": false,
+        "error_modal": {
+          "visible": true,
+          "type": "error",
+          "icon": "red alert",
+          "title": "PACS Verification Failed",
+          "message": "Unable to verify images in PACS for accession ACC-20260505-003. Please ensure images were sent from modality console and storage commitment completed. Contact PACS administrator if problem persists.",
+          "error_code": "PACS_VERIFICATION_TIMEOUT",
+          "actions": [
+            {
+              "label": "Retry Completion",
+              "action": "retry_completion",
+              "style": "primary"
+            },
+            {
+              "label": "Save Draft and Exit",
+              "action": "save_draft",
+              "style": "secondary"
+            },
+            {
+              "label": "Contact Support",
+              "link": "{{SCREEN:screen_support}}",
+              "style": "tertiary"
+            }
+          ]
+        },
+        "form_actions": {
+          "auto_save_indicator": "Last saved: 10:28 AM",
+          "save_draft_enabled": true,
+          "complete_exam_enabled": true
+        }
+      },
+      "data_sample": {
+        "form_dirty": false,
+        "validation_errors": [],
+        "completion_status": "failed",
+        "completion_attempted_at": "2026-05-05 10:29:00",
+        "hand_off_status": "pacs_verification_failed",
+        "error_code": "PACS_VERIFICATION_TIMEOUT",
+        "error_message": "Timeout waiting for PACS storage commitment",
+        "images_verified": false,
+        "retry_available": true
+      }
+    }
+  ],
+  "state_transitions": {
+    "initial_load": ["form_entry_in_progress", "draft_saved"],
+    "form_entry_in_progress": ["contrast_administered", "non_diagnostic_quality", "adverse_reaction_documented", "form_complete_ready", "draft_saved", "validation_errors"],
+    "contrast_administered": ["form_entry_in_progress", "adverse_reaction_documented", "form_complete_ready", "draft_saved"],
+    "non_diagnostic_quality": ["form_entry_in_progress", "form_complete_ready", "draft_saved"],
+    "adverse_reaction_documented": ["form_entry_in_progress", "form_complete_ready", "draft_saved"],
+    "validation_errors": ["form_entry_in_progress", "form_complete_ready"],
+    "draft_saved": ["form_entry_in_progress", "initial_load"],
+    "form_complete_ready": ["exam_completion_in_progress", "form_entry_in_progress", "draft_saved"],
+    "exam_completion_in_progress": ["exam_completed_success", "pacs_verification_failed"],
+    "exam_completed_success": ["initial_load"],
+    "pacs_verification_failed": ["exam_completion_in_progress", "draft_saved"]
+  },
+  "validation_rules": {
+    "required_states": ["initial_load", "form_entry_in_progress", "validation_errors", "form_complete_ready", "exam_completed_success"],
+    "required_fields": {
+      "always_required": ["imaging_protocol", "cooperation_level", "quality_assessment"],
+      "conditionally_required": {
+        "contrast_used_yes": ["agent_type", "volume", "administration_route"],
+        "quality_non_diagnostic": ["technical_notes"],
+        "adverse_reaction_yes": ["severity", "description", "actions_taken"]
+      }
+    },
+    "accessibility_requirements": [
+      "All form inputs must have associated labels with for= attributes",
+      "Radio button groups must use fieldset with legend",
+      "Required fields must have aria-required='true'",
+      "Error messages must have role='alert' and aria-live='assertive'",
+      "Form validation errors must be announced to screen readers",
+      "Loading states must have aria-busy='true'",
+      "Success/error modals must trap keyboard focus"
+    ],
+    "performance_requirements": {
+      "auto_save_interval": "30 seconds",
+      "form_validation_response": "< 100ms",
+      "completion_workflow_timeout": "60 seconds",
+      "pacs_verification_timeout": "30 seconds"
+    }
+  }
+}
