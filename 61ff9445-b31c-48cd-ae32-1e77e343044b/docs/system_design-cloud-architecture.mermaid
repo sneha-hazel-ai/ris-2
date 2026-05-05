@@ -1,0 +1,192 @@
+flowchart TB
+    subgraph Internet["Public Internet"]
+        Users["Web Users<br/>(Radiologists, Physicians,<br/>Front Desk Staff)"]
+        EMR["EMR Systems<br/>(HL7 v2.x over MLLP)"]
+        Modalities["Imaging Modalities<br/>(CT, MRI, X-Ray)<br/>DICOM Protocol"]
+        PACS["PACS System<br/>(DICOM Protocol)"]
+        AIServices["AI Services<br/>(ACR, Triage, NLP, Voice)"]
+    end
+
+    subgraph EdgeLayer["Edge & Security Layer"]
+        CDN["CDN<br/>(CloudFront/Cloud CDN)<br/>Static Assets"]
+        WAF["WAF<br/>(Web Application Firewall)<br/>DDoS Protection<br/>Rate Limiting"]
+        ALB["Application Load Balancer<br/>(Layer 7)<br/>TLS 1.3 Termination<br/>Health Checks"]
+        HL7Gateway["HL7 Gateway<br/>(Port 2575/2576)<br/>MLLP over TLS"]
+        DICOMGateway["DICOM Gateway<br/>(Port 11112/11113)<br/>DICOM TLS + mTLS"]
+    end
+
+    subgraph AppTier["Application Tier (Private Subnet)"]
+        subgraph CoreAPI["ris-core-api<br/>(Port 8080)<br/>2-10 instances"]
+            Core1["Order Management"]
+            Core2["Patient Management"]
+            Core3["Scheduling"]
+            Core4["Reporting Workflow"]
+            Core5["User Management"]
+        end
+
+        subgraph HL7Adapter["ris-hl7-adapter<br/>(Port 2575/2576)<br/>2-4 instances"]
+            HL7_1["MLLP Receiver"]
+            HL7_2["HL7 Parser/Generator"]
+            HL7_3["HAPI Library"]
+        end
+
+        subgraph DICOMService["ris-dicom-service<br/>(Port 11112/11113)<br/>2-3 instances"]
+            DICOM_1["Modality Worklist SCP"]
+            DICOM_2["Storage Commitment"]
+            DICOM_3["Query/Retrieve"]
+        end
+
+        subgraph AIClient["ris-ai-client<br/>(Port 8083)<br/>3-6 instances"]
+            AI_1["Appropriateness API"]
+            AI_2["Triage Priority API"]
+            AI_3["NLP Coding API"]
+            AI_4["Circuit Breaker"]
+        end
+
+        subgraph WSService["ris-notification-service<br/>(Port 4100)<br/>2-5 instances"]
+            WS_1["WebSocket STOMP"]
+            WS_2["Event Router"]
+            WS_3["RBAC Filtering"]
+        end
+
+        subgraph FHIRAPI["ris-fhir-api<br/>(Port 8081)<br/>2-4 instances"]
+            FHIR_1["HAPI FHIR Server"]
+            FHIR_2["Patient Resource"]
+            FHIR_3["DiagnosticReport"]
+        end
+    end
+
+    subgraph DataTier["Data Tier (Private Subnet)"]
+        subgraph PostgresCluster["PostgreSQL Cluster<br/>(14+, db.r5.2xlarge)"]
+            PG_Primary["Primary<br/>(Read/Write)<br/>2 TB SSD"]
+            PG_Standby["Standby Replica<br/>(Read-Only)<br/>Multi-AZ Failover"]
+        end
+
+        subgraph RedisCluster["Redis Cluster<br/>(7.0+, cache.r5.large)"]
+            Redis_M1["Master 1<br/>(Session Store)"]
+            Redis_M2["Master 2<br/>(API Cache)"]
+            Redis_M3["Master 3<br/>(Pub/Sub)"]
+            Redis_R1["Replica 1"]
+            Redis_R2["Replica 2"]
+            Redis_R3["Replica 3"]
+        end
+
+        subgraph RabbitCluster["RabbitMQ Cluster<br/>(3.12+, 4 vCPU/16 GB)"]
+            RMQ_1["Node 1<br/>(HL7 Inbound Queue)"]
+            RMQ_2["Node 2<br/>(HL7 Outbound Queue)"]
+            RMQ_3["Node 3<br/>(Dead Letter Queue)"]
+        end
+    end
+
+    subgraph StorageLayer["Storage Layer"]
+        S3["Object Storage<br/>(S3/Cloud Storage)<br/>DICOM Images<br/>Report PDFs<br/>Audit Logs"]
+        Backup["Backup Storage<br/>(7-year retention)<br/>Database Snapshots<br/>HL7 Message Archive"]
+    end
+
+    subgraph Monitoring["Monitoring & Observability"]
+        Prometheus["Prometheus<br/>(Metrics Collection)"]
+        Grafana["Grafana<br/>(Dashboards)"]
+        ELK["ELK Stack<br/>(Elasticsearch/Logstash/Kibana)<br/>Centralized Logging"]
+        Jaeger["Jaeger<br/>(Distributed Tracing)"]
+    end
+
+    subgraph Security["Security & Secrets"]
+        Vault["HashiCorp Vault<br/>AWS Secrets Manager<br/>(API Keys, DB Credentials)"]
+        CertManager["cert-manager<br/>(TLS Certificate Management)"]
+    end
+
+    %% User Connections
+    Users -->|HTTPS| CDN
+    Users -->|HTTPS/WSS| WAF
+    CDN -->|Static Files| WAF
+    WAF --> ALB
+    
+    %% External System Connections
+    EMR -->|HL7 MLLP/TLS| HL7Gateway
+    Modalities -->|DICOM TLS| DICOMGateway
+    PACS -->|DICOM TLS| DICOMGateway
+    AIServices -->|REST API HTTPS| WAF
+
+    %% Load Balancer Routing
+    ALB -->|/api/*| CoreAPI
+    ALB -->|/fhir/*| FHIRAPI
+    ALB -->|/ws| WSService
+    ALB -->|/dicom-web/*| DICOMService
+    HL7Gateway --> HL7Adapter
+    DICOMGateway --> DICOMService
+
+    %% Application to Data Tier
+    CoreAPI --> PG_Primary
+    CoreAPI --> PG_Standby
+    CoreAPI --> Redis_M1
+    CoreAPI --> Redis_M2
+    HL7Adapter --> PG_Primary
+    HL7Adapter --> RMQ_1
+    HL7Adapter --> RMQ_2
+    DICOMService --> PG_Primary
+    DICOMService --> Redis_M2
+    AIClient --> Redis_M2
+    AIClient -->|Circuit Breaker| AIServices
+    WSService --> Redis_M3
+    FHIRAPI --> PG_Standby
+
+    %% Message Queue Flow
+    RMQ_1 --> CoreAPI
+    CoreAPI --> RMQ_2
+    RMQ_2 --> HL7Adapter
+
+    %% Redis Replication
+    Redis_M1 -.->|Replicate| Redis_R1
+    Redis_M2 -.->|Replicate| Redis_R2
+    Redis_M3 -.->|Replicate| Redis_R3
+
+    %% PostgreSQL Replication
+    PG_Primary -.->|Sync Replication| PG_Standby
+
+    %% RabbitMQ Clustering
+    RMQ_1 -.->|Mirror Queues| RMQ_2
+    RMQ_2 -.->|Mirror Queues| RMQ_3
+    RMQ_3 -.->|Mirror Queues| RMQ_1
+
+    %% Storage Connections
+    CoreAPI --> S3
+    DICOMService --> S3
+    PG_Primary --> Backup
+    RabbitCluster --> Backup
+
+    %% Monitoring Connections
+    CoreAPI -.->|Metrics| Prometheus
+    HL7Adapter -.->|Metrics| Prometheus
+    DICOMService -.->|Metrics| Prometheus
+    AIClient -.->|Metrics| Prometheus
+    WSService -.->|Metrics| Prometheus
+    FHIRAPI -.->|Metrics| Prometheus
+    Prometheus --> Grafana
+    CoreAPI -.->|Logs| ELK
+    HL7Adapter -.->|Logs| ELK
+    DICOMService -.->|Logs| ELK
+    CoreAPI -.->|Traces| Jaeger
+
+    %% Security Connections
+    CoreAPI -.->|Fetch Secrets| Vault
+    HL7Adapter -.->|Fetch Secrets| Vault
+    DICOMService -.->|Fetch Secrets| Vault
+    AIClient -.->|Fetch Secrets| Vault
+    ALB -.->|TLS Certs| CertManager
+
+    %% Styling
+    classDef internet fill:#e1f5ff,stroke:#01579b,stroke-width:2px
+    classDef edge fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef app fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px
+    classDef data fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px
+    classDef storage fill:#fff9c4,stroke:#f57f17,stroke-width:2px
+    classDef monitor fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    classDef security fill:#ffebee,stroke:#c62828,stroke-width:2px
+
+    class Users,EMR,Modalities,PACS,AIServices internet
+    class CDN,WAF,ALB,HL7Gateway,DICOMGateway edge
+    class CoreAPI,HL7Adapter,DICOMService,AIClient,WSService,FHIRAPI app
+    class PostgresCluster,RedisCluster,RabbitCluster data
+    class S3,Backup storage
+    class Prometheus,Grafana,ELK,Jaeger monitor
+    class Vault,CertManager security

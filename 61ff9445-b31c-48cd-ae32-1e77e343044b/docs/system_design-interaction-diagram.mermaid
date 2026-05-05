@@ -1,0 +1,161 @@
+sequenceDiagram
+    participant EMR as EMR System
+    participant HL7 as RIS HL7 Adapter
+    participant MQ as RabbitMQ
+    participant API as RIS Core API
+    participant DB as PostgreSQL
+    participant DICOM as RIS DICOM Service
+    participant Modality as Imaging Modality
+    participant PACS as PACS System
+    participant AI as AI Services
+    participant WS as WebSocket Service
+    participant Redis as Redis Cache
+    participant Frontend as RIS Frontend
+
+    Note over EMR,Frontend: Order Entry & Patient Registration Workflow
+
+    EMR->>HL7: HL7 ADT^A04 (Register Patient)
+    HL7->>HL7: Parse & Validate
+    HL7-->>EMR: ACK
+    HL7->>MQ: Queue ADT Message
+    MQ->>API: Process Patient Registration
+    API->>DB: INSERT patients table
+    API->>WS: Patient Registered Event
+    WS->>Redis: Pub/Sub Broadcast
+    WS->>Frontend: WebSocket Notification
+
+    EMR->>HL7: HL7 ORM^O01 (New Imaging Order)
+    HL7->>HL7: Parse & Validate
+    HL7-->>EMR: ACK (<500ms)
+    HL7->>MQ: Queue Order Message
+    MQ->>API: Process Order
+    API->>AI: POST /api/appropriateness/evaluate
+    Note over API,AI: ACR Select Appropriateness Check
+    AI-->>API: Score 1-9 + Rationale
+    API->>DB: INSERT orders table
+    API->>DB: INSERT schedules table
+    API->>WS: Order Created Event
+    WS->>Redis: Pub/Sub Broadcast
+    WS->>Frontend: WebSocket: ORDER_STATUS_CHANGED
+
+    Note over Frontend,DB: Scheduling & Exam Preparation
+
+    Frontend->>API: POST /api/schedules (Schedule Exam)
+    API->>DB: UPDATE schedules table
+    API->>HL7: Generate HL7 SIU^S12
+    HL7->>MQ: Queue Outbound Message
+    MQ->>HL7: Send Appointment Notification
+    HL7->>EMR: HL7 SIU^S12 (Appointment)
+    EMR-->>HL7: ACK
+
+    Note over Modality,DB: DICOM Modality Worklist (MWL)
+
+    Modality->>DICOM: C-FIND (MWL Query)
+    Note over Modality,DICOM: Request scheduled exams for today
+    DICOM->>DICOM: Validate AE Title & IP
+    DICOM->>DB: Query schedules WHERE status=SCHEDULED
+    DB-->>DICOM: Return scheduled exams
+    DICOM-->>Modality: C-FIND Response (Patient + Procedure)
+
+    Note over Modality,PACS: Image Acquisition & Storage
+
+    Modality->>DICOM: MPPS N-CREATE (Exam Started)
+    DICOM->>DB: UPDATE exams.status = IN_PROGRESS
+    DICOM->>WS: Exam Started Event
+    WS->>Frontend: WebSocket: EXAM_IN_PROGRESS
+
+    Modality->>PACS: C-STORE (Send DICOM Images)
+    PACS-->>Modality: Storage Success
+
+    Modality->>DICOM: MPPS N-SET (Exam Completed)
+    DICOM->>DB: UPDATE exams.status = COMPLETED
+    DICOM->>PACS: N-ACTION (Storage Commitment Request)
+    Note over DICOM,PACS: Verify images archived (5 min timeout)
+    PACS-->>DICOM: N-EVENT-REPORT (Success)
+    DICOM->>DB: UPDATE exams.pacs_archived = true
+    
+    DICOM->>AI: POST /api/triage/prioritize
+    Note over DICOM,AI: Worklist Triage Priority Scoring
+    AI-->>DICOM: Priority 1-5 + Reasoning
+    DICOM->>DB: UPDATE exams.ai_triage_priority
+    DICOM->>WS: Images Available Event
+    WS->>Redis: Pub/Sub Broadcast
+    WS->>Frontend: WebSocket: IMAGES_AVAILABLE
+
+    Note over Frontend,PACS: Prior Study Retrieval
+
+    Frontend->>API: GET /api/exams/{id}/priors
+    API->>DICOM: C-FIND (Query Prior Studies)
+    DICOM->>PACS: C-FIND (Patient ID)
+    PACS-->>DICOM: Prior Study List
+    DICOM-->>API: Prior Study Metadata
+    API-->>Frontend: Prior Studies JSON
+
+    Frontend->>API: POST /api/exams/{id}/retrieve-prior
+    API->>DICOM: C-MOVE (Retrieve Images)
+    DICOM->>PACS: C-MOVE (Study UID)
+    PACS->>Modality: C-STORE (Send Images to Destination)
+    PACS-->>DICOM: Move Complete
+    DICOM-->>API: Retrieval Success
+
+    Note over Frontend,AI: Report Dictation with Voice-to-Text
+
+    Frontend->>AI: WSS /transcribe (Audio Stream)
+    Note over Frontend,AI: Real-time voice transcription
+    AI-->>Frontend: Transcription Chunks (<200ms)
+    Frontend->>API: POST /api/reports (Create Draft)
+    API->>DB: INSERT reports table (status=DRAFT)
+
+    Frontend->>API: PUT /api/reports/{id} (Update Report)
+    API->>DB: UPDATE reports.report_text
+    
+    Frontend->>API: POST /api/reports/{id}/sign
+    API->>DB: UPDATE reports.status = FINAL
+    API->>DB: UPDATE reports.signed_at
+    
+    API->>AI: POST /api/coding/extract
+    Note over API,AI: NLP Coding Engine for CPT/ICD-10
+    AI-->>API: CPT + ICD-10 Codes + Confidence
+    API->>DB: INSERT ai_coding_suggestions table
+    
+    API->>HL7: Generate HL7 ORU^R01
+    HL7->>MQ: Queue Outbound Message
+    MQ->>HL7: Send Report
+    HL7->>EMR: HL7 ORU^R01 (Radiology Report)
+    EMR-->>HL7: ACK
+
+    API->>WS: Report Signed Event
+    WS->>Redis: Pub/Sub Broadcast
+    WS->>Frontend: WebSocket: REPORT_SIGNED
+
+    Note over Frontend,EMR: Billing & Charge Posting
+
+    Frontend->>API: POST /api/billing (Create Claim)
+    API->>DB: INSERT billing table
+    API->>HL7: Generate HL7 DFT^P03
+    HL7->>MQ: Queue Outbound Message
+    MQ->>HL7: Send Charges
+    HL7->>EMR: HL7 DFT^P03 (Billing Charges)
+    EMR-->>HL7: ACK
+
+    Note over EMR,Frontend: Insurance Eligibility Check (Sync)
+
+    EMR->>HL7: HL7 270 (Eligibility Inquiry)
+    HL7->>API: Validate & Process
+    API->>DB: Query insurance table
+    API->>HL7: Generate Response
+    HL7->>EMR: HL7 271 (Eligibility Response)
+
+    Note over Frontend,EMR: FHIR API Integration (Read-Only)
+
+    Frontend->>API: GET /fhir/Patient/{id}
+    API->>DB: Query patients table
+    API-->>Frontend: FHIR Patient Resource (JSON)
+
+    Frontend->>API: GET /fhir/DiagnosticReport?patient={id}
+    API->>DB: Query reports table
+    API-->>Frontend: FHIR DiagnosticReport Bundle
+
+    Frontend->>API: GET /fhir/ImagingStudy?patient={id}
+    API->>DB: Query exams table
+    API-->>Frontend: FHIR ImagingStudy Bundle
