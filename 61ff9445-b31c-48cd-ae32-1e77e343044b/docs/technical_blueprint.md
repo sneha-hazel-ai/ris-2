@@ -7531,3 +7531,1767 @@ This Voice-to-Text Integration architecture provides:
 - Proxy latency: <100ms
 - Audio format: PCM 16-bit, 16kHz mono
 - WebSocket protocol: Bidirectional streaming (audio out, transcript in)
+# Real-Time Notification System Architecture
+
+## Table of Contents
+1. [Architecture Overview](#architecture-overview)
+2. [WebSocket Server Implementation](#websocket-server-implementation)
+3. [Room-Based Broadcasting](#room-based-broadcasting)
+4. [Redis Pub/Sub Multi-Instance Scaling](#redis-pubsub-multi-instance-scaling)
+5. [Event Types and Payloads](#event-types-and-payloads)
+6. [Connection Lifecycle Management](#connection-lifecycle-management)
+7. [Production Code Examples](#production-code-examples)
+8. [Error Handling and Fault Tolerance](#error-handling-and-fault-tolerance)
+9. [Performance Considerations](#performance-considerations)
+
+---
+
+## 1. Architecture Overview
+
+### System Design Pattern
+
+The Real-Time Notification System follows an **event-driven, horizontally scalable architecture** using:
+
+1. **WebSocket Server Pattern**: Persistent bidirectional connections between clients and servers
+2. **Redis Pub/Sub**: Message broker for inter-service communication across multiple instances
+3. **Room-Based Routing**: Channel-based message distribution (user-specific, role-based, global)
+4. **JWT Authentication**: Secure token-based WebSocket authentication
+
+### High-Level Architecture
+
+```
+┌─────────────────┐         ┌─────────────────┐         ┌─────────────────┐
+│   Web Client    │         │   Web Client    │         │   Web Client    │
+│  (Radiologist)  │         │   (Technician)  │         │   (Admin)       │
+└────────┬────────┘         └────────┬────────┘         └────────┬────────┘
+         │                           │                           │
+         │ WebSocket                 │ WebSocket                 │ WebSocket
+         │ (JWT Auth)                │ (JWT Auth)                │ (JWT Auth)
+         │                           │                           │
+         └───────────────┬───────────┴───────────────┬───────────┘
+                         │                           │
+         ┌───────────────▼───────────┐   ┌───────────▼───────────┐
+         │  FastAPI Instance 1       │   │  FastAPI Instance 2   │
+         │  - WebSocket Endpoints    │   │  - WebSocket Endpoints│
+         │  - Connection Manager     │   │  - Connection Manager │
+         │  - JWT Validator          │   │  - JWT Validator      │
+         └───────────┬───────────────┘   └───────────┬───────────┘
+                     │                               │
+                     │      Redis Pub/Sub            │
+                     │    ┌──────────────────┐       │
+                     └────►  Channels:       ◄───────┘
+                          │  - user:{id}     │
+                          │  - role:{role}   │
+                          │  - global:*      │
+                          └────────▲─────────┘
+                                   │
+                     ┌─────────────┴─────────────┐
+                     │  Event Publishers         │
+                     │  - Exam Service           │
+                     │  - Report Service         │
+                     │  - AI Service             │
+                     │  - Scheduling Service     │
+                     └───────────────────────────┘
+```
+
+### Core Components
+
+| Component | Technology | Purpose |
+|-----------|-----------|---------|
+| WebSocket Server | FastAPI WebSocketEndpoint | Maintains persistent client connections |
+| Message Broker | Redis Pub/Sub | Distributes messages across service instances |
+| Connection Manager | Python asyncio | Tracks active WebSocket connections |
+| Event Publisher | Redis Client | Publishes domain events to channels |
+| Authentication | JWT (via query param) | Validates user identity and permissions |
+| Persistence Layer | PostgreSQL | Queues messages when Redis unavailable |
+
+### Design Principles
+
+1. **Horizontal Scalability**: Multiple FastAPI instances share load via Redis
+2. **Low Latency**: Target <100ms end-to-end message delivery
+3. **Fault Tolerance**: Auto-reconnect with exponential backoff, message queuing fallback
+4. **Security**: JWT-based authentication, role-based channel access
+5. **Resource Efficiency**: Connection pooling, heartbeat-based connection validation
+
+---
+
+## 2. WebSocket Server Implementation
+
+### FastAPI WebSocket Endpoint
+
+WebSocket connections are established via FastAPI's native WebSocket support. Authentication is performed via JWT token passed as a query parameter.
+
+**Endpoint Structure:**
+
+```
+GET /ws?token={jwt_token}
+Upgrade: websocket
+Connection: Upgrade
+```
+
+**Authentication Flow:**
+
+1. Client initiates WebSocket connection with `?token={jwt}`
+2. Server validates JWT and extracts user ID, role, permissions
+3. Server registers connection in ConnectionManager
+4. Server subscribes to relevant Redis channels (user:{user_id}, role:{role})
+5. Bidirectional message flow begins
+
+**Key Features:**
+
+- **JWT Validation**: Token decoded and verified on connection establishment
+- **Connection Registration**: Each connection mapped to user_id and role
+- **Auto-Subscription**: Server automatically subscribes to user/role channels
+- **Graceful Degradation**: Invalid tokens result in immediate connection closure with error
+
+### Connection Management Strategy
+
+The system maintains an in-memory registry of active WebSocket connections per instance:
+
+```python
+{
+    "user:123": [websocket_conn_1, websocket_conn_2],  # Multiple devices
+    "role:RADIOLOGIST": [websocket_conn_1, websocket_conn_3],
+    "global:notifications": [websocket_conn_1, websocket_conn_2, websocket_conn_3]
+}
+```
+
+**Connection Lifecycle:**
+
+1. **Connect**: Validate JWT → Register connection → Subscribe to channels
+2. **Active**: Receive messages from Redis → Forward to WebSocket
+3. **Heartbeat**: Send ping every 30s, expect pong within 10s
+4. **Disconnect**: Unregister connection → Unsubscribe from channels
+
+---
+
+## 3. Room-Based Broadcasting
+
+### Channel Architecture
+
+The system uses three types of Redis Pub/Sub channels:
+
+#### 1. User-Specific Channels: `user:{user_id}`
+
+**Purpose**: Personal notifications for a specific user
+
+**Use Cases:**
+- "Your report for Study #12345 has been signed"
+- "You've been assigned to Review Worklist"
+- "Urgent finding detected in your exam"
+
+**Subscription Logic**: When user authenticates, server subscribes to `user:{user_id}`
+
+**Example:**
+```
+Channel: user:42
+Message: {"type": "report_signed", "report_id": "R-9876", "exam_id": "EX-1234"}
+Delivery: All WebSocket connections for user_id=42 across all instances
+```
+
+#### 2. Role-Based Channels: `role:{role}`
+
+**Purpose**: Broadcast to all users with a specific role
+
+**Use Cases:**
+- `role:RADIOLOGIST` - "New urgent exam added to worklist"
+- `role:TECHNICIAN` - "Patient checked in for appointment"
+- `role:ADMIN` - "System maintenance scheduled"
+
+**Subscription Logic**: User's role(s) extracted from JWT, server subscribes to `role:{role}` for each
+
+**Example:**
+```
+Channel: role:RADIOLOGIST
+Message: {"type": "urgent_finding", "study_uid": "1.2.3.4", "priority": "P5"}
+Delivery: All radiologists currently connected
+```
+
+#### 3. Global Channels: `global:notifications`
+
+**Purpose**: System-wide announcements
+
+**Use Cases:**
+- "System maintenance in 10 minutes"
+- "New version deployed"
+- "Critical infrastructure alert"
+
+**Subscription Logic**: All authenticated connections automatically subscribe
+
+**Example:**
+```
+Channel: global:notifications
+Message: {"type": "system_announcement", "message": "Maintenance at 2AM"}
+Delivery: Every connected user
+```
+
+### Broadcasting Logic Flow
+
+```
+1. Domain Event Occurs (e.g., Report Signed)
+   ↓
+2. Service publishes to Redis channel: user:42
+   ↓
+3. Redis broadcasts to all subscribers
+   ↓
+4. FastAPI Instance 1 receives → Forwards to user 42's WebSocket connections on this instance
+   FastAPI Instance 2 receives → Forwards to user 42's WebSocket connections on this instance
+   FastAPI Instance N receives → (No connections for user 42, no action)
+   ↓
+5. User receives notification on all their devices (<100ms latency)
+```
+
+### Room Membership Rules
+
+| Channel Pattern | Automatic Subscription | Access Control |
+|----------------|------------------------|----------------|
+| `user:{user_id}` | Yes (own user_id only) | JWT user_id match |
+| `role:{role}` | Yes (all roles from JWT) | JWT roles claim |
+| `global:notifications` | Yes (all authenticated) | Valid JWT |
+
+---
+
+## 4. Redis Pub/Sub Multi-Instance Scaling
+
+### Channel Architecture
+
+Redis Pub/Sub enables **stateless horizontal scaling** of WebSocket servers. Each FastAPI instance:
+
+1. Maintains its own set of WebSocket connections
+2. Subscribes to all relevant Redis channels
+3. Receives messages from Redis and forwards to local connections
+
+**Key Advantage**: No shared state between instances; Redis handles message distribution
+
+### Message Publishing
+
+Any service can publish notifications without knowing which instances have active connections:
+
+```python
+# Publisher (any service)
+await redis_client.publish(
+    channel="user:42",
+    message=json.dumps({
+        "type": "report_signed",
+        "report_id": "R-9876",
+        "timestamp": "2026-05-05T18:30:00Z"
+    })
+)
+```
+
+**Publishing Pattern:**
+
+1. Service detects domain event (e.g., report signature)
+2. Service serializes event to JSON
+3. Service publishes to appropriate Redis channel(s)
+4. Redis fans out message to all subscribed instances
+5. Each instance delivers to its local WebSocket connections
+
+### Subscription Management
+
+Each FastAPI instance maintains a **Redis Pub/Sub subscriber** in a background task:
+
+**Subscription Lifecycle:**
+
+```
+Application Startup:
+  → Create Redis Pub/Sub connection
+  → Subscribe to global:notifications
+  → Start background task to listen for messages
+
+User Connects (JWT: user_id=42, roles=[RADIOLOGIST]):
+  → Subscribe to user:42
+  → Subscribe to role:RADIOLOGIST
+  → Add WebSocket to local connection registry
+
+User Disconnects:
+  → Remove WebSocket from local registry
+  → If no more connections for user:42 on this instance, unsubscribe from user:42
+  → If no more RADIOLOGIST connections on this instance, unsubscribe from role:RADIOLOGIST
+
+Application Shutdown:
+  → Unsubscribe from all channels
+  → Close Redis Pub/Sub connection
+```
+
+### Multi-Instance Message Delivery
+
+**Scenario**: 3 FastAPI instances, User 42 has 2 connections (Instance 1 and Instance 2)
+
+```
+Event: Report R-9876 signed
+
+Publisher → Redis.publish("user:42", {...})
+                ↓
+        ┌───────┼───────┐
+        ↓       ↓       ↓
+    Instance1  Instance2  Instance3
+    (2 conns)  (1 conn)   (0 conns)
+        ↓         ↓         ↓
+    Deliver   Deliver   No Action
+    to 2 WS   to 1 WS
+
+Result: User 42 receives notification on all 3 devices
+```
+
+### Performance Optimization
+
+1. **Connection Pooling**: Reuse Redis connections across publishes
+2. **Batch Publishing**: Group related events when possible
+3. **Channel Pruning**: Unsubscribe from channels with no local connections
+4. **Message Deduplication**: Use event IDs to prevent duplicate delivery
+
+### Redis Configuration
+
+**Recommended Settings:**
+
+```yaml
+# redis.conf
+maxclients 10000                    # Support many concurrent connections
+timeout 0                           # No idle timeout for pub/sub
+tcp-keepalive 300                   # Keepalive for long-lived connections
+maxmemory-policy noeviction         # Pub/sub doesn't persist, no eviction needed
+```
+
+**Connection Strategy:**
+
+- **Publisher**: Standard Redis client (asyncio-redis or aioredis)
+- **Subscriber**: Dedicated Pub/Sub connection per instance
+- **Connection Pooling**: Pool of 10 connections for publishers
+
+---
+
+## 5. Event Types and Payloads
+
+### Event Type Definitions
+
+The system supports 6 standardized event types with defined JSON schemas.
+
+#### 1. `exam_completed`
+
+**Trigger**: Exam acquisition finalized, images available for review
+
+**Payload:**
+
+```json
+{
+  "type": "exam_completed",
+  "timestamp": "2026-05-05T14:30:00Z",
+  "event_id": "evt_exam_123456",
+  "data": {
+    "study_uid": "1.2.840.113619.2.123.45678",
+    "accession_number": "ACC-2026-12345",
+    "priority": "P3",
+    "patient_name": "Doe, John",
+    "patient_id": "MRN-987654",
+    "exam_type": "CT Chest with Contrast",
+    "modality": "CT",
+    "assigned_to": "user:42",
+    "performing_physician": "Dr. Smith"
+  }
+}
+```
+
+**Priority Levels:**
+- `P5`: STAT (Life-threatening, <15 min target)
+- `P4`: Urgent (Serious, <1 hour target)
+- `P3`: Routine (Same day)
+- `P2`: Non-urgent (24-48 hours)
+- `P1`: Low priority (>48 hours)
+
+**Routing:**
+- Channel: `user:{assigned_radiologist_id}`
+- Channel: `role:RADIOLOGIST` (if unassigned)
+
+#### 2. `worklist_updated`
+
+**Trigger**: Worklist order changed, new exam added/removed
+
+**Payload:**
+
+```json
+{
+  "type": "worklist_updated",
+  "timestamp": "2026-05-05T14:32:00Z",
+  "event_id": "evt_worklist_789",
+  "data": {
+    "worklist_id": "WL-2026-05-05",
+    "action": "exam_added",
+    "affected_exam": {
+      "study_uid": "1.2.840.113619.2.123.45678",
+      "accession_number": "ACC-2026-12345",
+      "priority": "P5"
+    },
+    "new_position": 1,
+    "total_exams": 27
+  }
+}
+```
+
+**Actions:**
+- `exam_added`: New exam inserted into worklist
+- `exam_removed`: Exam completed or reassigned
+- `priority_changed`: Exam priority updated (e.g., P3 → P5)
+- `reordered`: Manual or automatic reordering
+
+**Routing:**
+- Channel: `role:RADIOLOGIST`
+- Channel: `user:{assigned_radiologist_id}` (if assigned)
+
+#### 3. `report_signed`
+
+**Trigger**: Radiologist digitally signs report
+
+**Payload:**
+
+```json
+{
+  "type": "report_signed",
+  "timestamp": "2026-05-05T15:45:00Z",
+  "event_id": "evt_report_456",
+  "data": {
+    "report_id": "R-2026-9876",
+    "exam_id": "EX-12345",
+    "study_uid": "1.2.840.113619.2.123.45678",
+    "accession_number": "ACC-2026-12345",
+    "signed_by": "Dr. Jane Radiologist",
+    "signed_by_user_id": "user:42",
+    "signed_at": "2026-05-05T15:45:00Z",
+    "report_status": "FINAL",
+    "critical_result": false
+  }
+}
+```
+
+**Routing:**
+- Channel: `user:{referring_physician_id}` (notify ordering physician)
+- Channel: `user:{technician_id}` (notify performing tech)
+- Channel: `role:ADMIN` (for audit trail)
+
+#### 4. `urgent_finding`
+
+**Trigger**: AI detects critical/urgent finding (P5 priority)
+
+**Payload:**
+
+```json
+{
+  "type": "urgent_finding",
+  "timestamp": "2026-05-05T14:25:00Z",
+  "event_id": "evt_urgent_123",
+  "data": {
+    "study_uid": "1.2.840.113619.2.123.45678",
+    "accession_number": "ACC-2026-12345",
+    "priority": "P5",
+    "finding_type": "PULMONARY_EMBOLISM",
+    "confidence": 0.94,
+    "ai_model": "PE_Detector_v2.3",
+    "patient_name": "Doe, John",
+    "patient_id": "MRN-987654",
+    "exam_type": "CT Chest with Contrast",
+    "detected_at": "2026-05-05T14:25:00Z",
+    "assigned_to": "user:42"
+  }
+}
+```
+
+**Finding Types:**
+- `PULMONARY_EMBOLISM`
+- `PNEUMOTHORAX`
+- `INTRACRANIAL_HEMORRHAGE`
+- `AORTIC_DISSECTION`
+- `BOWEL_PERFORATION`
+
+**Routing:**
+- Channel: `user:{assigned_radiologist_id}` (immediate notification)
+- Channel: `role:RADIOLOGIST` (all radiologists if unassigned)
+- Channel: `role:ADMIN` (escalation tracking)
+
+#### 5. `appointment_scheduled`
+
+**Trigger**: New imaging appointment booked
+
+**Payload:**
+
+```json
+{
+  "type": "appointment_scheduled",
+  "timestamp": "2026-05-05T16:00:00Z",
+  "event_id": "evt_appt_789",
+  "data": {
+    "appointment_id": "APPT-2026-54321",
+    "patient_name": "Smith, Jane",
+    "patient_id": "MRN-123456",
+    "exam_type": "MRI Brain without Contrast",
+    "modality": "MR",
+    "scheduled_datetime": "2026-05-10T09:30:00Z",
+    "duration_minutes": 45,
+    "location": "MRI Suite 2",
+    "scheduled_by": "user:99",
+    "prep_instructions": "No metal objects, fast for 4 hours"
+  }
+}
+```
+
+**Routing:**
+- Channel: `user:{patient_id}` (patient portal notification)
+- Channel: `role:TECHNICIAN` (prep and scheduling)
+- Channel: `role:SCHEDULER`
+
+#### 6. `patient_checked_in`
+
+**Trigger**: Patient arrives and checks in for appointment
+
+**Payload:**
+
+```json
+{
+  "type": "patient_checked_in",
+  "timestamp": "2026-05-10T09:15:00Z",
+  "event_id": "evt_checkin_321",
+  "data": {
+    "appointment_id": "APPT-2026-54321",
+    "patient_name": "Smith, Jane",
+    "patient_id": "MRN-123456",
+    "exam_type": "MRI Brain without Contrast",
+    "scheduled_time": "2026-05-10T09:30:00Z",
+    "checked_in_at": "2026-05-10T09:15:00Z",
+    "early_minutes": 15,
+    "location": "MRI Suite 2"
+  }
+}
+```
+
+**Routing:**
+- Channel: `role:TECHNICIAN` (notify techs patient is ready)
+- Channel: `user:{assigned_tech_id}` (if pre-assigned)
+
+### Message Envelope Format
+
+All messages follow a consistent envelope structure:
+
+```json
+{
+  "type": "event_type",
+  "timestamp": "ISO8601_datetime",
+  "event_id": "unique_event_identifier",
+  "data": { /* event-specific payload */ }
+}
+```
+
+**Field Definitions:**
+
+- `type`: Event type (one of 6 defined types)
+- `timestamp`: ISO 8601 UTC timestamp when event occurred
+- `event_id`: Unique identifier for idempotency and deduplication
+- `data`: Event-specific structured payload
+
+---
+
+## 6. Connection Lifecycle Management
+
+### WebSocket Connection Flow
+
+#### 1. Connection Establishment
+
+**Client Initiates:**
+
+```javascript
+const token = localStorage.getItem('jwt_token');
+const ws = new WebSocket(`wss://api.example.com/ws?token=${token}`);
+```
+
+**Server Validates:**
+
+```python
+async def websocket_endpoint(websocket: WebSocket, token: str):
+    try:
+        # Decode and validate JWT
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        user_id = payload["user_id"]
+        roles = payload["roles"]
+        
+        # Accept WebSocket connection
+        await websocket.accept()
+        
+        # Register connection
+        await connection_manager.connect(websocket, user_id, roles)
+        
+        # Subscribe to Redis channels
+        await subscribe_to_channels(user_id, roles)
+        
+    except jwt.ExpiredSignatureError:
+        await websocket.close(code=4001, reason="Token expired")
+    except jwt.InvalidTokenError:
+        await websocket.close(code=4002, reason="Invalid token")
+```
+
+**Success Response:**
+
+```json
+{
+  "type": "connection_established",
+  "user_id": "user:42",
+  "roles": ["RADIOLOGIST"],
+  "subscribed_channels": ["user:42", "role:RADIOLOGIST", "global:notifications"]
+}
+```
+
+#### 2. Active Connection Maintenance
+
+**Heartbeat Protocol:**
+
+- **Server → Client**: Ping every 30 seconds
+- **Client → Server**: Pong response expected within 10 seconds
+- **Timeout**: Close connection if no pong received
+
+**Ping Message:**
+
+```json
+{
+  "type": "ping",
+  "timestamp": "2026-05-05T14:30:00Z"
+}
+```
+
+**Pong Response:**
+
+```json
+{
+  "type": "pong",
+  "timestamp": "2026-05-05T14:30:01Z"
+}
+```
+
+**Purpose:**
+- Detect stale/dead connections
+- Keep NAT/firewall holes open
+- Prevent idle timeout disconnections
+
+#### 3. Disconnection Handling
+
+**Graceful Disconnect (Client-Initiated):**
+
+```javascript
+ws.close(1000, "User logged out");
+```
+
+**Server Actions:**
+
+```python
+async def on_disconnect(websocket: WebSocket, user_id: str):
+    # Remove from connection registry
+    await connection_manager.disconnect(websocket, user_id)
+    
+    # If no more connections for this user on this instance
+    if not connection_manager.has_connections(user_id):
+        await unsubscribe_from_user_channel(user_id)
+    
+    # If no more connections for this role on this instance
+    for role in user_roles:
+        if not connection_manager.has_role_connections(role):
+            await unsubscribe_from_role_channel(role)
+```
+
+**Unexpected Disconnect (Network Failure):**
+
+- Server detects via missed pong or socket error
+- Server cleans up connection immediately
+- Client auto-reconnect logic triggers
+
+### Auto-Reconnect with Exponential Backoff
+
+**Client-Side Reconnection Strategy:**
+
+```javascript
+class WebSocketClient {
+    constructor(url, token) {
+        this.url = url;
+        this.token = token;
+        this.reconnectAttempts = 0;
+        this.maxReconnectAttempts = 10;
+        this.baseDelay = 1000; // 1 second
+        this.maxDelay = 30000; // 30 seconds
+    }
+    
+    connect() {
+        this.ws = new WebSocket(`${this.url}?token=${this.token}`);
+        
+        this.ws.onopen = () => {
+            console.log("Connected");
+            this.reconnectAttempts = 0; // Reset on successful connection
+        };
+        
+        this.ws.onclose = (event) => {
+            if (event.code === 4001) {
+                // Token expired - redirect to login
+                console.error("Token expired, please re-authenticate");
+                window.location.href = "/login";
+                return;
+            }
+            
+            // Exponential backoff reconnection
+            this.scheduleReconnect();
+        };
+        
+        this.ws.onerror = (error) => {
+            console.error("WebSocket error:", error);
+        };
+    }
+    
+    scheduleReconnect() {
+        if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+            console.error("Max reconnection attempts reached");
+            return;
+        }
+        
+        this.reconnectAttempts++;
+        
+        // Exponential backoff: 1s, 2s, 4s, 8s, 16s, 30s, 30s...
+        const delay = Math.min(
+            this.baseDelay * Math.pow(2, this.reconnectAttempts - 1),
+            this.maxDelay
+        );
+        
+        console.log(`Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts})`);
+        
+        setTimeout(() => {
+            this.connect();
+        }, delay);
+    }
+}
+```
+
+**Reconnection Backoff Schedule:**
+
+| Attempt | Delay | Cumulative Time |
+|---------|-------|-----------------|
+| 1 | 1s | 1s |
+| 2 | 2s | 3s |
+| 3 | 4s | 7s |
+| 4 | 8s | 15s |
+| 5 | 16s | 31s |
+| 6+ | 30s | 61s, 91s, ... |
+
+### Connection State Management
+
+**Connection States:**
+
+```python
+from enum import Enum
+
+class ConnectionState(Enum):
+    CONNECTING = "connecting"
+    AUTHENTICATED = "authenticated"
+    ACTIVE = "active"
+    IDLE = "idle"
+    DISCONNECTING = "disconnecting"
+    DISCONNECTED = "disconnected"
+    ERROR = "error"
+```
+
+**State Transitions:**
+
+```
+CONNECTING → AUTHENTICATED (JWT validated)
+AUTHENTICATED → ACTIVE (channels subscribed)
+ACTIVE ↔ IDLE (no messages for 5 minutes)
+ACTIVE → DISCONNECTING (close initiated)
+DISCONNECTING → DISCONNECTED (cleanup complete)
+ANY → ERROR (exception occurred)
+```
+
+### Message Delivery Guarantees
+
+**At-Most-Once Delivery:**
+
+- Redis Pub/Sub provides no persistence
+- If client disconnected when message published, message is lost
+- Acceptable for real-time notifications (not critical data)
+
+**Handling Disconnections:**
+
+1. **Short Disconnection (<5s)**: Client reconnects, no missed messages
+2. **Medium Disconnection (5s-5m)**: Client reconnects, may have missed messages
+   - Server sends `sync_required` message
+   - Client polls REST API for missed events
+3. **Long Disconnection (>5m)**: Client reconnects, assumed offline
+   - Client performs full state sync via REST API
+
+**Sync Required Message:**
+
+```json
+{
+  "type": "sync_required",
+  "reason": "connection_gap",
+  "last_event_id": "evt_123456",
+  "reconnected_at": "2026-05-05T14:35:00Z"
+}
+```
+
+---
+
+## 7. Production Code Examples
+
+### 7.1 FastAPI WebSocket Endpoint
+
+```python
+# app/api/websocket/notifications.py
+from fastapi import WebSocket, WebSocketDisconnect, Query, status
+from jose import jwt, JWTError
+from typing import Optional
+import json
+import asyncio
+import logging
+
+logger = logging.getLogger(__name__)
+
+class WebSocketManager:
+    """Manages WebSocket connections for a single FastAPI instance"""
+    
+    def __init__(self):
+        # {user_id: [websocket1, websocket2, ...]}
+        self.user_connections: dict[str, list[WebSocket]] = {}
+        # {role: [websocket1, websocket2, ...]}
+        self.role_connections: dict[str, list[WebSocket]] = {}
+        # {websocket: {"user_id": ..., "roles": [...], "last_ping": ...}}
+        self.connection_metadata: dict[WebSocket, dict] = {}
+    
+    async def connect(self, websocket: WebSocket, user_id: str, roles: list[str]):
+        """Register a new WebSocket connection"""
+        # Add to user connections
+        if user_id not in self.user_connections:
+            self.user_connections[user_id] = []
+        self.user_connections[user_id].append(websocket)
+        
+        # Add to role connections
+        for role in roles:
+            if role not in self.role_connections:
+                self.role_connections[role] = []
+            self.role_connections[role].append(websocket)
+        
+        # Store metadata
+        self.connection_metadata[websocket] = {
+            "user_id": user_id,
+            "roles": roles,
+            "connected_at": asyncio.get_event_loop().time()
+        }
+        
+        logger.info(f"WebSocket connected: user={user_id}, roles={roles}")
+    
+    async def disconnect(self, websocket: WebSocket):
+        """Unregister a WebSocket connection"""
+        if websocket not in self.connection_metadata:
+            return
+        
+        metadata = self.connection_metadata[websocket]
+        user_id = metadata["user_id"]
+        roles = metadata["roles"]
+        
+        # Remove from user connections
+        if user_id in self.user_connections:
+            self.user_connections[user_id].remove(websocket)
+            if not self.user_connections[user_id]:
+                del self.user_connections[user_id]
+        
+        # Remove from role connections
+        for role in roles:
+            if role in self.role_connections:
+                self.role_connections[role].remove(websocket)
+                if not self.role_connections[role]:
+                    del self.role_connections[role]
+        
+        # Remove metadata
+        del self.connection_metadata[websocket]
+        
+        logger.info(f"WebSocket disconnected: user={user_id}")
+    
+    async def send_to_user(self, user_id: str, message: dict):
+        """Send message to all connections for a specific user"""
+        if user_id not in self.user_connections:
+            return
+        
+        message_json = json.dumps(message)
+        disconnected = []
+        
+        for websocket in self.user_connections[user_id]:
+            try:
+                await websocket.send_text(message_json)
+            except Exception as e:
+                logger.error(f"Failed to send to user {user_id}: {e}")
+                disconnected.append(websocket)
+        
+        # Clean up failed connections
+        for websocket in disconnected:
+            await self.disconnect(websocket)
+    
+    async def send_to_role(self, role: str, message: dict):
+        """Send message to all connections with a specific role"""
+        if role not in self.role_connections:
+            return
+        
+        message_json = json.dumps(message)
+        disconnected = []
+        
+        for websocket in self.role_connections[role]:
+            try:
+                await websocket.send_text(message_json)
+            except Exception as e:
+                logger.error(f"Failed to send to role {role}: {e}")
+                disconnected.append(websocket)
+        
+        # Clean up failed connections
+        for websocket in disconnected:
+            await self.disconnect(websocket)
+    
+    async def broadcast(self, message: dict):
+        """Send message to all connected clients"""
+        message_json = json.dumps(message)
+        disconnected = []
+        
+        for websocket in self.connection_metadata.keys():
+            try:
+                await websocket.send_text(message_json)
+            except Exception as e:
+                logger.error(f"Failed to broadcast: {e}")
+                disconnected.append(websocket)
+        
+        # Clean up failed connections
+        for websocket in disconnected:
+            await self.disconnect(websocket)
+    
+    def has_user_connections(self, user_id: str) -> bool:
+        """Check if user has any active connections on this instance"""
+        return user_id in self.user_connections and len(self.user_connections[user_id]) > 0
+    
+    def has_role_connections(self, role: str) -> bool:
+        """Check if role has any active connections on this instance"""
+        return role in self.role_connections and len(self.role_connections[role]) > 0
+
+# Global connection manager instance
+connection_manager = WebSocketManager()
+
+async def authenticate_websocket(token: str) -> Optional[dict]:
+    """Validate JWT token and extract user info"""
+    try:
+        # Decode JWT (replace with your actual secret and algorithm)
+        payload = jwt.decode(
+            token,
+            "your-secret-key",  # Use environment variable in production
+            algorithms=["HS256"]
+        )
+        
+        # Validate required claims
+        if "user_id" not in payload or "roles" not in payload:
+            logger.warning("JWT missing required claims")
+            return None
+        
+        return {
+            "user_id": payload["user_id"],
+            "roles": payload["roles"],
+            "username": payload.get("username", "unknown")
+        }
+    
+    except jwt.ExpiredSignatureError:
+        logger.warning("JWT token expired")
+        return None
+    except JWTError as e:
+        logger.warning(f"JWT validation failed: {e}")
+        return None
+
+@app.websocket("/ws")
+async def websocket_endpoint(
+    websocket: WebSocket,
+    token: str = Query(..., description="JWT authentication token")
+):
+    """
+    WebSocket endpoint for real-time notifications.
+    
+    Connection URL: wss://api.example.com/ws?token={jwt_token}
+    """
+    
+    # Authenticate before accepting connection
+    user_info = await authenticate_websocket(token)
+    
+    if not user_info:
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason="Invalid or expired token")
+        return
+    
+    user_id = user_info["user_id"]
+    roles = user_info["roles"]
+    
+    # Accept WebSocket connection
+    await websocket.accept()
+    
+    # Register connection
+    await connection_manager.connect(websocket, user_id, roles)
+    
+    # Subscribe to Redis channels
+    await redis_subscriber.subscribe_user(user_id)
+    for role in roles:
+        await redis_subscriber.subscribe_role(role)
+    
+    # Send connection confirmation
+    await websocket.send_json({
+        "type": "connection_established",
+        "user_id": user_id,
+        "roles": roles,
+        "subscribed_channels": [f"user:{user_id}"] + [f"role:{r}" for r in roles] + ["global:notifications"]
+    })
+    
+    try:
+        # Start heartbeat task
+        heartbeat_task = asyncio.create_task(heartbeat_loop(websocket))
+        
+        # Listen for client messages (mainly pongs)
+        while True:
+            message = await websocket.receive_text()
+            data = json.loads(message)
+            
+            if data.get("type") == "pong":
+                # Update last pong timestamp
+                if websocket in connection_manager.connection_metadata:
+                    connection_manager.connection_metadata[websocket]["last_pong"] = asyncio.get_event_loop().time()
+            
+            # Handle other client messages if needed
+    
+    except WebSocketDisconnect:
+        logger.info(f"WebSocket disconnected: user={user_id}")
+    
+    except Exception as e:
+        logger.error(f"WebSocket error for user {user_id}: {e}")
+    
+    finally:
+        # Cancel heartbeat
+        heartbeat_task.cancel()
+        
+        # Unregister connection
+        await connection_manager.disconnect(websocket)
+        
+        # Unsubscribe from Redis channels if no more connections
+        if not connection_manager.has_user_connections(user_id):
+            await redis_subscriber.unsubscribe_user(user_id)
+        
+        for role in roles:
+            if not connection_manager.has_role_connections(role):
+                await redis_subscriber.unsubscribe_role(role)
+
+async def heartbeat_loop(websocket: WebSocket, interval: int = 30):
+    """Send periodic ping messages to keep connection alive"""
+    try:
+        while True:
+            await asyncio.sleep(interval)
+            await websocket.send_json({
+                "type": "ping",
+                "timestamp": asyncio.get_event_loop().time()
+            })
+            
+            # Check if pong received within timeout
+            metadata = connection_manager.connection_metadata.get(websocket)
+            if metadata:
+                last_pong = metadata.get("last_pong", metadata["connected_at"])
+                current_time = asyncio.get_event_loop().time()
+                
+                if current_time - last_pong > 60:  # 60s timeout
+                    logger.warning(f"No pong received for user {metadata['user_id']}, closing connection")
+                    await websocket.close(code=status.WS_1001_GOING_AWAY, reason="Heartbeat timeout")
+                    break
+    
+    except asyncio.CancelledError:
+        pass
+    except Exception as e:
+        logger.error(f"Heartbeat error: {e}")
+```
+
+### 7.2 Redis Pub/Sub Subscriber
+
+```python
+# app/services/redis_subscriber.py
+import asyncio
+import json
+import logging
+from typing import Optional
+import aioredis
+
+logger = logging.getLogger(__name__)
+
+class RedisSubscriber:
+    """Manages Redis Pub/Sub subscriptions for this FastAPI instance"""
+    
+    def __init__(self, redis_url: str = "redis://localhost:6379"):
+        self.redis_url = redis_url
+        self.redis: Optional[aioredis.Redis] = None
+        self.pubsub: Optional[aioredis.client.PubSub] = None
+        self.subscribed_channels: set[str] = set()
+        self.listener_task: Optional[asyncio.Task] = None
+    
+    async def connect(self):
+        """Establish Redis connection and start listener"""
+        self.redis = await aioredis.from_url(self.redis_url, decode_responses=True)
+        self.pubsub = self.redis.pubsub()
+        
+        # Subscribe to global channel
+        await self.subscribe_channel("global:notifications")
+        
+        # Start background listener
+        self.listener_task = asyncio.create_task(self._listen_loop())
+        
+        logger.info("Redis subscriber connected")
+    
+    async def disconnect(self):
+        """Close Redis connection"""
+        if self.listener_task:
+            self.listener_task.cancel()
+            try:
+                await self.listener_task
+            except asyncio.CancelledError:
+                pass
+        
+        if self.pubsub:
+            await self.pubsub.close()
+        
+        if self.redis:
+            await self.redis.close()
+        
+        logger.info("Redis subscriber disconnected")
+    
+    async def subscribe_channel(self, channel: str):
+        """Subscribe to a Redis channel"""
+        if channel in self.subscribed_channels:
+            return
+        
+        await self.pubsub.subscribe(channel)
+        self.subscribed_channels.add(channel)
+        logger.info(f"Subscribed to channel: {channel}")
+    
+    async def unsubscribe_channel(self, channel: str):
+        """Unsubscribe from a Redis channel"""
+        if channel not in self.subscribed_channels:
+            return
+        
+        await self.pubsub.unsubscribe(channel)
+        self.subscribed_channels.remove(channel)
+        logger.info(f"Unsubscribed from channel: {channel}")
+    
+    async def subscribe_user(self, user_id: str):
+        """Subscribe to user-specific channel"""
+        await self.subscribe_channel(f"user:{user_id}")
+    
+    async def unsubscribe_user(self, user_id: str):
+        """Unsubscribe from user-specific channel"""
+        await self.unsubscribe_channel(f"user:{user_id}")
+    
+    async def subscribe_role(self, role: str):
+        """Subscribe to role-specific channel"""
+        await self.subscribe_channel(f"role:{role}")
+    
+    async def unsubscribe_role(self, role: str):
+        """Unsubscribe from role-specific channel"""
+        await self.unsubscribe_channel(f"role:{role}")
+    
+    async def _listen_loop(self):
+        """Background task to listen for Redis messages"""
+        try:
+            async for message in self.pubsub.listen():
+                if message["type"] == "message":
+                    await self._handle_message(message["channel"], message["data"])
+        
+        except asyncio.CancelledError:
+            logger.info("Redis listener cancelled")
+        
+        except Exception as e:
+            logger.error(f"Redis listener error: {e}")
+    
+    async def _handle_message(self, channel: str, data: str):
+        """Process received Redis message and route to WebSocket clients"""
+        try:
+            message = json.loads(data)
+            
+            # Route based on channel pattern
+            if channel.startswith("user:"):
+                user_id = channel.split(":", 1)[1]
+                await connection_manager.send_to_user(user_id, message)
+                logger.debug(f"Routed message to user: {user_id}")
+            
+            elif channel.startswith("role:"):
+                role = channel.split(":", 1)[1]
+                await connection_manager.send_to_role(role, message)
+                logger.debug(f"Routed message to role: {role}")
+            
+            elif channel == "global:notifications":
+                await connection_manager.broadcast(message)
+                logger.debug("Broadcasted global message")
+        
+        except json.JSONDecodeError:
+            logger.error(f"Invalid JSON in message from channel {channel}: {data}")
+        
+        except Exception as e:
+            logger.error(f"Error handling message from {channel}: {e}")
+
+# Global subscriber instance
+redis_subscriber = RedisSubscriber()
+
+# Lifespan events
+@app.on_event("startup")
+async def startup_event():
+    await redis_subscriber.connect()
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    await redis_subscriber.disconnect()
+```
+
+### 7.3 Redis Publisher (Event Broadcaster)
+
+```python
+# app/services/notification_service.py
+import json
+import logging
+from datetime import datetime
+from typing import Any, Optional
+import aioredis
+from uuid import uuid4
+
+logger = logging.getLogger(__name__)
+
+class NotificationService:
+    """Service for publishing notification events to Redis"""
+    
+    def __init__(self, redis_url: str = "redis://localhost:6379"):
+        self.redis_url = redis_url
+        self.redis: Optional[aioredis.Redis] = None
+    
+    async def connect(self):
+        """Establish Redis connection"""
+        self.redis = await aioredis.from_url(self.redis_url, decode_responses=True)
+        logger.info("Notification service connected to Redis")
+    
+    async def disconnect(self):
+        """Close Redis connection"""
+        if self.redis:
+            await self.redis.close()
+        logger.info("Notification service disconnected")
+    
+    async def _publish(self, channel: str, message: dict):
+        """Publish message to Redis channel"""
+        if not self.redis:
+            logger.error("Redis not connected, cannot publish")
+            return
+        
+        try:
+            message_json = json.dumps(message)
+            await self.redis.publish(channel, message_json)
+            logger.info(f"Published to {channel}: {message.get('type')}")
+        
+        except Exception as e:
+            logger.error(f"Failed to publish to {channel}: {e}")
+            # TODO: Fallback to PostgreSQL queue
+    
+    async def notify_user(self, user_id: str, event_type: str, data: dict):
+        """Send notification to a specific user"""
+        message = self._create_message(event_type, data)
+        await self._publish(f"user:{user_id}", message)
+    
+    async def notify_role(self, role: str, event_type: str, data: dict):
+        """Send notification to all users with a specific role"""
+        message = self._create_message(event_type, data)
+        await self._publish(f"role:{role}", message)
+    
+    async def notify_global(self, event_type: str, data: dict):
+        """Send notification to all connected users"""
+        message = self._create_message(event_type, data)
+        await self._publish("global:notifications", message)
+    
+    def _create_message(self, event_type: str, data: dict) -> dict:
+        """Create standardized message envelope"""
+        return {
+            "type": event_type,
+            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "event_id": f"evt_{uuid4().hex[:12]}",
+            "data": data
+        }
+    
+    # Event-specific methods
+    
+    async def exam_completed(
+        self,
+        study_uid: str,
+        accession_number: str,
+        priority: str,
+        patient_name: str,
+        exam_type: str,
+        assigned_to: Optional[str] = None
+    ):
+        """Notify when exam is completed and ready for review"""
+        data = {
+            "study_uid": study_uid,
+            "accession_number": accession_number,
+            "priority": priority,
+            "patient_name": patient_name,
+            "exam_type": exam_type,
+            "assigned_to": assigned_to
+        }
+        
+        if assigned_to:
+            # Notify specific radiologist
+            await self.notify_user(assigned_to, "exam_completed", data)
+        else:
+            # Notify all radiologists
+            await self.notify_role("RADIOLOGIST", "exam_completed", data)
+    
+    async def worklist_updated(
+        self,
+        worklist_id: str,
+        action: str,
+        affected_exam: dict,
+        new_position: Optional[int] = None
+    ):
+        """Notify when worklist order changes"""
+        data = {
+            "worklist_id": worklist_id,
+            "action": action,
+            "affected_exam": affected_exam,
+            "new_position": new_position
+        }
+        
+        await self.notify_role("RADIOLOGIST", "worklist_updated", data)
+    
+    async def report_signed(
+        self,
+        report_id: str,
+        exam_id: str,
+        study_uid: str,
+        accession_number: str,
+        signed_by: str,
+        signed_by_user_id: str,
+        referring_physician_id: Optional[str] = None
+    ):
+        """Notify when report is signed"""
+        data = {
+            "report_id": report_id,
+            "exam_id": exam_id,
+            "study_uid": study_uid,
+            "accession_number": accession_number,
+            "signed_by": signed_by,
+            "signed_by_user_id": signed_by_user_id,
+            "signed_at": datetime.utcnow().isoformat() + "Z",
+            "report_status": "FINAL"
+        }
+        
+        if referring_physician_id:
+            # Notify referring physician
+            await self.notify_user(referring_physician_id, "report_signed", data)
+        
+        # Notify admins for audit
+        await self.notify_role("ADMIN", "report_signed", data)
+    
+    async def urgent_finding(
+        self,
+        study_uid: str,
+        accession_number: str,
+        finding_type: str,
+        confidence: float,
+        patient_name: str,
+        exam_type: str,
+        assigned_to: Optional[str] = None
+    ):
+        """Notify when AI detects urgent/critical finding"""
+        data = {
+            "study_uid": study_uid,
+            "accession_number": accession_number,
+            "priority": "P5",
+            "finding_type": finding_type,
+            "confidence": confidence,
+            "patient_name": patient_name,
+            "exam_type": exam_type,
+            "assigned_to": assigned_to
+        }
+        
+        if assigned_to:
+            # Notify assigned radiologist immediately
+            await self.notify_user(assigned_to, "urgent_finding", data)
+        
+        # Also notify all radiologists for escalation
+        await self.notify_role("RADIOLOGIST", "urgent_finding", data)
+        
+        # Notify admins for tracking
+        await self.notify_role("ADMIN", "urgent_finding", data)
+    
+    async def appointment_scheduled(
+        self,
+        appointment_id: str,
+        patient_name: str,
+        patient_id: str,
+        exam_type: str,
+        scheduled_datetime: str,
+        location: str
+    ):
+        """Notify when new appointment is scheduled"""
+        data = {
+            "appointment_id": appointment_id,
+            "patient_name": patient_name,
+            "patient_id": patient_id,
+            "exam_type": exam_type,
+            "scheduled_datetime": scheduled_datetime,
+            "location": location
+        }
+        
+        # Notify patient (if connected to patient portal)
+        await self.notify_user(patient_id, "appointment_scheduled", data)
+        
+        # Notify technicians
+        await self.notify_role("TECHNICIAN", "appointment_scheduled", data)
+    
+    async def patient_checked_in(
+        self,
+        appointment_id: str,
+        patient_name: str,
+        patient_id: str,
+        exam_type: str,
+        scheduled_time: str,
+        location: str,
+        assigned_tech_id: Optional[str] = None
+    ):
+        """Notify when patient checks in for appointment"""
+        data = {
+            "appointment_id": appointment_id,
+            "patient_name": patient_name,
+            "patient_id": patient_id,
+            "exam_type": exam_type,
+            "scheduled_time": scheduled_time,
+            "checked_in_at": datetime.utcnow().isoformat() + "Z",
+            "location": location
+        }
+        
+        if assigned_tech_id:
+            # Notify assigned technician
+            await self.notify_user(assigned_tech_id, "patient_checked_in", data)
+        
+        # Notify all technicians
+        await self.notify_role("TECHNICIAN", "patient_checked_in", data)
+
+# Global notification service instance
+notification_service = NotificationService()
+
+@app.on_event("startup")
+async def startup_notification_service():
+    await notification_service.connect()
+
+@app.on_event("shutdown")
+async def shutdown_notification_service():
+    await notification_service.disconnect()
+```
+
+### 7.4 Example Usage in Domain Services
+
+```python
+# app/services/exam_service.py
+from app.services.notification_service import notification_service
+
+class ExamService:
+    async def complete_exam(
+        self,
+        study_uid: str,
+        accession_number: str,
+        priority: str,
+        patient_name: str,
+        exam_type: str,
+        assigned_radiologist_id: Optional[str] = None
+    ):
+        """Mark exam as completed and notify radiologists"""
+        
+        # Update exam status in database
+        # ... database operations ...
+        
+        # Trigger real-time notification
+        await notification_service.exam_completed(
+            study_uid=study_uid,
+            accession_number=accession_number,
+            priority=priority,
+            patient_name=patient_name,
+            exam_type=exam_type,
+            assigned_to=assigned_radiologist_id
+        )
+        
+        logger.info(f"Exam completed: {accession_number}")
+```
+
+```python
+# app/services/ai_service.py
+from app.services.notification_service import notification_service
+
+class AIService:
+    async def process_urgent_finding(
+        self,
+        study_uid: str,
+        accession_number: str,
+        finding_type: str,
+        confidence: float,
+        patient_name: str,
+        exam_type: str
+    ):
+        """Process AI-detected urgent finding and escalate"""
+        
+        # Save finding to database
+        # ... database operations ...
+        
+        # Get assigned radiologist
+        assigned_radiologist_id = await self._get_assigned_radiologist(study_uid)
+        
+        # Trigger urgent notification
+        await notification_service.urgent_finding(
+            study_uid=study_uid,
+            accession_number=accession_number,
+            finding_type=finding_type,
+            confidence=confidence,
+            patient_name=patient_name,
+            exam_type=exam_type,
+            assigned_to=assigned_radiologist_id
+        )
+        
+        logger.warning(f"Urgent finding detected: {finding_type} in {accession_number}")
+```
+
+---
+
+## 8. Error Handling and Fault Tolerance
+
+### WebSocket Connection Errors
+
+**Error Code Standards:**
+
+| Code | Reason | Client Action |
+|------|--------|---------------|
+| 1000 | Normal closure | No action |
+| 1001 | Going away | Reconnect |
+| 4001 | Token expired | Re-authenticate |
+| 4002 | Invalid token | Re-authenticate |
+| 4003 | Rate limit exceeded | Backoff and reconnect |
+
+### Redis Unavailability
+
+**Fallback Strategy:**
+
+```python
+async def publish_with_fallback(channel: str, message: dict):
+    try:
+        # Primary: Publish to Redis
+        await redis.publish(channel, json.dumps(message))
+    
+    except aioredis.ConnectionError:
+        logger.error("Redis unavailable, queuing to PostgreSQL")
+        
+        # Fallback: Queue in PostgreSQL
+        await db.execute(
+            "INSERT INTO notification_queue (channel, message, created_at) VALUES ($1, $2, NOW())",
+            channel, json.dumps(message)
+        )
+        
+        # Background worker will retry when Redis available
+```
+
+**Recovery Process:**
+
+1. Redis connection lost
+2. Messages queued in PostgreSQL `notification_queue` table
+3. Background worker monitors Redis health
+4. When Redis recovers, worker publishes queued messages
+5. Messages delivered to reconnected clients
+
+### Message Delivery Failures
+
+**Retry Logic:**
+
+```python
+async def send_with_retry(websocket: WebSocket, message: dict, max_retries: int = 3):
+    for attempt in range(max_retries):
+        try:
+            await websocket.send_json(message)
+            return True
+        
+        except Exception as e:
+            if attempt == max_retries - 1:
+                logger.error(f"Failed to send message after {max_retries} attempts: {e}")
+                return False
+            
+            await asyncio.sleep(0.1 * (2 ** attempt))  # Exponential backoff
+    
+    return False
+```
+
+### Circuit Breaker Pattern
+
+**Prevent cascading failures:**
+
+```python
+from enum import Enum
+from datetime import datetime, timedelta
+
+class CircuitState(Enum):
+    CLOSED = "closed"  # Normal operation
+    OPEN = "open"      # Failing, reject requests
+    HALF_OPEN = "half_open"  # Testing recovery
+
+class CircuitBreaker:
+    def __init__(self, failure_threshold: int = 5, timeout: int = 60):
+        self.failure_threshold = failure_threshold
+        self.timeout = timeout
+        self.failure_count = 0
+        self.last_failure_time: Optional[datetime] = None
+        self.state = CircuitState.CLOSED
+    
+    async def call(self, func, *args, **kwargs):
+        if self.state == CircuitState.OPEN:
+            if datetime.utcnow() - self.last_failure_time > timedelta(seconds=self.timeout):
+                self.state = CircuitState.HALF_OPEN
+            else:
+                raise Exception("Circuit breaker open")
+        
+        try:
+            result = await func(*args, **kwargs)
+            
+            if self.state == CircuitState.HALF_OPEN:
+                self.state = CircuitState.CLOSED
+                self.failure_count = 0
+            
+            return result
+        
+        except Exception as e:
+            self.failure_count += 1
+            self.last_failure_time = datetime.utcnow()
+            
+            if self.failure_count >= self.failure_threshold:
+                self.state = CircuitState.OPEN
+            
+            raise e
+```
+
+---
+
+## 9. Performance Considerations
+
+### Latency Targets
+
+| Metric | Target | Measurement |
+|--------|--------|-------------|
+| End-to-end message delivery | <100ms | Event publish → Client receive |
+| WebSocket connection establishment | <500ms | Client connect → Authenticated |
+| Redis Pub/Sub propagation | <10ms | Publish → All subscribers notified |
+| Heartbeat interval | 30s | Ping-pong cycle |
+
+### Scalability Metrics
+
+**Vertical Scaling (per instance):**
+- 10,000 concurrent WebSocket connections
+- 1,000 messages/second throughput
+- <50MB memory per 1,000 connections
+
+**Horizontal Scaling:**
+- Linear scalability with Redis Pub/Sub
+- No shared state between instances
+- Load balancer distributes new connections
+
+### Optimization Techniques
+
+1. **Connection Pooling**: Reuse Redis connections across publishes
+2. **Batch Publishing**: Combine related events into single message
+3. **Message Compression**: Gzip large payloads (>1KB)
+4. **Lazy Unsubscribe**: Delay unsubscribe by 30s to handle reconnects
+5. **Local Caching**: Cache user roles to avoid repeated JWT decodes
+
+### Monitoring and Observability
+
+**Key Metrics:**
+
+```python
+# Prometheus metrics
+websocket_connections_total = Counter("websocket_connections_total", "Total WebSocket connections")
+websocket_messages_sent = Counter("websocket_messages_sent", "Total messages sent")
+websocket_message_latency = Histogram("websocket_message_latency_seconds", "Message delivery latency")
+redis_publish_errors = Counter("redis_publish_errors", "Redis publish failures")
+```
+
+**Logging:**
+
+```python
+logger.info(
+    "Message delivered",
+    extra={
+        "event_type": message["type"],
+        "channel": channel,
+        "latency_ms": latency,
+        "recipient_count": len(recipients)
+    }
+)
+```
+
+---
+
+## Deployment Considerations
+
+### Infrastructure Requirements
+
+- **Load Balancer**: Sticky sessions not required (stateless)
+- **Redis**: Single instance or cluster with Pub/Sub support
+- **FastAPI Instances**: 3+ for redundancy
+- **PostgreSQL**: For message queue fallback
+
+### Environment Variables
+
+```bash
+# Redis
+REDIS_URL=redis://redis:6379
+REDIS_MAX_CONNECTIONS=50
+
+# JWT
+JWT_SECRET_KEY=your-secret-key
+JWT_ALGORITHM=HS256
+
+# WebSocket
+WS_HEARTBEAT_INTERVAL=30
+WS_HEARTBEAT_TIMEOUT=60
+WS_MAX_CONNECTIONS_PER_USER=5
+
+# Performance
+MESSAGE_DELIVERY_TIMEOUT=5
+RETRY_MAX_ATTEMPTS=3
+```
+
+### Docker Compose Example
+
+```yaml
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --maxclients 10000 --timeout 0
+  
+  api:
+    build: .
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+    depends_on:
+      - redis
+    deploy:
+      replicas: 3
+    ports:
+      - "8000-8002:8000"
+```
+
+---
+
+## Summary
+
+This Real-Time Notification System architecture provides:
+
+✅ **Scalability**: Horizontal scaling via Redis Pub/Sub  
+✅ **Low Latency**: <100ms message delivery  
+✅ **Fault Tolerance**: Auto-reconnect, message queuing fallback  
+✅ **Security**: JWT authentication, role-based access  
+✅ **Production-Ready**: Complete FastAPI implementation with error handling  
+
+The system handles 6 event types (exam_completed, worklist_updated, report_signed, urgent_finding, appointment_scheduled, patient_checked_in) with room-based broadcasting (user-specific, role-based, global) and comprehensive connection lifecycle management.
