@@ -1,0 +1,636 @@
+{
+  "states": {
+    "initial": {
+      "description": "Initial state - patient lookup not performed yet",
+      "data": {
+        "patient_searched": false,
+        "patient_data": null,
+        "scheduled_exam": null,
+        "insurance_verified": false,
+        "eligibility_results": null,
+        "copay_collected": false,
+        "payment_data": null,
+        "consent_signed": false,
+        "consent_timestamp": null,
+        "checkin_completed": false,
+        "checkin_status": "pending"
+      },
+      "ui_state": {
+        "search_input": "",
+        "exam_details_visible": false,
+        "insurance_section_visible": false,
+        "eligibility_panel_visible": false,
+        "copay_section_visible": false,
+        "payment_receipt_visible": false,
+        "consent_section_visible": false,
+        "signature_status_visible": false,
+        "checkin_button_enabled": false,
+        "completion_messages_visible": false
+      }
+    },
+    "patient_found": {
+      "description": "Patient found in system - scheduled exam details displayed",
+      "data": {
+        "patient_searched": true,
+        "patient_data": {
+          "name": "Michael Chen",
+          "dob": "1978-11-05",
+          "mrn": "23456789",
+          "phone": "(555) 234-5678",
+          "email": "michael.chen@email.com"
+        },
+        "scheduled_exam": {
+          "exam_type": "CT Chest with Contrast",
+          "scheduled_date": "2026-05-12",
+          "scheduled_time": "09:30",
+          "modality_room": "CT Room 1",
+          "technologist": "Robert Smith",
+          "prep_required": true,
+          "prep_instructions": "NPO 4 hours before exam"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "Aetna",
+            "policy_number": "DEF456789",
+            "group_number": "GRP123",
+            "authorization_number": "AUTH789012"
+          }
+        },
+        "insurance_verified": false,
+        "eligibility_results": null,
+        "copay_collected": false,
+        "payment_data": null,
+        "consent_signed": false,
+        "consent_timestamp": null,
+        "checkin_completed": false,
+        "checkin_status": "in_progress"
+      },
+      "ui_state": {
+        "search_input": "Michael Chen",
+        "exam_details_visible": true,
+        "insurance_section_visible": true,
+        "eligibility_panel_visible": false,
+        "verify_button_enabled": true,
+        "copay_section_visible": false,
+        "payment_receipt_visible": false,
+        "consent_section_visible": false,
+        "signature_status_visible": false,
+        "checkin_button_enabled": false,
+        "completion_messages_visible": false
+      }
+    },
+    "demographics_complete": {
+      "description": "Patient demographics fully completed and validated - ready for insurance verification",
+      "data": {
+        "patient_searched": true,
+        "patient_data": {
+          "name": "Michael Chen",
+          "dob": "1978-11-05",
+          "mrn": "23456789",
+          "phone": "(555) 234-5678",
+          "email": "michael.chen@email.com",
+          "address": "789 Elm Street, Cityville, ST 45678"
+        },
+        "scheduled_exam": {
+          "exam_type": "CT Chest with Contrast",
+          "scheduled_date": "2026-05-12",
+          "scheduled_time": "09:30",
+          "modality_room": "CT Room 1",
+          "technologist": "Robert Smith",
+          "prep_required": true,
+          "prep_instructions": "NPO 4 hours before exam"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "Aetna",
+            "policy_number": "DEF456789",
+            "group_number": "GRP123",
+            "authorization_number": "AUTH789012"
+          }
+        },
+        "insurance_verified": false,
+        "eligibility_results": null,
+        "copay_collected": false,
+        "payment_data": null,
+        "consent_signed": false,
+        "consent_timestamp": null,
+        "checkin_completed": false,
+        "checkin_status": "demographics_complete"
+      },
+      "ui_state": {
+        "search_input": "Michael Chen",
+        "exam_details_visible": true,
+        "insurance_section_visible": true,
+        "eligibility_panel_visible": false,
+        "verify_button_enabled": true,
+        "demographics_complete_badge_visible": true,
+        "copay_section_visible": false,
+        "payment_receipt_visible": false,
+        "consent_section_visible": false,
+        "signature_status_visible": false,
+        "checkin_button_enabled": false,
+        "completion_messages_visible": false
+      }
+    },
+    "insurance_verified": {
+      "description": "Insurance eligibility verified - copay and consent sections enabled",
+      "data": {
+        "patient_searched": true,
+        "patient_data": {
+          "name": "Michael Chen",
+          "dob": "1978-11-05",
+          "mrn": "23456789",
+          "phone": "(555) 234-5678",
+          "email": "michael.chen@email.com"
+        },
+        "scheduled_exam": {
+          "exam_type": "CT Chest with Contrast",
+          "scheduled_date": "2026-05-12",
+          "scheduled_time": "09:30",
+          "modality_room": "CT Room 1",
+          "technologist": "Robert Smith",
+          "prep_required": true,
+          "prep_instructions": "NPO 4 hours before exam"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "Aetna",
+            "policy_number": "DEF456789",
+            "group_number": "GRP123",
+            "authorization_number": "AUTH789012"
+          }
+        },
+        "insurance_verified": true,
+        "eligibility_results": {
+          "coverage_status": "Active",
+          "coverage_status_color": "green",
+          "copay_amount": "$50.00",
+          "deductible_remaining": "$1,200.00",
+          "benefits_summary": "CT/MRI requires prior authorization. Radiology services covered at 80% after deductible.",
+          "authorization_required": true,
+          "authorization_number": "AUTH789012",
+          "verified_at": "2026-05-05T10:45:00Z",
+          "transaction_id": "HL7-271-20260505-104500"
+        },
+        "copay_collected": false,
+        "payment_data": null,
+        "consent_signed": false,
+        "consent_timestamp": null,
+        "checkin_completed": false,
+        "checkin_status": "in_progress"
+      },
+      "ui_state": {
+        "search_input": "Michael Chen",
+        "exam_details_visible": true,
+        "insurance_section_visible": true,
+        "eligibility_panel_visible": true,
+        "eligibility_status_badge": "Active",
+        "verify_button_enabled": false,
+        "copay_section_visible": true,
+        "copay_amount_display": "$50.00",
+        "payment_receipt_visible": false,
+        "consent_section_visible": true,
+        "signature_status_visible": true,
+        "signature_status": "Awaiting Signature",
+        "checkin_button_enabled": false,
+        "completion_messages_visible": false
+      }
+    },
+    "copay_collected": {
+      "description": "Copay payment collected - receipt displayed, waiting for consent",
+      "data": {
+        "patient_searched": true,
+        "patient_data": {
+          "name": "Michael Chen",
+          "dob": "1978-11-05",
+          "mrn": "23456789",
+          "phone": "(555) 234-5678",
+          "email": "michael.chen@email.com"
+        },
+        "scheduled_exam": {
+          "exam_type": "CT Chest with Contrast",
+          "scheduled_date": "2026-05-12",
+          "scheduled_time": "09:30",
+          "modality_room": "CT Room 1",
+          "technologist": "Robert Smith",
+          "prep_required": true,
+          "prep_instructions": "NPO 4 hours before exam"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "Aetna",
+            "policy_number": "DEF456789",
+            "group_number": "GRP123",
+            "authorization_number": "AUTH789012"
+          }
+        },
+        "insurance_verified": true,
+        "eligibility_results": {
+          "coverage_status": "Active",
+          "coverage_status_color": "green",
+          "copay_amount": "$50.00",
+          "deductible_remaining": "$1,200.00",
+          "benefits_summary": "CT/MRI requires prior authorization. Radiology services covered at 80% after deductible.",
+          "authorization_required": true,
+          "authorization_number": "AUTH789012",
+          "verified_at": "2026-05-05T10:45:00Z",
+          "transaction_id": "HL7-271-20260505-104500"
+        },
+        "copay_collected": true,
+        "payment_data": {
+          "transaction_id": "PAY-20260505-001",
+          "amount_paid": "$50.00",
+          "payment_method": "Credit Card",
+          "card_last_four": "4532",
+          "timestamp": "2026-05-05T10:50:00Z",
+          "collected_by": "Jessica Chen"
+        },
+        "consent_signed": false,
+        "consent_timestamp": null,
+        "checkin_completed": false,
+        "checkin_status": "in_progress"
+      },
+      "ui_state": {
+        "search_input": "Michael Chen",
+        "exam_details_visible": true,
+        "insurance_section_visible": true,
+        "eligibility_panel_visible": true,
+        "eligibility_status_badge": "Active",
+        "verify_button_enabled": false,
+        "copay_section_visible": true,
+        "copay_amount_display": "$50.00",
+        "collect_button_enabled": false,
+        "payment_receipt_visible": true,
+        "print_receipt_button_visible": true,
+        "consent_section_visible": true,
+        "signature_status_visible": true,
+        "signature_status": "Awaiting Signature",
+        "checkin_button_enabled": false,
+        "completion_messages_visible": false
+      }
+    },
+    "consent_signed": {
+      "description": "Digital consent signed - ready for check-in completion",
+      "data": {
+        "patient_searched": true,
+        "patient_data": {
+          "name": "Michael Chen",
+          "dob": "1978-11-05",
+          "mrn": "23456789",
+          "phone": "(555) 234-5678",
+          "email": "michael.chen@email.com"
+        },
+        "scheduled_exam": {
+          "exam_type": "CT Chest with Contrast",
+          "scheduled_date": "2026-05-12",
+          "scheduled_time": "09:30",
+          "modality_room": "CT Room 1",
+          "technologist": "Robert Smith",
+          "prep_required": true,
+          "prep_instructions": "NPO 4 hours before exam"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "Aetna",
+            "policy_number": "DEF456789",
+            "group_number": "GRP123",
+            "authorization_number": "AUTH789012"
+          }
+        },
+        "insurance_verified": true,
+        "eligibility_results": {
+          "coverage_status": "Active",
+          "coverage_status_color": "green",
+          "copay_amount": "$50.00",
+          "deductible_remaining": "$1,200.00",
+          "benefits_summary": "CT/MRI requires prior authorization. Radiology services covered at 80% after deductible.",
+          "authorization_required": true,
+          "authorization_number": "AUTH789012",
+          "verified_at": "2026-05-05T10:45:00Z",
+          "transaction_id": "HL7-271-20260505-104500"
+        },
+        "copay_collected": true,
+        "payment_data": {
+          "transaction_id": "PAY-20260505-001",
+          "amount_paid": "$50.00",
+          "payment_method": "Credit Card",
+          "card_last_four": "4532",
+          "timestamp": "2026-05-05T10:50:00Z",
+          "collected_by": "Jessica Chen"
+        },
+        "consent_signed": true,
+        "consent_timestamp": "2026-05-05T10:55:00Z",
+        "consent_signature_id": "SIG-20260505-001",
+        "checkin_completed": false,
+        "checkin_status": "ready"
+      },
+      "ui_state": {
+        "search_input": "Michael Chen",
+        "exam_details_visible": true,
+        "insurance_section_visible": true,
+        "eligibility_panel_visible": true,
+        "eligibility_status_badge": "Active",
+        "verify_button_enabled": false,
+        "copay_section_visible": true,
+        "copay_amount_display": "$50.00",
+        "collect_button_enabled": false,
+        "payment_receipt_visible": true,
+        "print_receipt_button_visible": true,
+        "consent_section_visible": true,
+        "signature_status_visible": true,
+        "signature_status": "Signed",
+        "signature_timestamp_visible": true,
+        "present_consent_button_enabled": false,
+        "checkin_button_enabled": true,
+        "checkin_button_highlighted": true,
+        "completion_messages_visible": false
+      }
+    },
+    "submitted": {
+      "description": "Check-in form submitted successfully - patient checked in and workflow automation triggered",
+      "data": {
+        "patient_searched": true,
+        "patient_data": {
+          "name": "Michael Chen",
+          "dob": "1978-11-05",
+          "mrn": "23456789",
+          "phone": "(555) 234-5678",
+          "email": "michael.chen@email.com"
+        },
+        "scheduled_exam": {
+          "exam_type": "CT Chest with Contrast",
+          "scheduled_date": "2026-05-12",
+          "scheduled_time": "09:30",
+          "modality_room": "CT Room 1",
+          "technologist": "Robert Smith",
+          "prep_required": true,
+          "prep_instructions": "NPO 4 hours before exam"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "Aetna",
+            "policy_number": "DEF456789",
+            "group_number": "GRP123",
+            "authorization_number": "AUTH789012"
+          }
+        },
+        "insurance_verified": true,
+        "eligibility_results": {
+          "coverage_status": "Active",
+          "coverage_status_color": "green",
+          "copay_amount": "$50.00",
+          "deductible_remaining": "$1,200.00",
+          "benefits_summary": "CT/MRI requires prior authorization. Radiology services covered at 80% after deductible.",
+          "authorization_required": true,
+          "authorization_number": "AUTH789012",
+          "verified_at": "2026-05-05T10:45:00Z",
+          "transaction_id": "HL7-271-20260505-104500"
+        },
+        "copay_collected": true,
+        "payment_data": {
+          "transaction_id": "PAY-20260505-001",
+          "amount_paid": "$50.00",
+          "payment_method": "Credit Card",
+          "card_last_four": "4532",
+          "timestamp": "2026-05-05T10:50:00Z",
+          "collected_by": "Jessica Chen"
+        },
+        "consent_signed": true,
+        "consent_timestamp": "2026-05-05T10:55:00Z",
+        "consent_signature_id": "SIG-20260505-001",
+        "checkin_completed": true,
+        "checkin_timestamp": "2026-05-05T11:00:00Z",
+        "checkin_status": "completed",
+        "workflow_automation": {
+          "dicom_mwl_pushed": true,
+          "technologist_notified": true,
+          "technologist_notification_method": "WebSocket",
+          "order_status_updated": true,
+          "new_order_status": "Patient Arrived"
+        }
+      },
+      "ui_state": {
+        "search_input": "Michael Chen",
+        "exam_details_visible": true,
+        "insurance_section_visible": true,
+        "eligibility_panel_visible": true,
+        "eligibility_status_badge": "Active",
+        "verify_button_enabled": false,
+        "copay_section_visible": true,
+        "copay_amount_display": "$50.00",
+        "collect_button_enabled": false,
+        "payment_receipt_visible": true,
+        "print_receipt_button_visible": true,
+        "consent_section_visible": true,
+        "signature_status_visible": true,
+        "signature_status": "Signed",
+        "signature_timestamp_visible": true,
+        "present_consent_button_enabled": false,
+        "checkin_button_enabled": false,
+        "checkin_button_highlighted": false,
+        "completion_messages_visible": true,
+        "success_badge_visible": true,
+        "notification_status_visible": true,
+        "worklist_status_visible": true
+      }
+    },
+    "insurance_verification_pending": {
+      "description": "Eligibility verification in progress - waiting for HL7 270/271 response",
+      "data": {
+        "patient_searched": true,
+        "patient_data": {
+          "name": "Michael Chen",
+          "dob": "1978-11-05",
+          "mrn": "23456789",
+          "phone": "(555) 234-5678",
+          "email": "michael.chen@email.com"
+        },
+        "scheduled_exam": {
+          "exam_type": "CT Chest with Contrast",
+          "scheduled_date": "2026-05-12",
+          "scheduled_time": "09:30",
+          "modality_room": "CT Room 1",
+          "technologist": "Robert Smith",
+          "prep_required": true,
+          "prep_instructions": "NPO 4 hours before exam"
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "Aetna",
+            "policy_number": "DEF456789",
+            "group_number": "GRP123",
+            "authorization_number": "AUTH789012"
+          }
+        },
+        "insurance_verified": false,
+        "eligibility_verification_in_progress": true,
+        "eligibility_results": null,
+        "copay_collected": false,
+        "payment_data": null,
+        "consent_signed": false,
+        "consent_timestamp": null,
+        "checkin_completed": false,
+        "checkin_status": "in_progress"
+      },
+      "ui_state": {
+        "search_input": "Michael Chen",
+        "exam_details_visible": true,
+        "insurance_section_visible": true,
+        "eligibility_panel_visible": false,
+        "verify_button_enabled": false,
+        "verification_spinner_visible": true,
+        "verification_status_badge": "Verification in Progress...",
+        "copay_section_visible": false,
+        "payment_receipt_visible": false,
+        "consent_section_visible": false,
+        "signature_status_visible": false,
+        "checkin_button_enabled": false,
+        "completion_messages_visible": false
+      }
+    },
+    "insurance_coverage_issue": {
+      "description": "Coverage issue detected - inactive or denied eligibility",
+      "data": {
+        "patient_searched": true,
+        "patient_data": {
+          "name": "Patricia Wilson",
+          "dob": "1990-02-18",
+          "mrn": "34567890",
+          "phone": "(555) 345-6789",
+          "email": "patricia.wilson@email.com"
+        },
+        "scheduled_exam": {
+          "exam_type": "MRI Lumbar Spine",
+          "scheduled_date": "2026-05-12",
+          "scheduled_time": "14:00",
+          "modality_room": "MRI Suite A",
+          "technologist": "TBD",
+          "prep_required": false,
+          "prep_instructions": ""
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "UnitedHealthcare",
+            "policy_number": "GHI789456",
+            "group_number": "GRP999",
+            "authorization_number": ""
+          }
+        },
+        "insurance_verified": true,
+        "eligibility_results": {
+          "coverage_status": "Inactive",
+          "coverage_status_color": "red",
+          "copay_amount": "N/A",
+          "deductible_remaining": "N/A",
+          "benefits_summary": "Coverage terminated on 2026-04-30. Patient may be responsible for full payment.",
+          "authorization_required": false,
+          "verified_at": "2026-05-05T11:10:00Z",
+          "transaction_id": "HL7-271-20260505-111000",
+          "issue_details": "Policy inactive as of 2026-04-30. Contact insurance provider or request self-pay."
+        },
+        "copay_collected": false,
+        "payment_data": null,
+        "consent_signed": false,
+        "consent_timestamp": null,
+        "checkin_completed": false,
+        "checkin_status": "blocked"
+      },
+      "ui_state": {
+        "search_input": "Patricia Wilson",
+        "exam_details_visible": true,
+        "insurance_section_visible": true,
+        "eligibility_panel_visible": true,
+        "eligibility_status_badge": "Coverage Issue",
+        "eligibility_error_message_visible": true,
+        "verify_button_enabled": true,
+        "copay_section_visible": false,
+        "payment_receipt_visible": false,
+        "consent_section_visible": false,
+        "signature_status_visible": false,
+        "checkin_button_enabled": false,
+        "completion_messages_visible": false,
+        "action_required_banner_visible": true,
+        "action_required_text": "Contact patient about insurance issue or proceed as self-pay"
+      }
+    },
+    "validation_errors": {
+      "description": "Form validation errors - missing required information",
+      "data": {
+        "patient_searched": true,
+        "patient_data": {
+          "name": "Jessica Thompson",
+          "dob": "1985-07-12",
+          "mrn": "45678901",
+          "phone": "",
+          "email": ""
+        },
+        "scheduled_exam": {
+          "exam_type": "X-Ray Chest",
+          "scheduled_date": "2026-05-12",
+          "scheduled_time": "11:00",
+          "modality_room": "X-Ray Room 1",
+          "technologist": "Maria Garcia",
+          "prep_required": false,
+          "prep_instructions": ""
+        },
+        "insurance_data": {
+          "primary": {
+            "provider": "",
+            "policy_number": "",
+            "group_number": "",
+            "authorization_number": ""
+          }
+        },
+        "insurance_verified": false,
+        "eligibility_results": null,
+        "copay_collected": false,
+        "payment_data": null,
+        "consent_signed": false,
+        "consent_timestamp": null,
+        "checkin_completed": false,
+        "checkin_status": "validation_errors",
+        "validation_errors": [
+          {
+            "field": "phone",
+            "message": "Patient phone number is required"
+          },
+          {
+            "field": "email",
+            "message": "Patient email is required"
+          },
+          {
+            "field": "insurance_provider",
+            "message": "Insurance provider information is missing"
+          }
+        ]
+      },
+      "ui_state": {
+        "search_input": "Jessica Thompson",
+        "exam_details_visible": true,
+        "insurance_section_visible": true,
+        "eligibility_panel_visible": false,
+        "verify_button_enabled": false,
+        "copay_section_visible": false,
+        "payment_receipt_visible": false,
+        "consent_section_visible": false,
+        "signature_status_visible": false,
+        "checkin_button_enabled": false,
+        "completion_messages_visible": false,
+        "validation_errors_visible": true,
+        "error_banner_visible": true,
+        "error_banner_text": "Missing required information. Please update patient demographics and insurance details.",
+        "phone_field_error": true,
+        "email_field_error": true,
+        "insurance_provider_error": true
+      }
+    }
+  },
+  "metadata": {
+    "screen_name": "screen_checkin",
+    "screen_title": "Digital Check-In Form",
+    "user_role": "Front Desk Administrator",
+    "total_states": 9,
+    "created_date": "2026-05-05",
+    "version": "1.0"
+  }
+}
