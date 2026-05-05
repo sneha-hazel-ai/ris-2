@@ -4109,3 +4109,1734 @@ function sendToDLQ(originalMessage, reason) {
 **Compliance:** HIPAA Security Rule § 164.312(b) - Audit Controls  
 **HL7 Standard Version:** 2.5  
 **Next Section:** Section 3 - DICOM Integration & PACS Workflow
+
+
+---
+
+# Section 3: DICOM Integration Service
+
+## 3.1 Architecture Overview
+
+### Summary
+
+The DICOM Integration Service provides enterprise-grade medical imaging capabilities through a comprehensive PACS (Picture Archiving and Communication System) architecture. Built on the Orthanc DICOM server with PostgreSQL indexing and tiered S3 storage, this service enables seamless integration with imaging modalities, worklist management, image storage, query/retrieve operations, and web-based viewing capabilities.
+
+### Key Capabilities
+
+**1. Modality Worklist (MWL) Management**
+- Automated MWL entry generation from scheduling system
+- C-FIND SCP for modality worklist queries
+- Real-time worklist updates and lifecycle management
+- Support for all major imaging modalities (CT, MRI, X-Ray, Ultrasound)
+
+**2. PACS Connectivity**
+- C-STORE SCP for receiving DICOM images from modalities
+- Storage Commitment (N-ACTION/N-EVENT-REPORT) for guaranteed delivery
+- C-FIND/C-MOVE for prior study queries and retrieval
+- Support for 8+ SOP classes across all modalities
+
+**3. Web-Based Image Access**
+- DICOM Web (WADO-RS) RESTful API
+- Osimis Web Viewer for browser-based image viewing
+- Integration with Reporting Service for radiologist workflow
+- Zero-footprint viewer deployment
+
+**4. Intelligent Storage Management**
+- Three-tier archival strategy (Hot/Warm/Cold)
+- Automated lifecycle management based on study age
+- 7-year legal retention compliance
+- Cost-optimized S3 storage with Glacier archival
+
+### System Components Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Enterprise RIS DICOM Architecture             │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                   │
+│   ┌──────────────┐         ┌──────────────┐                     │
+│   │  Scheduling  │────────▶│   Orthanc    │◀────┐              │
+│   │   Service    │  REST   │ DICOM Server │     │ C-FIND       │
+│   │  (Port 5003) │  API    │ (Port 4242)  │     │ (MWL Query)  │
+│   └──────────────┘         └──────────────┘     │              │
+│                                   │              │              │
+│                                   │ C-STORE      │              │
+│                                   │ (Images)     │              │
+│   ┌──────────────┐         ┌─────▼──────────┐   │   ┌─────────┴───────┐
+│   │     Exam     │◀────────│   PostgreSQL   │   └───│   CT Scanner    │
+│   │   Service    │ Webhook │   DICOM Index  │       │   MRI Scanner   │
+│   │  (Port 5004) │         │   + Metadata   │       │   X-Ray System  │
+│   └──────────────┘         └────────────────┘       └─────────────────┘
+│                                   │                           │
+│                                   │                           │
+│   ┌──────────────┐         ┌─────▼──────────┐               │
+│   │  Reporting   │  HTTP   │  File Storage  │               │
+│   │   Service    │ WADO-RS │  (S3 / Local)  │               │ C-MOVE
+│   │  (Port 5005) │◀────────│  Study Archive │               │ (Retrieve)
+│   └──────────────┘         └────────────────┘               │
+│         │                                                     │
+│         │ Embedded Viewer                                    ▼
+│         ▼                                          ┌──────────────────┐
+│   ┌──────────────┐                                │  PACS Workstation│
+│   │   Osimis     │                                │  (Radiologist)   │
+│   │ Web Viewer   │                                └──────────────────┘
+│   │  (Port 8042) │
+│   └──────────────┘
+│                                                                   │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Technology Stack
+
+| Component | Technology | Version | Purpose |
+|-----------|-----------|---------|---------|
+| DICOM Server | Orthanc | 1.12+ | DICOM SCP/SCU, MWL, Storage, Query/Retrieve |
+| Database | PostgreSQL | 15+ | DICOM metadata indexing |
+| Storage | AWS S3 / Local FS | - | DICOM file storage with tiered archival |
+| Web Viewer | Osimis Web Viewer | Latest | Browser-based DICOM image viewing |
+| DICOM Web | WADO-RS | - | HTTP-based image retrieval |
+| Webhook | FastAPI | 3.11+ | Async notification to Exam Service |
+
+### DICOM Services
+
+| Service | Type | Port | Protocol | Purpose |
+|---------|------|------|----------|---------|
+| Modality Worklist (MWL) | SCP | 4242 | C-FIND | Provide scheduled exams to modalities |
+| Storage | SCP | 4242 | C-STORE | Receive images from modalities |
+| Query/Retrieve | SCP | 4242 | C-FIND/C-MOVE | Query prior studies, retrieve images |
+| DICOM Web | HTTP | 8042 | WADO-RS | Web-based image access |
+| REST API | HTTP | 8042 | HTTP | Administrative and integration APIs |
+
+### Compliance and Standards
+
+**DICOM Standards:**
+- DICOM PS3.4 - Service Class Specifications (MWL, Storage, Query/Retrieve)
+- DICOM PS3.18 - Web Access to DICOM Objects (WADO-RS)
+- DICOM Conformance Statement for Orthanc 1.12+
+
+**Data Retention:**
+- **DICOM Images**: 7-year legal retention requirement
+- **Study Metadata**: Permanent retention in PostgreSQL
+- **Audit Logs**: All DICOM operations logged per HIPAA § 164.312(b)
+
+**Security:**
+- AE Title authentication for all DICOM connections
+- TLS 1.3 for web-based access (WADO-RS)
+- PHI protection through audit logging and access controls
+- Network isolation between modality and clinical networks
+
+---
+
+## 3.2 Modality Worklist (MWL) Generation
+
+### Overview
+
+The Modality Worklist (MWL) service acts as the bridge between the RIS scheduling system and imaging modalities. When an appointment is scheduled, the system automatically creates a DICOM MWL entry that allows the modality to query for scheduled exams, reducing manual data entry and preventing patient identification errors.
+
+### MWL Workflow
+
+```
+1. Appointment Scheduled
+   └─▶ Scheduling Service creates appointment record
+       └─▶ POST /api/mwl/entries (to Orthanc)
+           └─▶ MWL entry stored in PostgreSQL
+               └─▶ Modality queries MWL (C-FIND)
+                   └─▶ Technologist selects patient from worklist
+                       └─▶ Exam performed
+                           └─▶ Images sent via C-STORE
+                               └─▶ MWL entry marked complete
+```
+
+### REST API for MWL Entry Creation
+
+**Endpoint**: `POST /orthanc/modalities/worklist`
+
+**Request Payload** (from Scheduling Service):
+```json
+{
+  "accession_number": "ACC-2026-001",
+  "patient_id": "PAT-123456",
+  "patient_mrn": "123456",
+  "patient_name": "Doe^John",
+  "patient_dob": "19800101",
+  "patient_gender": "M",
+  "scheduled_datetime": "20260505120000",
+  "scheduled_station_ae_title": "MRI_ROOM_1",
+  "scheduled_station_name": "MRI Room 1",
+  "modality": "MR",
+  "requested_procedure_id": "RP-001",
+  "requested_procedure_description": "MRI Brain without contrast",
+  "study_instance_uid": "1.2.840.113619.2.55.3.2831180958.123.1234567890.1",
+  "referring_physician_name": "Smith^Jane^MD"
+}
+```
+
+**Response**:
+```json
+{
+  "status": "created",
+  "mwl_id": "MWL-2026-001",
+  "accession_number": "ACC-2026-001"
+}
+```
+
+**Python Implementation**:
+```python
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+import requests
+
+router = APIRouter(prefix="/mwl", tags=["mwl"])
+
+class MWLEntryCreate(BaseModel):
+    accession_number: str
+    patient_mrn: str
+    patient_name: str  # Format: Last^First
+    patient_dob: str   # Format: YYYYMMDD
+    patient_gender: str  # M/F/O
+    scheduled_datetime: str  # Format: YYYYMMDDHHMMSS
+    scheduled_station_ae_title: str
+    scheduled_station_name: str
+    modality: str
+    requested_procedure_id: str
+    requested_procedure_description: str
+    study_instance_uid: str
+    referring_physician_name: str
+
+@router.post("/entries")
+async def create_mwl_entry(
+    entry: MWLEntryCreate,
+    db = Depends(get_db)
+):
+    """Create MWL entry in Orthanc for modality query."""
+    
+    # Generate DICOM MWL file
+    dicom_tags = {
+        "0008,0050": entry.accession_number,  # AccessionNumber
+        "0010,0010": entry.patient_name,      # PatientName
+        "0010,0020": entry.patient_mrn,       # PatientID
+        "0010,0030": entry.patient_dob,       # PatientBirthDate
+        "0010,0040": entry.patient_gender,    # PatientSex
+        "0020,000D": entry.study_instance_uid,  # StudyInstanceUID
+        "0032,1060": entry.requested_procedure_description,  # RequestedProcedureDescription
+        "0040,1001": entry.requested_procedure_id,  # RequestedProcedureID
+        "0008,0090": entry.referring_physician_name,  # ReferringPhysicianName
+        "0040,0100": [{  # ScheduledProcedureStepSequence
+            "0008,0060": entry.modality,
+            "0040,0001": entry.scheduled_station_ae_title,
+            "0040,0010": entry.scheduled_station_name,
+            "0040,0002": entry.scheduled_datetime[:8],  # Date
+            "0040,0003": entry.scheduled_datetime[8:]   # Time
+        }]
+    }
+    
+    # Store in Orthanc MWL plugin
+    response = requests.post(
+        "http://orthanc:8042/modalities/worklist",
+        json=dicom_tags,
+        auth=("orthanc", os.getenv("ORTHANC_PASSWORD"))
+    )
+    
+    if response.status_code != 200:
+        raise HTTPException(status_code=500, detail="Failed to create MWL entry")
+    
+    # Store metadata in database
+    mwl_id = f"MWL-{entry.accession_number}"
+    await db.execute(
+        """
+        INSERT INTO mwl_entries (
+            mwl_id, accession_number, patient_mrn, study_uid,
+            scheduled_datetime, modality, station_ae_title, status, created_at
+        ) VALUES (
+            :mwl_id, :acc, :mrn, :study_uid, :scheduled, :modality, :ae_title, 'SCHEDULED', NOW()
+        )
+        """,
+        {
+            "mwl_id": mwl_id,
+            "acc": entry.accession_number,
+            "mrn": entry.patient_mrn,
+            "study_uid": entry.study_instance_uid,
+            "scheduled": entry.scheduled_datetime,
+            "modality": entry.modality,
+            "ae_title": entry.scheduled_station_ae_title
+        }
+    )
+    await db.commit()
+    
+    return {"status": "created", "mwl_id": mwl_id, "accession_number": entry.accession_number}
+```
+
+### Complete DICOM Tag Mappings
+
+| DICOM Tag | VR | Name | RIS Field | Required | Notes |
+|-----------|----|----- |-----------|----------|-------|
+| (0008,0050) | SH | AccessionNumber | accession_number | Yes | Unique identifier for order |
+| (0010,0010) | PN | PatientName | patient_name (Last^First) | Yes | Format: Doe^John |
+| (0010,0020) | LO | PatientID | patient_mrn | Yes | Medical Record Number |
+| (0010,0030) | DA | PatientBirthDate | patient_dob | Yes | Format: YYYYMMDD |
+| (0010,0040) | CS | PatientSex | patient_gender | Yes | M/F/O |
+| (0020,000D) | UI | StudyInstanceUID | study_instance_uid | Yes | Generated by RIS |
+| (0032,1060) | LO | RequestedProcedureDescription | exam_type | Yes | e.g., "MRI Brain w/o contrast" |
+| (0040,0100) | SQ | ScheduledProcedureStepSequence | - | Yes | Container for scheduled step |
+| (0040,0100).(0008,0060) | CS | Modality | modality | Yes | MR, CT, CR, DX, US, etc. |
+| (0040,0100).(0040,0001) | AE | ScheduledStationAETitle | station_ae_title | Yes | e.g., "MRI_ROOM_1" |
+| (0040,0100).(0040,0010) | SH | ScheduledStationName | station_name | No | e.g., "MRI Room 1" |
+| (0040,0100).(0040,0002) | DA | ScheduledProcedureStepStartDate | scheduled_date | Yes | Format: YYYYMMDD |
+| (0040,0100).(0040,0003) | TM | ScheduledProcedureStepStartTime | scheduled_time | Yes | Format: HHMMSS |
+| (0008,0090) | PN | ReferringPhysicianName | ordering_physician | No | Format: Last^First^MD |
+| (0040,1001) | SH | RequestedProcedureID | requested_procedure_id | Yes | Internal procedure ID |
+
+### MWL Entry Lifecycle
+
+**States**:
+- `SCHEDULED`: MWL entry created, waiting for modality query
+- `IN_PROGRESS`: Modality started exam (detected via MPPS or C-STORE)
+- `COMPLETED`: Images received, MWL entry archived
+- `CANCELLED`: Appointment cancelled, MWL entry removed
+
+**State Transition Implementation**:
+```python
+async def update_mwl_status(accession_number: str, status: str):
+    """Update MWL entry status based on exam progress."""
+    
+    if status == "IN_PROGRESS":
+        # Images being received
+        await db.execute(
+            """
+            UPDATE mwl_entries 
+            SET status = 'IN_PROGRESS', started_at = NOW() 
+            WHERE accession_number = :acc
+            """,
+            {"acc": accession_number}
+        )
+        
+    elif status == "COMPLETED":
+        # All images received, archive MWL entry
+        await db.execute(
+            """
+            UPDATE mwl_entries 
+            SET status = 'COMPLETED', completed_at = NOW() 
+            WHERE accession_number = :acc
+            """,
+            {"acc": accession_number}
+        )
+        # Remove from active MWL (modality won't see it anymore)
+        await remove_from_mwl_plugin(accession_number)
+        
+    elif status == "CANCELLED":
+        # Appointment cancelled
+        await db.execute(
+            """
+            UPDATE mwl_entries 
+            SET status = 'CANCELLED', cancelled_at = NOW() 
+            WHERE accession_number = :acc
+            """,
+            {"acc": accession_number}
+        )
+        await remove_from_mwl_plugin(accession_number)
+    
+    await db.commit()
+```
+
+### Modality Query (C-FIND) Examples
+
+**Modality sends C-FIND query** to retrieve worklist for MRI Room 1 on May 5, 2026:
+```
+C-FIND-RQ
+  AffectedSOPClassUID: 1.2.840.10008.5.1.4.31 (MWL Information Model)
+  Priority: MEDIUM
+  Dataset:
+    (0040,0100).ScheduledProcedureStepSequence
+      (0040,0001) ScheduledStationAETitle = "MRI_ROOM_1"
+      (0040,0002) ScheduledProcedureStepStartDate = "20260505"
+```
+
+**Orthanc responds with matching MWL entries**:
+```
+C-FIND-RSP (Pending)
+  Dataset:
+    (0008,0050) AccessionNumber = "ACC-2026-001"
+    (0010,0010) PatientName = "Doe^John"
+    (0010,0020) PatientID = "123456"
+    (0010,0030) PatientBirthDate = "19800101"
+    (0010,0040) PatientSex = "M"
+    (0020,000D) StudyInstanceUID = "1.2.840.113619..."
+    (0040,0100) ScheduledProcedureStepSequence
+      (0008,0060) Modality = "MR"
+      (0040,0001) ScheduledStationAETitle = "MRI_ROOM_1"
+      (0040,0002) ScheduledProcedureStepStartDate = "20260505"
+      (0040,0003) ScheduledProcedureStepStartTime = "120000"
+    (0032,1060) RequestedProcedureDescription = "MRI Brain without contrast"
+    (0008,0090) ReferringPhysicianName = "Smith^Jane^MD"
+
+C-FIND-RSP (Success)
+  Status: 0x0000 (Success)
+```
+
+---
+
+## 3.3 PACS Connectivity - Storage Services
+
+### Overview
+
+The Storage Service receives DICOM images from imaging modalities via the C-STORE protocol, indexes metadata in PostgreSQL, stores files in a tiered storage architecture, and provides Storage Commitment guarantees to ensure reliable image delivery.
+
+### C-STORE SCP Workflow
+
+```
+1. Modality completes exam
+2. Modality sends DICOM images via C-STORE to Orthanc (port 4242)
+3. Orthanc receives images and stores in filesystem/S3
+4. Orthanc indexes metadata in PostgreSQL
+5. Orthanc triggers webhook to Exam Service
+6. Exam Service updates exam status
+7. (Optional) Modality requests Storage Commitment
+8. Orthanc sends N-EVENT-REPORT confirming storage
+```
+
+### Supported SOP Classes
+
+| Modality | SOP Class UID | SOP Class Name |
+|----------|---------------|----------------|
+| CT | 1.2.840.10008.5.1.4.1.1.2 | CT Image Storage |
+| MRI | 1.2.840.10008.5.1.4.1.1.4 | MR Image Storage |
+| CR | 1.2.840.10008.5.1.4.1.1.1 | Computed Radiography Image Storage |
+| DX | 1.2.840.10008.5.1.4.1.1.1.1 | Digital X-Ray Image Storage - For Presentation |
+| US | 1.2.840.10008.5.1.4.1.1.6.1 | Ultrasound Image Storage |
+| MG | 1.2.840.10008.5.1.4.1.1.1.2 | Digital Mammography X-Ray Image Storage |
+| SR | 1.2.840.10008.5.1.4.1.1.88.11 | Basic Text SR |
+| SC | 1.2.840.10008.5.1.4.1.1.7 | Secondary Capture Image Storage |
+
+### Orthanc Storage Configuration
+
+**Configuration File** (`/etc/orthanc/orthanc.json`):
+```json
+{
+  "Name": "OUTPATIENT_RIS_ORTHANC",
+  "DicomAet": "ORTHANC",
+  "DicomPort": 4242,
+  "HttpPort": 8042,
+  
+  "DicomModalities": {
+    "MRI_ROOM_1": ["MRI_ROOM_1", "192.168.1.100", 4242],
+    "CT_ROOM_1": ["CT_ROOM_1", "192.168.1.101", 4242],
+    "XRAY_ROOM_1": ["XRAY_ROOM_1", "192.168.1.102", 4242]
+  },
+  
+  "DicomModalityStore": true,
+  "StorageDirectory": "/var/lib/orthanc/storage",
+  "StorageCompression": false,
+  "MaximumStorageSize": 1099511627776,
+  
+  "PostgreSQL": {
+    "EnableIndex": true,
+    "EnableStorage": false,
+    "Host": "postgres",
+    "Port": 5432,
+    "Database": "orthanc_db",
+    "Username": "orthanc_user",
+    "Password": "${ORTHANC_DB_PASSWORD}"
+  },
+  
+  "LuaScripts": ["/etc/orthanc/scripts/on-store-webhook.lua"],
+  
+  "Plugins": [
+    "/usr/share/orthanc/plugins/libModalityWorklist.so",
+    "/usr/share/orthanc/plugins/libDicomWeb.so",
+    "/usr/share/orthanc/plugins/libPostgreSQLIndex.so"
+  ],
+  
+  "StorageCommitmentReportsSize": 100,
+  "DicomCheckCalledAET": true,
+  "DicomAlwaysAllowEcho": true,
+  "DicomAlwaysAllowStore": false
+}
+```
+
+### Lua Webhook Script for Image Receipt Notification
+
+**File**: `/etc/orthanc/scripts/on-store-webhook.lua`
+```lua
+function OnStoredInstance(instanceId, tags, metadata, origin)
+   -- Extract study and series information
+   local studyInstanceUID = tags['StudyInstanceUID']
+   local seriesInstanceUID = tags['SeriesInstanceUID']
+   local accessionNumber = tags['AccessionNumber']
+   local patientID = tags['PatientID']
+   local modality = tags['Modality']
+   
+   -- Prepare webhook payload
+   local payload = {}
+   payload['event'] = 'DICOM_IMAGE_RECEIVED'
+   payload['instance_id'] = instanceId
+   payload['study_uid'] = studyInstanceUID
+   payload['series_uid'] = seriesInstanceUID
+   payload['accession_number'] = accessionNumber
+   payload['patient_mrn'] = patientID
+   payload['modality'] = modality
+   payload['timestamp'] = os.date("!%Y-%m-%dT%H:%M:%SZ")
+   
+   -- Send webhook to Exam Service
+   local response = HttpPost(
+      'http://exam-service:5004/api/exams/dicom-received',
+      DumpJson(payload, true),
+      { ['Content-Type'] = 'application/json' }
+   )
+   
+   PrintLog('Webhook sent for instance: ' .. instanceId .. ', response: ' .. response)
+end
+```
+
+### FastAPI Endpoint for DICOM Image Received Events
+
+**Exam Service Implementation**:
+```python
+from fastapi import APIRouter, HTTPException, Depends
+from pydantic import BaseModel
+import uuid
+
+router = APIRouter(prefix="/exams", tags=["exams"])
+
+class DicomImageReceivedEvent(BaseModel):
+    event: str
+    instance_id: str
+    study_uid: str
+    series_uid: str
+    accession_number: str
+    patient_mrn: str
+    modality: str
+    timestamp: str
+
+@router.post("/dicom-received")
+async def handle_dicom_image_received(
+    event: DicomImageReceivedEvent,
+    db = Depends(get_db)
+):
+    """Handle DICOM image received webhook from Orthanc."""
+    
+    # Find exam by accession number or study UID
+    exam = await db.fetch_one(
+        """
+        SELECT exam_id, appointment_id, images_received, status
+        FROM exams
+        WHERE accession_number = :acc OR study_uid = :study_uid
+        """,
+        {"acc": event.accession_number, "study_uid": event.study_uid}
+    )
+    
+    if not exam:
+        # Create new exam record if doesn't exist
+        exam_id = str(uuid.uuid4())
+        await db.execute(
+            """
+            INSERT INTO exams (
+                exam_id, study_uid, accession_number, modality,
+                images_received, status, created_at
+            ) VALUES (
+                :exam_id, :study_uid, :acc, :modality, 1, 'IN_PROGRESS', NOW()
+            )
+            """,
+            {
+                "exam_id": exam_id,
+                "study_uid": event.study_uid,
+                "acc": event.accession_number,
+                "modality": event.modality
+            }
+        )
+        
+        # Log audit entry
+        await log_audit_entry(
+            action="DICOM_IMAGE_RECEIVED",
+            resource_type="EXAM",
+            resource_id=exam_id,
+            phi_accessed=True,
+            metadata={"study_uid": event.study_uid, "patient_mrn": event.patient_mrn}
+        )
+        
+    else:
+        # Update existing exam
+        exam_id = exam["exam_id"]
+        await db.execute(
+            """
+            UPDATE exams
+            SET images_received = images_received + 1,
+                status = 'IN_PROGRESS',
+                updated_at = NOW()
+            WHERE exam_id = :exam_id
+            """,
+            {"exam_id": exam_id}
+        )
+        
+        # Update MWL status if first image
+        if exam["images_received"] == 0:
+            await update_mwl_status(event.accession_number, "IN_PROGRESS")
+    
+    await db.commit()
+    
+    # Trigger AI triage if this is the first image
+    if not exam or exam["images_received"] == 0:
+        await trigger_ai_triage(exam_id, event.study_uid)
+    
+    return {"status": "processed", "exam_id": exam_id}
+```
+
+### Storage Commitment (N-ACTION/N-EVENT-REPORT)
+
+Storage Commitment ensures that modalities receive confirmation that DICOM images have been permanently stored. This is critical for modalities that need to free local storage after transmission.
+
+**Storage Commitment Request** (from modality):
+```
+N-ACTION-RQ
+  AffectedSOPClassUID: 1.2.840.10008.1.20.1 (Storage Commitment Push Model)
+  ActionTypeID: 1 (Request Storage Commitment)
+  Dataset:
+    (0008,0016) SOPClassUID
+    (0008,0018) SOPInstanceUID
+    (0008,1190) ReferencedSOPSequence
+      (0008,1150) ReferencedSOPClassUID = "1.2.840.10008.5.1.4.1.1.2" (CT)
+      (0008,1155) ReferencedSOPInstanceUID = "1.2.840..."
+```
+
+**Storage Commitment Response** (from Orthanc):
+```
+N-EVENT-REPORT-RQ
+  AffectedSOPClassUID: 1.2.840.10008.1.20.1
+  EventTypeID: 1 (Storage Commitment Success)
+  Dataset:
+    (0008,1190) ReferencedSOPSequence
+      (0008,1150) ReferencedSOPClassUID = "1.2.840.10008.5.1.4.1.1.2"
+      (0008,1155) ReferencedSOPInstanceUID = "1.2.840..."
+```
+
+---
+
+## 3.4 PACS Connectivity - Query/Retrieve
+
+### Overview
+
+The Query/Retrieve service enables PACS workstations, radiologists, and external systems to search for prior studies and retrieve images. This is essential for comparison studies, clinical decision support, and continuity of care.
+
+### C-FIND Query Levels
+
+Orthanc supports the DICOM Patient Root Query/Retrieve Information Model with 4 hierarchical query levels:
+
+| Query Level | DICOM Tag (0008,0052) | Purpose |
+|-------------|-----------------------|---------|
+| PATIENT | PATIENT | Find all studies for a patient |
+| STUDY | STUDY | Find specific studies |
+| SERIES | SERIES | Find series within a study |
+| IMAGE | IMAGE | Find individual images |
+
+### PATIENT-Level Query
+
+**Use Case**: Find all studies for patient with MRN 123456
+
+**Query**:
+```
+C-FIND-RQ
+  AffectedSOPClassUID: 1.2.840.10008.5.1.4.1.2.2.1 (Patient Root Q/R - FIND)
+  Dataset:
+    (0008,0052) QueryRetrieveLevel = "PATIENT"
+    (0010,0020) PatientID = "123456"
+```
+
+**Response**:
+```
+C-FIND-RSP (Pending)
+  Dataset:
+    (0010,0010) PatientName = "Doe^John"
+    (0010,0020) PatientID = "123456"
+    (0010,0030) PatientBirthDate = "19800101"
+    (0010,0040) PatientSex = "M"
+
+C-FIND-RSP (Success)
+  Status: 0x0000 (Success)
+```
+
+**DICOM Tag Mappings** (PATIENT Level):
+
+| DICOM Tag | VR | Name | Description |
+|-----------|----|----- |-------------|
+| (0008,0052) | CS | QueryRetrieveLevel | Must be "PATIENT" |
+| (0010,0010) | PN | PatientName | Patient's full name |
+| (0010,0020) | LO | PatientID | Medical Record Number |
+| (0010,0030) | DA | PatientBirthDate | Format: YYYYMMDD |
+| (0010,0040) | CS | PatientSex | M/F/O |
+
+### STUDY-Level Query
+
+**Use Case**: Find MRI brain studies for patient 123456 in date range
+
+**Query**:
+```
+C-FIND-RQ
+  AffectedSOPClassUID: 1.2.840.10008.5.1.4.1.2.2.1
+  Dataset:
+    (0008,0052) QueryRetrieveLevel = "STUDY"
+    (0010,0020) PatientID = "123456"
+    (0008,0020) StudyDate = "20260401-20260505"
+    (0008,0061) ModalitiesInStudy = "MR"
+```
+
+**Response**:
+```
+C-FIND-RSP (Pending)
+  Dataset:
+    (0010,0010) PatientName = "Doe^John"
+    (0010,0020) PatientID = "123456"
+    (0020,000D) StudyInstanceUID = "1.2.840..."
+    (0008,0020) StudyDate = "20260505"
+    (0008,0030) StudyTime = "120000"
+    (0008,0050) AccessionNumber = "ACC-2026-001"
+    (0008,1030) StudyDescription = "MRI Brain without contrast"
+    (0008,0061) ModalitiesInStudy = "MR"
+    (0020,1206) NumberOfStudyRelatedSeries = "3"
+    (0020,1208) NumberOfStudyRelatedInstances = "200"
+
+C-FIND-RSP (Success)
+  Status: 0x0000 (Success)
+```
+
+**DICOM Tag Mappings** (STUDY Level):
+
+| DICOM Tag | VR | Name | Description |
+|-----------|----|----- |-------------|
+| (0008,0052) | CS | QueryRetrieveLevel | Must be "STUDY" |
+| (0010,0020) | LO | PatientID | Query key |
+| (0020,000D) | UI | StudyInstanceUID | Unique study identifier |
+| (0008,0020) | DA | StudyDate | Format: YYYYMMDD or range |
+| (0008,0030) | TM | StudyTime | Format: HHMMSS |
+| (0008,0050) | SH | AccessionNumber | Order identifier |
+| (0008,1030) | LO | StudyDescription | Exam description |
+| (0008,0061) | CS | ModalitiesInStudy | MR, CT, CR, etc. |
+| (0020,1206) | IS | NumberOfStudyRelatedSeries | Series count |
+| (0020,1208) | IS | NumberOfStudyRelatedInstances | Image count |
+
+### SERIES-Level Query
+
+**Use Case**: Find all series within a specific study
+
+**Query**:
+```
+C-FIND-RQ
+  Dataset:
+    (0008,0052) QueryRetrieveLevel = "SERIES"
+    (0020,000D) StudyInstanceUID = "1.2.840..."
+```
+
+**Response**:
+```
+C-FIND-RSP (Pending)
+  Dataset:
+    (0020,000E) SeriesInstanceUID = "1.2.840...001"
+    (0008,0060) Modality = "MR"
+    (0020,0011) SeriesNumber = "1"
+    (0008,103E) SeriesDescription = "T1 Axial"
+    (0020,1209) NumberOfSeriesRelatedInstances = "68"
+
+C-FIND-RSP (Pending)
+  Dataset:
+    (0020,000E) SeriesInstanceUID = "1.2.840...002"
+    (0008,0060) Modality = "MR"
+    (0020,0011) SeriesNumber = "2"
+    (0008,103E) SeriesDescription = "T2 Sagittal"
+    (0020,1209) NumberOfSeriesRelatedInstances = "64"
+
+C-FIND-RSP (Success)
+  Status: 0x0000 (Success)
+```
+
+**DICOM Tag Mappings** (SERIES Level):
+
+| DICOM Tag | VR | Name | Description |
+|-----------|----|----- |-------------|
+| (0008,0052) | CS | QueryRetrieveLevel | Must be "SERIES" |
+| (0020,000D) | UI | StudyInstanceUID | Query key |
+| (0020,000E) | UI | SeriesInstanceUID | Unique series identifier |
+| (0008,0060) | CS | Modality | MR, CT, etc. |
+| (0020,0011) | IS | SeriesNumber | Series number in study |
+| (0008,103E) | LO | SeriesDescription | Series description |
+| (0020,1209) | IS | NumberOfSeriesRelatedInstances | Image count |
+
+### IMAGE-Level Query
+
+**Use Case**: Find specific images within a series
+
+**Query**:
+```
+C-FIND-RQ
+  Dataset:
+    (0008,0052) QueryRetrieveLevel = "IMAGE"
+    (0020,000D) StudyInstanceUID = "1.2.840..."
+    (0020,000E) SeriesInstanceUID = "1.2.840...001"
+```
+
+**Response**:
+```
+C-FIND-RSP (Pending)
+  Dataset:
+    (0008,0018) SOPInstanceUID = "1.2.840...001.001"
+    (0020,0013) InstanceNumber = "1"
+    (0028,0010) Rows = "512"
+    (0028,0011) Columns = "512"
+
+C-FIND-RSP (Success)
+  Status: 0x0000 (Success)
+```
+
+**DICOM Tag Mappings** (IMAGE Level):
+
+| DICOM Tag | VR | Name | Description |
+|-----------|----|----- |-------------|
+| (0008,0052) | CS | QueryRetrieveLevel | Must be "IMAGE" |
+| (0020,000D) | UI | StudyInstanceUID | Query key |
+| (0020,000E) | UI | SeriesInstanceUID | Query key |
+| (0008,0018) | UI | SOPInstanceUID | Unique image identifier |
+| (0020,0013) | IS | InstanceNumber | Image number in series |
+
+### C-MOVE (Study Retrieval)
+
+The C-MOVE operation retrieves entire studies or series and sends them to a specified destination AE Title.
+
+**Move Request** (send study to PACS workstation):
+```
+C-MOVE-RQ
+  AffectedSOPClassUID: 1.2.840.10008.5.1.4.1.2.2.2 (Patient Root Q/R - MOVE)
+  MoveDestination: "PACS_WORKSTATION"
+  Dataset:
+    (0008,0052) QueryRetrieveLevel = "STUDY"
+    (0020,000D) StudyInstanceUID = "1.2.840..."
+```
+
+**Orthanc retrieves study and sends to destination**:
+```
+C-STORE-RQ → PACS_WORKSTATION
+  For each instance in study:
+    AffectedSOPClassUID: 1.2.840.10008.5.1.4.1.1.2 (CT)
+    AffectedSOPInstanceUID: "1.2.840..."
+    Dataset: [DICOM image data]
+```
+
+**Move Response**:
+```
+C-MOVE-RSP
+  Status: 0x0000 (Success)
+  NumberOfCompletedSuboperations: 200
+  NumberOfFailedSuboperations: 0
+  NumberOfWarningSuboperations: 0
+```
+
+**Python Client Example** (using pynetdicom):
+```python
+from pynetdicom import AE, QueryRetrievePresentationContexts
+from pynetdicom.sop_class import PatientRootQueryRetrieveInformationModelMove
+
+# Create Application Entity
+ae = AE()
+ae.requested_contexts = QueryRetrievePresentationContexts
+
+# Associate with Orthanc
+assoc = ae.associate('localhost', 4242, ae_title='ORTHANC')
+
+if assoc.is_established:
+    # Create C-MOVE dataset
+    ds = Dataset()
+    ds.QueryRetrieveLevel = 'STUDY'
+    ds.StudyInstanceUID = '1.2.840.113619.2.55.3.2831180958.123.1234567890.1'
+    
+    # Send C-MOVE request
+    responses = assoc.send_c_move(
+        ds,
+        'PACS_WORKSTATION',
+        PatientRootQueryRetrieveInformationModelMove
+    )
+    
+    for (status, identifier) in responses:
+        if status:
+            print(f'C-MOVE status: {status.Status}')
+    
+    assoc.release()
+```
+
+---
+
+## 3.5 DICOM Web (WADO-RS)
+
+### Overview
+
+DICOM Web provides HTTP-based access to DICOM studies, enabling modern web applications to retrieve images without requiring a DICOM network stack. This is essential for browser-based viewers and mobile applications.
+
+### WADO-RS Endpoints
+
+**Base URL**: `http://localhost:8042/dicom-web`
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/studies` | GET | Search for studies |
+| `/studies/{studyUID}` | GET | Retrieve study metadata |
+| `/studies/{studyUID}/metadata` | GET | Retrieve complete study metadata |
+| `/studies/{studyUID}/series` | GET | List series in study |
+| `/studies/{studyUID}/series/{seriesUID}` | GET | Retrieve series metadata |
+| `/studies/{studyUID}/series/{seriesUID}/instances` | GET | List instances in series |
+| `/studies/{studyUID}/series/{seriesUID}/instances/{instanceUID}` | GET | Retrieve instance |
+| `/studies/{studyUID}/series/{seriesUID}/instances/{instanceUID}/frames/{frameNumber}` | GET | Retrieve single frame |
+
+### Retrieve Study Metadata
+
+**Request**:
+```http
+GET /dicom-web/studies/1.2.840.113619.2.55.3.2831180958.123.1234567890.1/metadata
+Accept: application/dicom+json
+Authorization: Bearer <jwt_token>
+```
+
+**Response**:
+```json
+[
+  {
+    "00080005": {"vr": "CS", "Value": ["ISO_IR 100"]},
+    "00080020": {"vr": "DA", "Value": ["20260505"]},
+    "00080030": {"vr": "TM", "Value": ["120000"]},
+    "00080050": {"vr": "SH", "Value": ["ACC-2026-001"]},
+    "00080060": {"vr": "CS", "Value": ["MR"]},
+    "00080090": {"vr": "PN", "Value": [{"Alphabetic": "Smith^Jane^MD"}]},
+    "00081030": {"vr": "LO", "Value": ["MRI Brain without contrast"]},
+    "00100010": {"vr": "PN", "Value": [{"Alphabetic": "Doe^John"}]},
+    "00100020": {"vr": "LO", "Value": ["123456"]},
+    "00100030": {"vr": "DA", "Value": ["19800101"]},
+    "00100040": {"vr": "CS", "Value": ["M"]},
+    "0020000D": {"vr": "UI", "Value": ["1.2.840.113619.2.55.3.2831180958.123.1234567890.1"]},
+    "00201206": {"vr": "IS", "Value": ["3"]},
+    "00201208": {"vr": "IS", "Value": ["200"]}
+  }
+]
+```
+
+### Retrieve Instance (Image)
+
+**Request**:
+```http
+GET /dicom-web/studies/1.2.840.../series/1.2.840.../instances/1.2.840...
+Accept: multipart/related; type="application/dicom"
+Authorization: Bearer <jwt_token>
+```
+
+**Response**:
+```
+HTTP/1.1 200 OK
+Content-Type: multipart/related; type="application/dicom"; boundary=boundary123
+
+--boundary123
+Content-Type: application/dicom
+
+[Binary DICOM file data]
+--boundary123--
+```
+
+### Retrieve JPEG Frame (for Viewer)
+
+**Request**:
+```http
+GET /dicom-web/studies/1.2.840.../series/1.2.840.../instances/1.2.840.../frames/1
+Accept: image/jpeg
+Authorization: Bearer <jwt_token>
+```
+
+**Response**:
+```
+HTTP/1.1 200 OK
+Content-Type: image/jpeg
+
+[JPEG image data]
+```
+
+### Integration with Osimis Web Viewer
+
+**Embedding Viewer in Reporting Service UI**:
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DICOM Viewer - Outpatient RIS</title>
+    <script src="http://localhost:8042/osimis-viewer/libs/jquery.min.js"></script>
+    <script src="http://localhost:8042/osimis-viewer/app/app.js"></script>
+    <link rel="stylesheet" href="http://localhost:8042/osimis-viewer/app/app.css">
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; }
+        #dicom-viewer { width: 100vw; height: 100vh; }
+    </style>
+</head>
+<body>
+    <div id="dicom-viewer"></div>
+    
+    <script>
+        // Extract study UID from URL query params
+        const urlParams = new URLSearchParams(window.location.search);
+        const studyUID = urlParams.get('study_uid');
+        
+        // Initialize Osimis Viewer
+        $(document).ready(function() {
+            osimis.viewer.initialize({
+                containerId: 'dicom-viewer',
+                orthancUrl: 'http://localhost:8042',
+                studies: [studyUID],
+                plugins: ['osimis-worklist'],
+                
+                // Viewer configuration
+                config: {
+                    showInfoPanel: true,
+                    showToolbar: true,
+                    showAnnotations: true,
+                    enableMeasurements: true,
+                    enableWindowLeveling: true,
+                    enableZoom: true,
+                    enablePan: true,
+                    enableRotate: true
+                }
+            });
+        });
+        
+        // Handle viewer events
+        osimis.viewer.on('study-loaded', function(event) {
+            console.log('Study loaded:', event.studyUID);
+        });
+    </script>
+</body>
+</html>
+```
+
+### Custom Viewer with Cornerstone.js
+
+For lightweight integration or custom workflows, Cornerstone.js provides a minimal DICOM viewer:
+
+```javascript
+import cornerstone from 'cornerstone-core';
+import cornerstoneWADOImageLoader from 'cornerstone-wado-image-loader';
+import cornerstoneTools from 'cornerstone-tools';
+
+// Initialize WADO Image Loader
+cornerstoneWADOImageLoader.external.cornerstone = cornerstone;
+cornerstoneWADOImageLoader.configure({
+    beforeSend: function(xhr) {
+        // Add JWT authentication
+        const token = localStorage.getItem('jwt_token');
+        xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+    }
+});
+
+// Initialize Cornerstone Tools
+cornerstoneTools.external.cornerstone = cornerstone;
+cornerstoneTools.init();
+
+// Load and display image
+const element = document.getElementById('dicom-viewer');
+cornerstone.enable(element);
+
+// Construct WADO-RS URL
+const studyUID = '1.2.840.113619.2.55.3.2831180958.123.1234567890.1';
+const seriesUID = '1.2.840.113619.2.55.3.2831180958.123.1234567890.1.1';
+const instanceUID = '1.2.840.113619.2.55.3.2831180958.123.1234567890.1.1.1';
+const imageId = `wadouri:http://localhost:8042/dicom-web/studies/${studyUID}/series/${seriesUID}/instances/${instanceUID}`;
+
+cornerstone.loadImage(imageId).then(function(image) {
+    // Display image
+    cornerstone.displayImage(element, image);
+    
+    // Enable tools
+    const WwwcTool = cornerstoneTools.WwwcTool;
+    cornerstoneTools.addTool(WwwcTool);
+    cornerstoneTools.setToolActive('Wwwc', { mouseButtonMask: 1 });
+    
+    const ZoomTool = cornerstoneTools.ZoomTool;
+    cornerstoneTools.addTool(ZoomTool);
+    cornerstoneTools.setToolActive('Zoom', { mouseButtonMask: 2 });
+});
+```
+
+---
+
+## 3.6 Study Archival Strategy
+
+### Overview
+
+The Study Archival Strategy implements a three-tier storage architecture that balances performance, cost, and compliance requirements. Studies automatically transition through hot, warm, and cold tiers based on age, with retrieval workflows optimized for each tier.
+
+### Three-Tier Storage Architecture
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│                   DICOM Study Lifecycle                       │
+├──────────────────────────────────────────────────────────────┤
+│                                                                │
+│  Images Received                                              │
+│        │                                                       │
+│        ▼                                                       │
+│  ┌─────────────────┐                                          │
+│  │   HOT TIER      │  ← 0-90 days                            │
+│  │   Local SSD     │    Fast access (< 100ms)                │
+│  │   1TB capacity  │    Active studies                        │
+│  └────────┬────────┘                                          │
+│           │ Age > 90 days                                     │
+│           ▼                                                    │
+│  ┌─────────────────┐                                          │
+│  │   WARM TIER     │  ← 90 days - 2 years                    │
+│  │   AWS S3        │    Medium access (< 2 seconds)           │
+│  │   Standard      │    Recent priors                         │
+│  └────────┬────────┘                                          │
+│           │ Age > 2 years                                     │
+│           ▼                                                    │
+│  ┌─────────────────┐                                          │
+│  │   COLD TIER     │  ← 2-7 years                            │
+│  │   AWS S3        │    Slow access (minutes to hours)        │
+│  │   Glacier       │    Legal retention                       │
+│  └────────┬────────┘                                          │
+│           │ Age > 7 years                                     │
+│           ▼                                                    │
+│  ┌─────────────────┐                                          │
+│  │   PURGE         │  → Permanent deletion                    │
+│  │   (Optional)    │    With audit trail                      │
+│  └─────────────────┘                                          │
+│                                                                │
+└──────────────────────────────────────────────────────────────┘
+```
+
+### Archival Configuration
+
+```python
+ARCHIVAL_POLICY = {
+    "hot_tier": {
+        "storage": "local_ssd",
+        "path": "/var/lib/orthanc/storage",
+        "retention_days": 90,
+        "capacity_gb": 1024,
+        "access_time_ms": 100
+    },
+    "warm_tier": {
+        "storage": "aws_s3_standard",
+        "bucket": "ris-dicom-warm",
+        "retention_days": 730,  # 2 years
+        "access_time_seconds": 2
+    },
+    "cold_tier": {
+        "storage": "aws_s3_glacier",
+        "bucket": "ris-dicom-cold",
+        "retention_days": 2555,  # 7 years
+        "access_time_hours": 12
+    },
+    "purge_after_days": 2555  # 7 years legal retention
+}
+```
+
+### Daily Archival Job (Hot → Warm)
+
+**Cron Schedule**: Daily at 2:00 AM
+
+```python
+import asyncio
+from datetime import datetime, timedelta
+import boto3
+import requests
+
+s3_client = boto3.client('s3')
+
+async def archive_old_studies():
+    """Daily job to archive studies from hot to warm tier."""
+    
+    cutoff_date = datetime.utcnow() - timedelta(days=90)
+    
+    # Find studies older than 90 days in hot tier
+    studies = await db.fetch_all(
+        """
+        SELECT study_uid, study_date, storage_tier, file_path
+        FROM dicom_studies
+        WHERE study_date < :cutoff_date
+          AND storage_tier = 'HOT'
+        ORDER BY study_date ASC
+        LIMIT 100
+        """,
+        {"cutoff_date": cutoff_date}
+    )
+    
+    for study in studies:
+        try:
+            # Get all instances for this study from Orthanc
+            study_data = requests.get(
+                f"http://localhost:8042/studies/{study['study_uid']}/archive"
+            ).content
+            
+            # Upload to S3 Warm tier
+            s3_key = f"studies/{study['study_date'].year}/{study['study_date'].month}/{study['study_uid']}.zip"
+            s3_client.put_object(
+                Bucket='ris-dicom-warm',
+                Key=s3_key,
+                Body=study_data,
+                ServerSideEncryption='aws:kms',
+                StorageClass='STANDARD',
+                Metadata={
+                    'study-uid': study['study_uid'],
+                    'study-date': study['study_date'].isoformat()
+                }
+            )
+            
+            # Update database
+            await db.execute(
+                """
+                UPDATE dicom_studies
+                SET storage_tier = 'WARM',
+                    s3_bucket = 'ris-dicom-warm',
+                    s3_key = :s3_key,
+                    archived_at = NOW()
+                WHERE study_uid = :study_uid
+                """,
+                {"s3_key": s3_key, "study_uid": study['study_uid']}
+            )
+            
+            # Delete from local storage (Orthanc)
+            requests.delete(f"http://localhost:8042/studies/{study['study_uid']}")
+            
+            logger.info(f"Archived study {study['study_uid']} to warm tier")
+        
+        except Exception as e:
+            logger.error(f"Failed to archive study {study['study_uid']}: {str(e)}")
+    
+    await db.commit()
+```
+
+### Monthly Archival Job (Warm → Cold)
+
+**Cron Schedule**: Monthly on 1st at 3:00 AM
+
+```python
+async def archive_to_glacier():
+    """Monthly job to move warm tier to glacier."""
+    
+    cutoff_date = datetime.utcnow() - timedelta(days=730)  # 2 years
+    
+    studies = await db.fetch_all(
+        """
+        SELECT study_uid, s3_bucket, s3_key
+        FROM dicom_studies
+        WHERE study_date < :cutoff_date
+          AND storage_tier = 'WARM'
+        LIMIT 500
+        """,
+        {"cutoff_date": cutoff_date}
+    )
+    
+    for study in studies:
+        try:
+            # Transition to Glacier storage class
+            s3_client.copy_object(
+                CopySource={'Bucket': study['s3_bucket'], 'Key': study['s3_key']},
+                Bucket='ris-dicom-cold',
+                Key=study['s3_key'],
+                StorageClass='GLACIER',
+                ServerSideEncryption='aws:kms'
+            )
+            
+            # Delete from warm tier
+            s3_client.delete_object(
+                Bucket=study['s3_bucket'],
+                Key=study['s3_key']
+            )
+            
+            # Update database
+            await db.execute(
+                """
+                UPDATE dicom_studies
+                SET storage_tier = 'COLD',
+                    s3_bucket = 'ris-dicom-cold',
+                    glaciered_at = NOW()
+                WHERE study_uid = :study_uid
+                """,
+                {"study_uid": study['study_uid']}
+            )
+            
+            logger.info(f"Moved study {study['study_uid']} to glacier")
+        
+        except Exception as e:
+            logger.error(f"Failed to glacier study {study['study_uid']}: {str(e)}")
+    
+    await db.commit()
+```
+
+### Study Retrieval from Archive
+
+```python
+from fastapi import HTTPException
+
+async def retrieve_archived_study(study_uid: str) -> dict:
+    """Retrieve study from archive (warm or cold tier)."""
+    
+    # Get study metadata
+    study = await db.fetch_one(
+        "SELECT * FROM dicom_studies WHERE study_uid = :uid",
+        {"uid": study_uid}
+    )
+    
+    if not study:
+        raise HTTPException(status_code=404, detail="Study not found")
+    
+    if study["storage_tier"] == "HOT":
+        # Study in Orthanc, return immediately
+        return {
+            "status": "available",
+            "orthanc_url": f"http://localhost:8042/studies/{study_uid}",
+            "estimated_retrieval_time_seconds": 0
+        }
+    
+    elif study["storage_tier"] == "WARM":
+        # Retrieve from S3 Standard (fast)
+        study_data = s3_client.get_object(
+            Bucket=study["s3_bucket"],
+            Key=study["s3_key"]
+        )['Body'].read()
+        
+        # Re-import to Orthanc
+        requests.post(
+            "http://localhost:8042/instances",
+            data=study_data,
+            headers={'Content-Type': 'application/zip'}
+        )
+        
+        # Update database
+        await db.execute(
+            """
+            UPDATE dicom_studies
+            SET storage_tier = 'HOT',
+                retrieved_at = NOW()
+            WHERE study_uid = :uid
+            """,
+            {"uid": study_uid}
+        )
+        await db.commit()
+        
+        return {
+            "status": "retrieved",
+            "orthanc_url": f"http://localhost:8042/studies/{study_uid}",
+            "estimated_retrieval_time_seconds": 2
+        }
+    
+    elif study["storage_tier"] == "COLD":
+        # Initiate Glacier retrieval (slow)
+        s3_client.restore_object(
+            Bucket=study["s3_bucket"],
+            Key=study["s3_key"],
+            RestoreRequest={
+                'Days': 7,
+                'GlacierJobParameters': {
+                    'Tier': 'Expedited'  # Or 'Standard' (5-12 hours), 'Bulk' (12-48 hours)
+                }
+            }
+        )
+        
+        # Update database with retrieval request
+        await db.execute(
+            """
+            UPDATE dicom_studies
+            SET retrieval_requested_at = NOW(),
+                retrieval_status = 'PENDING'
+            WHERE study_uid = :uid
+            """,
+            {"uid": study_uid}
+        )
+        await db.commit()
+        
+        return {
+            "status": "retrieval_pending",
+            "estimated_retrieval_time_seconds": 3600,  # 1 hour for Expedited
+            "message": "Study is in cold storage. Retrieval initiated, estimated 1 hour."
+        }
+```
+
+### 7-Year Legal Retention Policy
+
+```python
+async def purge_expired_studies():
+    """Purge studies older than 7 years (legal retention complete)."""
+    
+    cutoff_date = datetime.utcnow() - timedelta(days=2555)  # 7 years
+    
+    studies = await db.fetch_all(
+        """
+        SELECT study_uid, s3_bucket, s3_key, storage_tier
+        FROM dicom_studies
+        WHERE study_date < :cutoff_date
+          AND storage_tier != 'PURGED'
+        LIMIT 100
+        """,
+        {"cutoff_date": cutoff_date}
+    )
+    
+    for study in studies:
+        try:
+            # Delete from S3 (if in warm/cold tier)
+            if study['s3_bucket'] and study['s3_key']:
+                s3_client.delete_object(
+                    Bucket=study['s3_bucket'],
+                    Key=study['s3_key']
+                )
+            
+            # Mark as purged (keep metadata for audit)
+            await db.execute(
+                """
+                UPDATE dicom_studies
+                SET storage_tier = 'PURGED',
+                    purged_at = NOW()
+                WHERE study_uid = :uid
+                """,
+                {"uid": study['study_uid']}
+            )
+            
+            # Log audit entry
+            await log_audit_entry(
+                action="DICOM_STUDY_PURGED",
+                resource_type="DICOM_STUDY",
+                resource_id=study['study_uid'],
+                phi_accessed=False,
+                metadata={
+                    "study_date": study['study_date'],
+                    "retention_period_days": 2555
+                }
+            )
+            
+            logger.info(f"Purged study {study['study_uid']} (7-year retention complete)")
+        
+        except Exception as e:
+            logger.error(f"Failed to purge study {study['study_uid']}: {str(e)}")
+    
+    await db.commit()
+```
+
+---
+
+## 3.7 Monitoring and Security
+
+### Overview
+
+Comprehensive monitoring and security controls ensure the DICOM service operates reliably and maintains HIPAA compliance. Prometheus metrics track performance and utilization, while multi-layered security controls protect PHI access.
+
+### Prometheus Metrics
+
+```python
+from prometheus_client import Counter, Gauge, Histogram
+
+# Storage metrics
+dicom_studies_total = Counter(
+    'dicom_studies_total',
+    'Total number of DICOM studies stored',
+    ['modality', 'storage_tier']
+)
+
+dicom_storage_bytes = Gauge(
+    'dicom_storage_bytes',
+    'Total DICOM storage in bytes',
+    ['storage_tier']
+)
+
+# Performance metrics
+dicom_store_duration = Histogram(
+    'dicom_store_duration_seconds',
+    'Time to store DICOM instance',
+    ['modality'],
+    buckets=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0]
+)
+
+dicom_query_duration = Histogram(
+    'dicom_query_duration_seconds',
+    'Time to execute DICOM query',
+    ['query_level'],
+    buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 5.0]
+)
+
+# MWL metrics
+mwl_entries_active = Gauge(
+    'mwl_entries_active',
+    'Number of active MWL entries'
+)
+
+mwl_queries_total = Counter(
+    'mwl_queries_total',
+    'Total MWL queries from modalities',
+    ['modality_ae_title']
+)
+
+# Archival metrics
+dicom_archival_jobs_total = Counter(
+    'dicom_archival_jobs_total',
+    'Total archival jobs executed',
+    ['source_tier', 'destination_tier', 'status']
+)
+
+dicom_retrieval_requests_total = Counter(
+    'dicom_retrieval_requests_total',
+    'Total study retrieval requests',
+    ['source_tier', 'status']
+)
+```
+
+### Health Check Endpoint
+
+```python
+from fastapi import APIRouter
+import requests
+import shutil
+
+router = APIRouter(prefix="/health", tags=["health"])
+
+@router.get("/dicom")
+async def dicom_health_check():
+    """Health check for DICOM services."""
+    
+    health_status = {
+        "status": "healthy",
+        "checks": {},
+        "timestamp": datetime.utcnow().isoformat()
+    }
+    
+    # Check Orthanc availability
+    try:
+        response = requests.get("http://localhost:8042/system", timeout=5)
+        health_status["checks"]["orthanc"] = {
+            "status": "up",
+            "version": response.json().get("Version"),
+            "database": response.json().get("DatabaseBackendPlugin")
+        }
+    except Exception as e:
+        health_status["status"] = "degraded"
+        health_status["checks"]["orthanc"] = {
+            "status": "down",
+            "error": str(e)
+        }
+    
+    # Check PostgreSQL connectivity
+    try:
+        await db.execute("SELECT 1")
+        health_status["checks"]["database"] = {"status": "up"}
+    except Exception as e:
+        health_status["status"] = "degraded"
+        health_status["checks"]["database"] = {
+            "status": "down",
+            "error": str(e)
+        }
+    
+    # Check storage capacity
+    try:
+        disk_usage = shutil.disk_usage("/var/lib/orthanc/storage")
+        used_percent = (disk_usage.used / disk_usage.total) * 100
+        
+        health_status["checks"]["storage"] = {
+            "status": "ok" if used_percent < 90 else "warning",
+            "used_percent": round(used_percent, 2),
+            "free_gb": round(disk_usage.free / (1024**3), 2),
+            "total_gb": round(disk_usage.total / (1024**3), 2)
+        }
+        
+        if used_percent >= 90:
+            health_status["status"] = "degraded"
+    
+    except Exception as e:
+        health_status["checks"]["storage"] = {
+            "status": "unknown",
+            "error": str(e)
+        }
+    
+    # Check MWL service
+    try:
+        mwl_count = await db.fetch_val(
+            "SELECT COUNT(*) FROM mwl_entries WHERE status = 'SCHEDULED'"
+        )
+        health_status["checks"]["mwl"] = {
+            "status": "up",
+            "active_entries": mwl_count
+        }
+    except Exception as e:
+        health_status["checks"]["mwl"] = {
+            "status": "unknown",
+            "error": str(e)
+        }
+    
+    # Check S3 connectivity
+    try:
+        s3_client.head_bucket(Bucket='ris-dicom-warm')
+        health_status["checks"]["s3"] = {"status": "up"}
+    except Exception as e:
+        health_status["checks"]["s3"] = {
+            "status": "down",
+            "error": str(e)
+        }
+    
+    return health_status
+```
+
+### DICOM Network Security
+
+**AE Title Authentication Configuration**:
+```json
+{
+  "RegisteredAETitles": ["ORTHANC"],
+  "DicomCheckCalledAET": true,
+  "DicomAlwaysAllowEcho": true,
+  "DicomAlwaysAllowStore": false,
+  
+  "DicomModalities": {
+    "MRI_ROOM_1": {
+      "AET": "MRI_ROOM_1",
+      "Host": "192.168.1.100",
+      "Port": 4242,
+      "AllowEcho": true,
+      "AllowFind": true,
+      "AllowMove": true,
+      "AllowStore": true
+    },
+    "CT_ROOM_1": {
+      "AET": "CT_ROOM_1",
+      "Host": "192.168.1.101",
+      "Port": 4242,
+      "AllowEcho": true,
+      "AllowFind": true,
+      "AllowMove": true,
+      "AllowStore": true
+    },
+    "PACS_WORKSTATION": {
+      "AET": "PACS_WORKSTATION",
+      "Host": "192.168.2.50",
+      "Port": 4242,
+      "AllowEcho": true,
+      "AllowFind": true,
+      "AllowMove": true,
+      "AllowStore": false
+    }
+  }
+}
+```
+
+**Network Isolation**:
+- Modalities on isolated VLAN (192.168.1.0/24)
+- PACS workstations on separate VLAN (192.168.2.0/24)
+- Orthanc server bridges both networks with firewall rules
+- No direct connectivity between modalities and clinical systems
+
+### PHI Protection and Audit Logging
+
+```python
+async def log_dicom_access(
+    user_id: str,
+    action: str,
+    study_uid: str,
+    patient_mrn: str,
+    ip_address: str
+):
+    """Log DICOM access for HIPAA compliance."""
+    
+    await db.execute(
+        """
+        INSERT INTO audit_logs (
+            audit_id, timestamp, user_id, action, resource_type,
+            resource_id, phi_accessed, ip_address, result, metadata
+        ) VALUES (
+            :audit_id, NOW(), :user_id, :action, 'DICOM_STUDY',
+            :study_uid, true, :ip_address, 'SUCCESS',
+            jsonb_build_object('patient_mrn', :patient_mrn)
+        )
+        """,
+        {
+            "audit_id": str(uuid.uuid4()),
+            "user_id": user_id,
+            "action": action,
+            "study_uid": study_uid,
+            "patient_mrn": patient_mrn,
+            "ip_address": ip_address
+        }
+    )
+    await db.commit()
+```
+
+**Audited DICOM Operations**:
+- `DICOM_IMAGE_RECEIVED` - Image stored from modality
+- `DICOM_STUDY_VIEWED` - Study accessed via web viewer
+- `DICOM_STUDY_QUERIED` - C-FIND query executed
+- `DICOM_STUDY_RETRIEVED` - C-MOVE retrieval executed
+- `DICOM_STUDY_ARCHIVED` - Study moved to warm/cold tier
+- `DICOM_STUDY_RETRIEVED_FROM_ARCHIVE` - Study restored from archive
+- `DICOM_STUDY_PURGED` - Study deleted after retention period
+
+### Security Best Practices
+
+**1. Access Control**
+```python
+@router.get("/studies/{study_uid}")
+async def get_study(
+    study_uid: str,
+    current_user = Depends(get_current_user)
+):
+    """Get study metadata with access control."""
+    
+    # Verify user has role to access DICOM studies
+    if current_user.role not in ['radiologist', 'physician', 'admin']:
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+    
+    # Get study
+    study = await db.fetch_one(
+        "SELECT * FROM dicom_studies WHERE study_uid = :uid",
+        {"uid": study_uid}
+    )
+    
+    if not study:
+        raise HTTPException(status_code=404, detail="Study not found")
+    
+    # Log access
+    await log_dicom_access(
+        user_id=current_user.user_id,
+        action="DICOM_STUDY_VIEWED",
+        study_uid=study_uid,
+        patient_mrn=study["patient_mrn"],
+        ip_address=request.client.host
+    )
+    
+    return study
+```
+
+**2. TLS for DICOM Web**
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name dicom.outpatientris.example.com;
+    
+    ssl_certificate /etc/ssl/certs/dicom.crt;
+    ssl_certificate_key /etc/ssl/private/dicom.key;
+    ssl_protocols TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    
+    location /dicom-web/ {
+        proxy_pass http://localhost:8042/dicom-web/;
+        proxy_set_header Authorization $http_authorization;
+        proxy_pass_header Authorization;
+    }
+}
+```
+
+**3. Rate Limiting**
+```python
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
+limiter = Limiter(key_func=get_remote_address)
+
+@app.get("/dicom-web/studies")
+@limiter.limit("100/minute")
+async def search_studies(request: Request):
+    """Search studies with rate limiting."""
+    # Implementation
+    pass
+```
+
+---
+
+## End of Section 3
+
+**Document Version:** 1.0  
+**Last Updated:** 2026-05-05  
+**Compliance:** HIPAA Security Rule § 164.312(b) - Audit Controls  
+**DICOM Standard Version:** DICOM PS3.4-2023d  
+**Next Section:** Section 4 - AI/ML Integration & Triage System
