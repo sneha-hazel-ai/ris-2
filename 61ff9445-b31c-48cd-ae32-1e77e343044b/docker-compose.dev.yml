@@ -1,0 +1,284 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:14-alpine
+    container_name: ris-postgres
+    environment:
+      POSTGRES_DB: ris_db
+      POSTGRES_USER: ris_user
+      POSTGRES_PASSWORD: ris_dev_password
+      POSTGRES_HOST_AUTH_METHOD: md5
+    ports:
+      - "4532:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ris_user -d ris_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ris-network
+
+  # Redis Cache & Pub/Sub
+  redis:
+    image: redis:7-alpine
+    container_name: ris-redis
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ris-network
+
+  # RabbitMQ Message Queue
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: ris-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ris_user
+      RABBITMQ_DEFAULT_PASS: ris_dev_password
+    ports:
+      - "5672:5672"   # AMQP port
+      - "15672:15672" # Management UI
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ris-network
+
+  # RIS Core API (Backend)
+  ris-core-api:
+    build:
+      context: ./impl/backend
+      dockerfile: Dockerfile
+      target: development
+    container_name: ris-core-api
+    environment:
+      # Application
+      APP_ENV: development
+      SERVER_PORT: 8080
+      
+      # Database
+      DATABASE_URL: postgresql://ris_user:ris_dev_password@postgres:5432/ris_db
+      DB_ENCRYPTION_KEY: dev_encryption_key_32_bytes_base64
+      COLUMN_ENCRYPTION_KEY: dev_column_encryption_key_32_bytes
+      
+      # Redis
+      REDIS_URL: redis://redis:6379
+      
+      # RabbitMQ
+      RABBITMQ_URL: amqp://ris_user:ris_dev_password@rabbitmq:5672
+      
+      # HL7 Integration
+      HL7_EMR_HOST: mock-server
+      HL7_EMR_PORT: 4080
+      HL7_LISTEN_PORT: 2575
+      
+      # DICOM Configuration
+      DICOM_AE_TITLE: RIS_DEV_AE
+      DICOM_LISTEN_PORT: 11112
+      PACS_AE_TITLE: PACS_MOCK_AE
+      PACS_HOST: pacs-simulator
+      PACS_PORT: 11112
+      PACS_URL: http://pacs-simulator:4536/viewer
+      
+      # AI Services (Mock)
+      AI_APPROPRIATENESS_API_KEY: dev_mock_key
+      AI_APPROPRIATENESS_URL: http://ai-service-mock:8080/api/appropriateness
+      AI_TRIAGE_API_KEY: dev_mock_key
+      AI_TRIAGE_URL: http://ai-service-mock:8080/api/triage
+      AI_CODING_API_KEY: dev_mock_key
+      AI_CODING_URL: http://ai-service-mock:8080/api/coding
+      VOICE_SERVICE_URL: ws://ai-service-mock:8080/transcribe
+      VOICE_API_KEY: dev_mock_key
+      
+      # Insurance Eligibility (Mock)
+      INSURANCE_API_URL: http://mock-server:1080/eligibility
+      INSURANCE_API_KEY: dev_mock_key
+      
+      # Security
+      JWT_SECRET: dev_jwt_secret_key_64_bytes_base64_encoded
+      JWT_EXPIRATION: 15m
+      REFRESH_TOKEN_EXPIRATION: 7d
+    ports:
+      - "4100:8080"
+    volumes:
+      - ./impl/backend:/app
+      - backend_cache:/root/.m2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - ris-network
+
+  # HL7 Adapter Service
+  hl7-adapter:
+    build:
+      context: ./impl/backend
+      dockerfile: Dockerfile.hl7-adapter
+      target: development
+    container_name: ris-hl7-adapter
+    environment:
+      APP_ENV: development
+      HL7_LISTEN_PORT: 2575
+      HL7_EMR_HOST: mock-server
+      HL7_EMR_PORT: 4080
+      DATABASE_URL: postgresql://ris_user:ris_dev_password@postgres:5432/ris_db
+      RABBITMQ_URL: amqp://ris_user:ris_dev_password@rabbitmq:5672
+    ports:
+      - "4533:2575"
+    volumes:
+      - ./impl/backend:/app
+      - hl7_archive:/var/hl7/archive
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ris-network
+
+  # DICOM Service
+  dicom-service:
+    build:
+      context: ./impl/backend
+      dockerfile: Dockerfile.dicom-service
+      target: development
+    container_name: ris-dicom-service
+    environment:
+      APP_ENV: development
+      DICOM_AE_TITLE: RIS_DEV_AE
+      DICOM_LISTEN_PORT: 11112
+      PACS_AE_TITLE: PACS_MOCK_AE
+      PACS_HOST: pacs-simulator
+      PACS_PORT: 11112
+      DATABASE_URL: postgresql://ris_user:ris_dev_password@postgres:5432/ris_db
+      REDIS_URL: redis://redis:6379
+      CORE_API_URL: http://ris-core-api:8080
+    ports:
+      - "4534:11112"
+    volumes:
+      - ./impl/backend:/app
+      - dicom_temp:/var/dicom/temp
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ris-network
+
+  # AI Service Mock
+  ai-service-mock:
+    image: mockserver/mockserver:latest
+    container_name: ris-ai-mock
+    environment:
+      MOCKSERVER_PROPERTY_FILE: /config/mockserver.properties
+      MOCKSERVER_INITIALIZATION_JSON_PATH: /config/ai-expectations.json
+    ports:
+      - "4535:1080"
+    volumes:
+      - ./mock-configs/ai-expectations.json:/config/ai-expectations.json:ro
+      - ./mock-configs/mockserver.properties:/config/mockserver.properties:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:1080/mockserver/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ris-network
+
+  # PACS Simulator (DICOM + Web Viewer)
+  pacs-simulator:
+    image: dcm4che/dcm4chee-arc-psql:5.31.0
+    container_name: ris-pacs-simulator
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: pacsdb
+      POSTGRES_USER: ris_user
+      POSTGRES_PASSWORD: ris_dev_password
+      WILDFLY_ADMIN_USER: admin
+      WILDFLY_ADMIN_PASSWORD: admin
+      AE_TITLE: PACS_MOCK_AE
+      DICOM_PORT: 11112
+    ports:
+      - "4536:8080"  # Web interface
+      - "11113:11112" # DICOM port (avoiding conflict with dicom-service)
+    volumes:
+      - pacs_storage:/storage
+      - pacs_database:/var/lib/postgresql/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - ris-network
+
+  # Mock Server (External APIs: EMR, Insurance, etc.)
+  mock-server:
+    image: mockserver/mockserver:latest
+    container_name: ris-mock-server
+    environment:
+      MOCKSERVER_PROPERTY_FILE: /config/mockserver.properties
+      MOCKSERVER_INITIALIZATION_JSON_PATH: /config/external-expectations.json
+    ports:
+      - "4080:1080"
+    volumes:
+      - ./mock-configs/external-expectations.json:/config/external-expectations.json:ro
+      - ./mock-configs/mockserver.properties:/config/mockserver.properties:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:1080/mockserver/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ris-network
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+  backend_cache:
+    driver: local
+  hl7_archive:
+    driver: local
+  dicom_temp:
+    driver: local
+  pacs_storage:
+    driver: local
+  pacs_database:
+    driver: local
+
+networks:
+  ris-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
