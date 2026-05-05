@@ -1,5 +1,1581 @@
 {
-  "items": [],
+  "items": [
+    {
+      "id": "order-entity",
+      "description": "Orders entity model with SQLAlchemy ORM",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/order-service/app/models/order.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "appointment-entity",
+      "description": "Appointments entity model with SQLAlchemy ORM",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/scheduling-service/app/models/appointment.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "patient-entity",
+      "description": "Patients entity model with SQLAlchemy ORM",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/patient-service/app/models/patient.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "exam-entity",
+      "description": "Exams entity model with SQLAlchemy ORM",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/exam-service/app/models/exam.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "report-entity",
+      "description": "Reports entity model with SQLAlchemy ORM",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/reporting-service/app/models/report.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "invoice-entity",
+      "description": "Invoices entity model with SQLAlchemy ORM",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/billing-service/app/models/invoice.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "invoice-line-item-entity",
+      "description": "Invoice line items entity model with SQLAlchemy ORM",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/billing-service/app/models/invoice_line_item.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "cpt-code-entity",
+      "description": "CPT codes entity model with SQLAlchemy ORM",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/billing-service/app/models/cpt_code.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "icd10-code-entity",
+      "description": "ICD-10 codes entity model with SQLAlchemy ORM",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/billing-service/app/models/icd10_code.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "user-entity",
+      "description": "Users entity model with SQLAlchemy ORM",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/auth-service/app/models/user.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "audit-log-entity",
+      "description": "Audit logs entity model with SQLAlchemy ORM",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/auth-service/app/models/audit_log.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "insurance-entity",
+      "description": "Insurance entity model with SQLAlchemy ORM",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/patient-service/app/models/insurance.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "order-create-endpoint",
+      "description": "POST /api/v1/orders - Create order with AI appropriateness check",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/order-service/app/routes/orders.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/order-service/app/routes/orders.py",
+            "pattern": "@router.post"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "order-get-endpoint",
+      "description": "GET /api/v1/orders/{order_id} - Get order by ID",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/order-service/app/routes/orders.py",
+            "pattern": "@router.get.*order_id"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "order-status-endpoint",
+      "description": "PUT /api/v1/orders/{order_id}/status - Update order status",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/order-service/app/routes/orders.py",
+            "pattern": "@router.put.*status"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "order-list-endpoint",
+      "description": "GET /api/v1/orders - Search/list orders",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/order-service/app/routes/orders.py",
+            "pattern": "@router.get.*\"/\""
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "order-hl7-endpoint",
+      "description": "POST /api/v1/orders/{order_id}/hl7 - Generate HL7 ORM message",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/order-service/app/routes/orders.py",
+            "pattern": "@router.post.*hl7"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "patient-create-endpoint",
+      "description": "POST /api/v1/patients - Create patient",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/patient-service/app/routes/patients.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/patient-service/app/routes/patients.py",
+            "pattern": "@router.post"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "patient-get-endpoint",
+      "description": "GET /api/v1/patients/{patient_id} - Get patient by ID",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/patient-service/app/routes/patients.py",
+            "pattern": "@router.get.*patient_id"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "patient-update-endpoint",
+      "description": "PUT /api/v1/patients/{patient_id} - Update patient",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/patient-service/app/routes/patients.py",
+            "pattern": "@router.put.*patient_id"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "patient-search-endpoint",
+      "description": "GET /api/v1/patients/search - Search patients",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/patient-service/app/routes/patients.py",
+            "pattern": "@router.get.*search"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "appointment-slots-endpoint",
+      "description": "GET /api/v1/appointments/slots - Query available slots",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/scheduling-service/app/routes/appointments.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/scheduling-service/app/routes/appointments.py",
+            "pattern": "@router.get.*slots"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "appointment-create-endpoint",
+      "description": "POST /api/v1/appointments - Create appointment",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/scheduling-service/app/routes/appointments.py",
+            "pattern": "@router.post"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "appointment-checkin-endpoint",
+      "description": "POST /api/v1/appointments/{appointment_id}/checkin - Check-in patient",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/scheduling-service/app/routes/appointments.py",
+            "pattern": "@router.post.*checkin"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "insurance-eligibility-endpoint",
+      "description": "POST /api/v1/insurance/eligibility - Verify insurance eligibility",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/scheduling-service/app/routes/insurance.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/scheduling-service/app/routes/insurance.py",
+            "pattern": "@router.post.*eligibility"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "dicom-worklist-endpoint",
+      "description": "POST /api/v1/dicom/worklist - Push to DICOM worklist",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/scheduling-service/app/routes/dicom.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/scheduling-service/app/routes/dicom.py",
+            "pattern": "@router.post.*worklist"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "exam-create-endpoint",
+      "description": "POST /api/v1/exams - Create exam documentation",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/exam-service/app/routes/exams.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/exam-service/app/routes/exams.py",
+            "pattern": "@router.post"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "exam-update-endpoint",
+      "description": "PUT /api/v1/exams/{exam_id} - Update exam status",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/exam-service/app/routes/exams.py",
+            "pattern": "@router.put.*exam_id"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "exam-get-endpoint",
+      "description": "GET /api/v1/exams/{exam_id} - Get exam details",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/exam-service/app/routes/exams.py",
+            "pattern": "@router.get.*exam_id"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "dicom-studies-endpoint",
+      "description": "GET /api/v1/dicom/studies - Query DICOM studies",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/exam-service/app/routes/dicom.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/exam-service/app/routes/dicom.py",
+            "pattern": "@router.get.*studies"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "dicom-webhook-endpoint",
+      "description": "POST /api/v1/webhooks/dicom/instance - DICOM instance webhook",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/exam-service/app/routes/webhooks.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/exam-service/app/routes/webhooks.py",
+            "pattern": "@router.post.*dicom"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "report-worklist-endpoint",
+      "description": "GET /api/v1/reports/worklist - Get radiologist worklist",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/reporting-service/app/routes/reports.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/reporting-service/app/routes/reports.py",
+            "pattern": "@router.get.*worklist"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "report-create-endpoint",
+      "description": "POST /api/v1/reports - Create report",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/reporting-service/app/routes/reports.py",
+            "pattern": "@router.post"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "report-update-endpoint",
+      "description": "PUT /api/v1/reports/{report_id} - Update report",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/reporting-service/app/routes/reports.py",
+            "pattern": "@router.put.*report_id"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "report-transcribe-endpoint",
+      "description": "POST /api/v1/reports/transcribe - Voice-to-text transcription",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/reporting-service/app/routes/reports.py",
+            "pattern": "@router.post.*transcribe"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "report-get-endpoint",
+      "description": "GET /api/v1/reports/{report_id} - Get report",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/reporting-service/app/routes/reports.py",
+            "pattern": "@router.get.*report_id"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "report-sign-endpoint",
+      "description": "POST /api/v1/reports/{report_id}/sign - Digital signature",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/reporting-service/app/routes/reports.py",
+            "pattern": "@router.post.*sign"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "report-websocket-endpoint",
+      "description": "WebSocket /api/v1/reports/worklist/ws - Worklist updates",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/reporting-service/app/routes/websocket.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/reporting-service/app/routes/websocket.py",
+            "pattern": "@router.websocket"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "billing-charges-endpoint",
+      "description": "POST /api/v1/billing/charges - Create charge",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/billing-service/app/routes/billing.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/billing-service/app/routes/billing.py",
+            "pattern": "@router.post.*charges"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "billing-invoice-get-endpoint",
+      "description": "GET /api/v1/billing/invoices/{invoice_id} - Get invoice",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/billing-service/app/routes/billing.py",
+            "pattern": "@router.get.*invoices.*invoice_id"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "billing-submit-endpoint",
+      "description": "POST /api/v1/billing/invoices/{invoice_id}/submit - Submit to payer",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/billing-service/app/routes/billing.py",
+            "pattern": "@router.post.*submit"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "billing-cpt-search-endpoint",
+      "description": "GET /api/v1/billing/codes/cpt - Search CPT codes",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/billing-service/app/routes/billing.py",
+            "pattern": "@router.get.*cpt"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "billing-icd10-search-endpoint",
+      "description": "GET /api/v1/billing/codes/icd10 - Search ICD-10 codes",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/billing-service/app/routes/billing.py",
+            "pattern": "@router.get.*icd10"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "analytics-tat-endpoint",
+      "description": "GET /api/v1/analytics/turnaround-time - TAT analytics",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/billing-service/app/routes/analytics.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/billing-service/app/routes/analytics.py",
+            "pattern": "@router.get.*turnaround"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "analytics-modality-endpoint",
+      "description": "GET /api/v1/analytics/modality-utilization - Modality utilization",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/billing-service/app/routes/analytics.py",
+            "pattern": "@router.get.*modality"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "analytics-referral-endpoint",
+      "description": "GET /api/v1/analytics/referral-patterns - Referral patterns",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/billing-service/app/routes/analytics.py",
+            "pattern": "@router.get.*referral"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "auth-login-endpoint",
+      "description": "POST /api/v1/auth/login - User login",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/auth-service/app/routes/auth.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/auth-service/app/routes/auth.py",
+            "pattern": "@router.post.*login"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "auth-mfa-verify-endpoint",
+      "description": "POST /api/v1/auth/mfa/verify - MFA verification",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/auth-service/app/routes/auth.py",
+            "pattern": "@router.post.*mfa.*verify"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "auth-logout-endpoint",
+      "description": "POST /api/v1/auth/logout - User logout",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/auth-service/app/routes/auth.py",
+            "pattern": "@router.post.*logout"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "auth-refresh-endpoint",
+      "description": "POST /api/v1/auth/refresh - Refresh access token",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/auth-service/app/routes/auth.py",
+            "pattern": "@router.post.*refresh"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "auth-me-endpoint",
+      "description": "GET /api/v1/auth/me - Get current user",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/auth-service/app/routes/auth.py",
+            "pattern": "@router.get.*me"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "user-create-endpoint",
+      "description": "POST /api/v1/users - Create user",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/auth-service/app/routes/users.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/auth-service/app/routes/users.py",
+            "pattern": "@router.post"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "user-get-endpoint",
+      "description": "GET /api/v1/users/{user_id} - Get user",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/auth-service/app/routes/users.py",
+            "pattern": "@router.get.*user_id"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "user-update-endpoint",
+      "description": "PUT /api/v1/users/{user_id} - Update user",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/auth-service/app/routes/users.py",
+            "pattern": "@router.put.*user_id"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "user-list-endpoint",
+      "description": "GET /api/v1/users - List users",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/auth-service/app/routes/users.py",
+            "pattern": "@router.get.*\"/\""
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "user-mfa-enable-endpoint",
+      "description": "POST /api/v1/users/{user_id}/mfa/enable - Enable MFA",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/auth-service/app/routes/users.py",
+            "pattern": "@router.post.*mfa.*enable"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "order-placement-service",
+      "description": "Order placement with AI appropriateness check service method",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/order-service/app/services/order_service.py"
+          }
+        },
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/order-service/app/services/order_service.py",
+            "method_name": "create_order_with_ai_check"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "appointment-scheduling-service",
+      "description": "Appointment scheduling with conflict detection service method",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/scheduling-service/app/services/scheduling_service.py"
+          }
+        },
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/scheduling-service/app/services/scheduling_service.py",
+            "method_name": "schedule_appointment_with_conflict_check"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "insurance-eligibility-service",
+      "description": "Insurance eligibility verification service method",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/scheduling-service/app/services/insurance_service.py"
+          }
+        },
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/scheduling-service/app/services/insurance_service.py",
+            "method_name": "verify_eligibility"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "exam-documentation-service",
+      "description": "Exam documentation workflow service method",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/exam-service/app/services/exam_service.py"
+          }
+        },
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/exam-service/app/services/exam_service.py",
+            "method_name": "document_exam"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "report-voice-to-text-service",
+      "description": "Report creation with voice-to-text service method",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/reporting-service/app/services/transcription_service.py"
+          }
+        },
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/reporting-service/app/services/transcription_service.py",
+            "method_name": "transcribe_voice_to_text"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "billing-cpt-icd10-service",
+      "description": "Billing submission with CPT/ICD-10 suggestions service method",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/billing-service/app/services/coding_service.py"
+          }
+        },
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/billing-service/app/services/coding_service.py",
+            "method_name": "suggest_codes_with_ai"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "websocket-notifications-service",
+      "description": "Real-time WebSocket notifications service method",
+      "phase": "4a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/reporting-service/app/services/notification_service.py"
+          }
+        },
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/reporting-service/app/services/notification_service.py",
+            "method_name": "send_worklist_update"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "duplicate-order-validation",
+      "description": "Duplicate order prevention validation (same patient + exam_type within 24h)",
+      "phase": "5a",
+      "assertions": [
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/order-service/app/services/order_service.py",
+            "method_name": "check_duplicate_order"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "invalid-insurance-validation",
+      "description": "Invalid insurance handling validation",
+      "phase": "5a",
+      "assertions": [
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/scheduling-service/app/services/insurance_service.py",
+            "method_name": "validate_insurance_policy"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "required-fields-validation",
+      "description": "Required field validation for all entities",
+      "phase": "5a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/order-service/app/validators/order_validator.py"
+          }
+        },
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/patient-service/app/validators/patient_validator.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "date-range-validation",
+      "description": "Date range validation (future dates for appointments, past dates for DOB)",
+      "phase": "5a",
+      "assertions": [
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/scheduling-service/app/validators/appointment_validator.py",
+            "method_name": "validate_appointment_date"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "code-format-validation",
+      "description": "Code format validation (UUID, email, phone, MRN, accession number)",
+      "phase": "5a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/shared/validators/format_validators.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/shared/validators/format_validators.py",
+            "pattern": "validate_uuid|validate_email|validate_phone"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "dicom-transmission-error-handling",
+      "description": "DICOM transmission failure error handling with retry logic",
+      "phase": "5a",
+      "assertions": [
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/scheduling-service/app/services/dicom_service.py",
+            "method_name": "push_to_worklist_with_retry"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "pacs-connectivity-error-handling",
+      "description": "PACS connectivity error handling with fallback",
+      "phase": "5a",
+      "assertions": [
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/exam-service/app/services/pacs_service.py",
+            "method_name": "handle_pacs_connection_failure"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "ai-service-timeout-handling",
+      "description": "AI service timeout handling with fallback responses",
+      "phase": "5a",
+      "assertions": [
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/order-service/app/services/ai_client.py",
+            "method_name": "call_ai_with_timeout"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/order-service/app/services/ai_client.py",
+            "pattern": "timeout|TimeoutError"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "voice-to-text-fallback-handling",
+      "description": "Voice-to-text fallback error handling",
+      "phase": "5a",
+      "assertions": [
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/reporting-service/app/services/transcription_service.py",
+            "method_name": "handle_transcription_error"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "insurance-api-error-handling",
+      "description": "Insurance API error handling with caching fallback",
+      "phase": "5a",
+      "assertions": [
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/scheduling-service/app/services/insurance_service.py",
+            "method_name": "handle_eligibility_api_error"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/scheduling-service/app/services/insurance_service.py",
+            "pattern": "cache|redis"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "hipaa-audit-logging",
+      "description": "HIPAA audit logging for every PHI access",
+      "phase": "6a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/shared/middleware/audit_middleware.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/shared/middleware/audit_middleware.py",
+            "pattern": "audit_log|PHI_ACCESS"
+          }
+        },
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/auth-service/app/services/audit_service.py",
+            "method_name": "log_phi_access"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "encryption-tls-aes",
+      "description": "Encryption implementation (TLS 1.3 in transit, AES-256 at rest)",
+      "phase": "6a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/shared/config/security.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/shared/config/security.py",
+            "pattern": "TLS|AES|encrypt"
+          }
+        },
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/shared/utils/encryption.py",
+            "method_name": "encrypt_field"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "rbac-implementation",
+      "description": "RBAC implementation with 7 roles and method-level annotations",
+      "phase": "6a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/shared/middleware/rbac_middleware.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/shared/middleware/rbac_middleware.py",
+            "pattern": "require_permission|require_role"
+          }
+        },
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/auth-service/app/models/role.py"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "database-indexes",
+      "description": "Database query tuning with indexes on key fields",
+      "phase": "6a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/shared/database/migrations/001_add_indexes.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/shared/database/migrations/001_add_indexes.py",
+            "pattern": "CREATE INDEX|orders.status|schedules.modality|exams.pacs_archived|reports.signed_at"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "redis-caching",
+      "description": "Redis caching for insurance eligibility and AI responses",
+      "phase": "6a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/shared/cache/redis_client.py"
+          }
+        },
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/shared/cache/redis_client.py",
+            "method_name": "get_cached"
+          }
+        },
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/shared/cache/redis_client.py",
+            "method_name": "set_cached"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "connection-pooling",
+      "description": "Database connection pooling configuration",
+      "phase": "6a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/shared/database/connection.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/shared/database/connection.py",
+            "pattern": "pool_size|max_overflow|pool_pre_ping"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    },
+    {
+      "id": "structured-logging",
+      "description": "Structured logging with JSON format and correlation IDs",
+      "phase": "6a",
+      "assertions": [
+        {
+          "type": "file_exists",
+          "args": {
+            "path": "impl/backend/shared/logging/logger.py"
+          }
+        },
+        {
+          "type": "file_contains",
+          "args": {
+            "path": "impl/backend/shared/logging/logger.py",
+            "pattern": "json|correlation_id|structlog"
+          }
+        },
+        {
+          "type": "method_non_stub",
+          "args": {
+            "file_path": "impl/backend/shared/middleware/correlation_middleware.py",
+            "method_name": "add_correlation_id"
+          }
+        }
+      ],
+      "status": "NOT_STARTED",
+      "deferred_reason": "",
+      "notes": ""
+    }
+  ],
   "categories": [],
   "phase_gates": {
     "4a": {
