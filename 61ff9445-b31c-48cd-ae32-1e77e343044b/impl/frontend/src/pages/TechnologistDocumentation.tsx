@@ -1,11 +1,25 @@
 import React from 'react';
+import { useLocation } from 'react-router-dom';
+import { Box, Typography } from '@mui/material';
+import ThreePaneLayout from '../layouts/ThreePaneLayout';
+import NavigationMenu from '../components/navigation/NavigationMenu';
 
 const TechnologistDocumentation: React.FC = () => {
+  const location = useLocation();
+
   return (
-    <div style={{ padding: '2rem' }}>
-      <h1>Technologist Journey - Exam Documentation</h1>
-      <p>Exam documentation interface will be implemented here</p>
-    </div>
+    <ThreePaneLayout
+      leftPane={<NavigationMenu currentPath={location.pathname} />}
+    >
+      <Box sx={{ padding: 3 }}>
+        <Typography variant="h4" gutterBottom>
+          Exam Documentation
+        </Typography>
+        <Typography variant="body1" color="text.secondary">
+          Technologist exam documentation interface
+        </Typography>
+      </Box>
+    </ThreePaneLayout>
   );
 };
 

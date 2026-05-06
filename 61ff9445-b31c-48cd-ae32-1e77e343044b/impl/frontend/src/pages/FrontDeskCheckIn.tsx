@@ -1,11 +1,25 @@
 import React from 'react';
+import { useLocation } from 'react-router-dom';
+import { Box, Typography } from '@mui/material';
+import SchedulingLayout from '../layouts/SchedulingLayout';
+import NavigationMenu from '../components/navigation/NavigationMenu';
 
 const FrontDeskCheckIn: React.FC = () => {
+  const location = useLocation();
+
   return (
-    <div style={{ padding: '2rem' }}>
-      <h1>Front Desk Journey - Patient Check-In</h1>
-      <p>Patient check-in interface will be implemented here</p>
-    </div>
+    <SchedulingLayout
+      leftPane={<NavigationMenu currentPath={location.pathname} />}
+    >
+      <Box sx={{ padding: 3 }}>
+        <Typography variant="h4" gutterBottom>
+          Patient Check-In
+        </Typography>
+        <Typography variant="body1" color="text.secondary">
+          Front Desk patient check-in interface
+        </Typography>
+      </Box>
+    </SchedulingLayout>
   );
 };
 
