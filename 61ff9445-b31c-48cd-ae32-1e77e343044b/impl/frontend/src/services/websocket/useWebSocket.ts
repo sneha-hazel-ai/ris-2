@@ -4,7 +4,7 @@ import { authService } from '../api/auth';
 // WebSocket message type
 interface WebSocketMessage {
   type: string;
-  payload?: any;
+  payload?: Record<string, unknown>;
 }
 
 // Subscription callback type
@@ -19,7 +19,7 @@ interface UseWebSocketReturn {
   reconnect: () => void;
 }
 
-const WS_URL = 'ws://localhost:4100/ws/notifications';
+const WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:4100/ws/notifications';
 const HEARTBEAT_INTERVAL = 30000; // 30 seconds
 const MAX_RECONNECT_ATTEMPTS = 10;
 const BASE_RECONNECT_DELAY = 1000; // 1 second

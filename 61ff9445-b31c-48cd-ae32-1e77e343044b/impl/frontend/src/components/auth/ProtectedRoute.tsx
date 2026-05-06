@@ -12,10 +12,21 @@ interface ProtectedRouteProps {
 }
 
 /**
+ * JWT Payload interface
+ */
+interface JWTPayload {
+  sub: string;
+  role: string;
+  exp?: number;
+  iat?: number;
+  [key: string]: unknown;
+}
+
+/**
  * Decode JWT token to extract payload
  * Returns null if token is invalid or expired
  */
-const decodeJWT = (token: string): any | null => {
+const decodeJWT = (token: string): JWTPayload | null => {
   try {
     // JWT format: header.payload.signature
     const parts = token.split('.');

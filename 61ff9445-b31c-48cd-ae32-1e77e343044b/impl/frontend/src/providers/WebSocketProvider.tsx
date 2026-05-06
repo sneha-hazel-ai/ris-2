@@ -5,7 +5,7 @@ import { useWebSocket } from '../services/websocket/useWebSocket';
 /**
  * Type definition for subscription callback functions
  */
-type SubscriptionCallback = (data: any) => void;
+type SubscriptionCallback = (data: { type: string; payload?: Record<string, unknown> }) => void;
 
 /**
  * Type definition for the WebSocket context value

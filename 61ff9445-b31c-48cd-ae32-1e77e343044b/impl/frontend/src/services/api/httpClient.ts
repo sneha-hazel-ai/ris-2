@@ -30,7 +30,7 @@ apiClient.interceptors.request.use(
 
 // Response Interceptor: Handle 401 and Token Refresh (Mutex Pattern)
 let isRefreshing = false;
-let failedQueue: Array<{ resolve: (value: any) => void; reject: (reason?: any) => void }> = [];
+let failedQueue: Array<{ resolve: (value: string | null) => void; reject: (reason?: unknown) => void }> = [];
 
 const processQueue = (error: AxiosError | null, token: string | null = null) => {
   failedQueue.forEach(promise => {
