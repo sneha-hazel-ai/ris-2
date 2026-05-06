@@ -10,7 +10,8 @@ import {
   CircularProgress,
   Container,
 } from '@mui/material';
-import { authService, LoginCredentials } from '../../services/api/auth';
+import { authService } from '../../services/api/auth';
+import type { LoginCredentials } from '../../services/api/auth';
 
 /**
  * Login Page Component
@@ -89,7 +90,7 @@ const Login: React.FC = () => {
 
     try {
       // Call authentication service
-      const response = await authService.login(credentials);
+      await authService.login(credentials);
       
       // Redirect to dashboard on success
       navigate('/dashboard');
