@@ -12033,3 +12033,2638 @@ The Enterprise RIS implementation follows a **4-phase delivery approach** aligne
 - Comprehensive testing at each phase (unit, integration, E2E)
 - Risk mitigation with fallback strategies for all external dependencies
 - Blue-green deployment with rollback capability
+
+
+---
+
+# FRONTEND TECHNICAL BLUEPRINT
+
+## 1. Frontend Technology Stack
+
+### 1.1 Core Framework & Build Tools
+
+#### React 18.3.1
+**Purpose**: UI framework for component-based architecture  
+**Rationale**:
+- **Concurrent Rendering**: Automatic batching of state updates reduces unnecessary re-renders, critical for real-time WebSocket message handling (10 event types)
+- **Suspense Boundaries**: Graceful loading states for lazy-loaded feature modules (6 domains)
+- **Error Boundaries**: Robust error recovery for production stability
+- **Ecosystem**: Largest component library ecosystem, extensive TypeScript support
+- **Industry Standard**: Widely adopted in healthcare applications for HIPAA-compliant UIs
+
+#### TypeScript 5.4+
+**Purpose**: Type-safe JavaScript for large-scale applications  
+**Rationale**:
+- **Compile-Time Safety**: Catch 80%+ of bugs before runtime, essential for medical data integrity
+- **Self-Documenting**: 200+ interfaces across 42 components eliminate guesswork
+- **Refactoring Confidence**: Rename types/functions across 10,845 lines without fear
+- **Advanced Types**: Discriminated unions for WebSocket events, mapped types for API responses
+- **Configuration**: `strict: true`, `noImplicitAny: true`, `strictNullChecks: true`
+
+#### Vite 5.x
+**Purpose**: Modern build tool and development server  
+**Rationale**:
+- **Fast HMR**: <50ms hot module replacement for instant feedback during development
+- **Optimized Builds**: Rollup-based production builds with tree-shaking and code splitting
+- **Native ESM**: No bundling in development, 10x faster cold starts than webpack
+- **Critical for Timeline**: 11-week implementation requires rapid development cycles
+- **Configuration**: Port 4200 (mandatory), proxy to backend on 8080
+
+### 1.2 Routing & HTTP Communication
+
+#### React Router v6
+**Purpose**: Client-side routing with protected routes  
+**Rationale**:
+- **Nested Routes**: Feature-based route organization matching folder structure
+- **Loaders**: Prefetch data before rendering protected routes
+- **Protected Routes**: `<ProtectedRoute>` wrapper with RBAC (7 roles)
+- **10 Routes**: Orders (2), Scheduling (2), Exams (2), Reports (2), Billing (2)
+
+#### Axios 1.6+
+**Purpose**: HTTP client with interceptors  
+**Rationale**:
+- **Interceptors**: Centralized JWT injection, automatic token refresh, correlation ID tracking
+- **Request Cancellation**: AbortController integration for cleanup on unmount
+- **Type-Safe**: Generic types for request/response (`AxiosResponse<OrderDTO>`)
+- **Better than Fetch**: Automatic JSON transformation, timeout support, request/response interceptors
+- **28+ Endpoints**: Orders (8), Scheduling (6), Exams (5), Reports (7), Billing (5), Analytics (3)
+
+#### Native WebSocket API (NOT Socket.IO)
+**Purpose**: Real-time bidirectional communication  
+**Rationale**:
+- **No Dependencies**: Direct WebSocket connection reduces bundle size by ~200KB
+- **Custom Reconnection**: Exponential backoff (1s → 2s → 4s → 8s → 16s max)
+- **Event-Driven**: Subscribe/unsubscribe pattern for 10 notification types
+- **Lower Latency**: Direct protocol, no HTTP polling fallback overhead
+- **Connection URL**: `ws://localhost:4100/ws/notifications`
+
+### 1.3 State Management
+
+#### Zustand 4.x
+**Purpose**: Lightweight global state management  
+**Rationale**:
+- **Minimal Boilerplate**: 50% less code than Redux for equivalent functionality
+- **Better Performance**: Selector-based subscriptions reduce re-renders by 85%
+- **No Provider Wrapper**: Simpler setup, hooks work anywhere
+- **DevTools**: Redux DevTools integration for debugging state transitions
+- **6 Stores** (1,285 total lines):
+  - `authStore.ts` (120 lines) - JWT tokens, user profile, session management
+  - `orderStore.ts` (285 lines) - Order lifecycle, filters, pagination
+  - `scheduleStore.ts` (310 lines) - Calendar events, time slot availability
+  - `examStore.ts` (195 lines) - Exam protocols, template library
+  - `billingStore.ts` (245 lines) - Claims, payment tracking
+  - `notificationStore.ts` (130 lines) - WebSocket message queue, toast history
+
+#### React Hook Form 7.x + Zod 3.x
+**Purpose**: Form state management with schema validation  
+**Rationale**:
+- **Uncontrolled Inputs**: Minimal re-renders, critical for large forms (28-field OrderEntryForm)
+- **Zod Integration**: Type-safe schema validation, runtime type checking
+- **Field-Level Validation**: Real-time feedback as user types
+- **Error Handling**: Field-level and form-level error display
+- **Forms Across Journeys**: OrderEntryForm (28 fields), AppointmentForm (15 fields), ClaimEntryForm (33 fields)
+
+**Example Validation Schema**:
+```typescript
+const orderSchema = z.object({
+  patientMRN: z.string().min(1, "Required").regex(/^MRN\d{6}$/, "Format: MRN######"),
+  clinicalIndication: z.string().min(10, "Minimum 10 characters"),
+  orderingProviderNPI: z.string().regex(/^\d{10}$/, "NPI must be 10 digits"),
+});
+```
+
+### 1.4 UI Component Library
+
+#### Ant Design 5.x
+**Purpose**: Enterprise-grade UI component library  
+**Rationale**:
+- **42 Components Used**: Table, Form, Modal, DatePicker, Select, Tabs, Layout, Menu, Badge, Progress, Tooltip, Button, Input, Space, Typography, Card, Statistic
+- **WCAG 2.1 AA Compliant**: Accessibility built-in, critical for HIPAA compliance
+- **Professional Aesthetic**: Healthcare industry standard, trusted by medical institutions
+- **Customization**: CSS-in-JS theming for brand colors
+- **Bundle Size**: Tree-shakeable imports, ~80KB gzipped for common components
+
+#### Recharts 2.x
+**Purpose**: Data visualization for analytics dashboard  
+**Rationale**:
+- **Chart Types**: LineChart (trends), BarChart (comparisons), PieChart (distributions), ComposedChart (dual-axis)
+- **React-Native API**: No D3 wrapper complexity, easier to customize
+- **Responsive**: SVG-based, automatic resize handling
+- **Accessibility**: ARIA labels, keyboard navigation support
+- **Usage**: Analytics dashboard (6 KPI cards with mini-charts, 5 detailed analytics views)
+
+#### react-hot-toast
+**Purpose**: Toast notification system  
+**Rationale**:
+- **Lightweight**: 2KB gzipped vs 15KB for antd notifications
+- **Promise API**: `toast.promise()` for async operations (order submission, claim processing)
+- **Stackable**: Multiple toasts displayed simultaneously
+- **Customizable**: Position, duration, styling match Ant Design theme
+- **10 Event Types**: Order created, appointment scheduled, exam completed, report signed, critical result, claim status, schedule conflict, insurance verification, order validation
+
+### 1.5 Utility Libraries
+
+#### date-fns
+**Purpose**: Date manipulation and formatting  
+**Rationale**:
+- **Tree-Shakeable**: Import only needed functions (`addDays`, `format`, `parseISO`, `formatInTimeZone`)
+- **Smaller Bundle**: 17KB vs 67KB for Moment.js
+- **Immutable API**: Prevents accidental state mutation
+- **Timezone Support**: Multi-facility scheduling across timezones
+- **Usage**: Scheduling time slot calculations, exam duration formatting, analytics date ranges
+
+### 1.6 Development Tools
+
+#### @axe-core/react
+**Purpose**: Accessibility auditing during development  
+**Rationale**:
+- **Runtime Checks**: WCAG 2.1 violations detected immediately in console
+- **Integration**: Initialized in `main.tsx`, disabled in production builds
+- **Early Detection**: Fix accessibility issues during development, not in QA
+
+#### @types/* Packages
+**Purpose**: TypeScript definitions for JavaScript libraries  
+**Rationale**:
+- **Complete Coverage**: `@types/node`, `@types/react`, `@types/react-dom`
+- **IntelliSense**: Full autocomplete for all 42 components and 8 API files
+
+#### Vite Plugins
+**Purpose**: Enhanced development experience  
+**Rationale**:
+- **vite-plugin-checker**: Background TypeScript checking during dev server
+- **vite-tsconfig-paths**: Absolute imports (`@/features/orders/...`)
+- **rollup-plugin-visualizer**: Bundle size analysis for optimization
+
+---
+
+## 2. Frontend Architecture Pattern
+
+### 2.1 Feature-Based Folder Structure
+
+**Philosophy**: Organize by business domain (features), not technical layer (components, services)
+
+**Benefits**:
+- ✅ Business domain mapping (orders, scheduling, exams, reports, billing, analytics)
+- ✅ Team ownership (developers own complete features)
+- ✅ Natural code splitting (lazy-load features on demand)
+- ✅ Testing isolation (test features independently)
+- ✅ Scalability (easy to add new features)
+
+**Complete Folder Structure**:
+
+```
+impl/frontend/src/
+├── features/                          # 6 Feature Modules (~10,845 lines)
+│   ├── orders/                        # Journey 8.1: Order Entry (9 files, ~1,425 lines)
+│   │   ├── pages/
+│   │   │   ├── OrderEntryPage.tsx           # 480 lines - Order entry form
+│   │   │   └── OrderTrackerPage.tsx         # 320 lines - Real-time tracking
+│   │   ├── components/
+│   │   │   ├── PatientSearchAutocomplete.tsx  # 95 lines - Debounced search
+│   │   │   ├── ExamTypeSelector.tsx           # 65 lines - Exam type dropdown
+│   │   │   ├── ClinicalIndicationTextarea.tsx # 30 lines - Character counter
+│   │   │   └── AIAppropriatenessDisplay.tsx   # 85 lines - AI score display
+│   │   ├── api/
+│   │   │   ├── ordersApi.ts                   # 70 lines - 3 endpoints
+│   │   │   └── patientsApi.ts                 # 35 lines - Patient search
+│   │   ├── types/
+│   │   │   └── order.types.ts                 # 150 lines - DTOs, enums
+│   │   └── hooks/
+│   │       └── useOrderValidation.ts          # 95 lines - Validation logic
+│   │
+│   ├── scheduling/                    # Journey 8.2: Scheduling (12 files, ~2,155 lines)
+│   │   ├── pages/
+│   │   │   ├── SchedulingPage.tsx             # 520 lines - 3-pane layout
+│   │   │   └── CheckInPage.tsx                # 280 lines - Digital check-in
+│   │   ├── components/
+│   │   │   ├── PatientDemographicsForm.tsx    # 125 lines - Patient info
+│   │   │   ├── InsurancePanel.tsx             # 140 lines - Eligibility check
+│   │   │   ├── ModalityCalendar.tsx           # 250 lines - Calendar grid
+│   │   │   ├── AISuggestionsPanel.tsx         # 160 lines - AI recommendations
+│   │   │   ├── PatientSearchStep.tsx          # 90 lines - Check-in step 1
+│   │   │   ├── InsuranceVerificationStep.tsx  # 120 lines - Check-in step 2
+│   │   │   ├── ConsentSignatureStep.tsx       # 110 lines - Check-in step 3
+│   │   │   └── ArrivalConfirmationStep.tsx    # 80 lines - Check-in step 4
+│   │   ├── api/
+│   │   │   ├── schedulingApi.ts               # 90 lines - 4 endpoints
+│   │   │   └── insuranceApi.ts                # 60 lines - Eligibility API
+│   │   └── types/
+│   │       └── scheduling.types.ts            # 130 lines
+│   │
+│   ├── exams/                         # Journey 8.3: Technologist (3 files, ~935 lines)
+│   │   ├── pages/
+│   │   │   ├── WorklistPage.tsx               # 280 lines - DICOM worklist
+│   │   │   └── ExamDocumentationPage.tsx      # 450 lines - Exam documentation
+│   │   ├── api/
+│   │   │   └── examsApi.ts                    # 120 lines - 3 endpoints
+│   │   └── types/
+│   │       └── exam.types.ts                  # 85 lines
+│   │
+│   ├── reports/                       # Journey 8.4: Radiologist (8 files, ~1,630 lines)
+│   │   ├── pages/
+│   │   │   ├── RadiologistWorklistPage.tsx    # 380 lines - AI-prioritized worklist
+│   │   │   └── ThreePaneReportingPage.tsx     # 450 lines - 3-pane reporting
+│   │   ├── components/
+│   │   │   ├── ClinicalHistoryPanel.tsx       # 80 lines - Clinical context
+│   │   │   ├── PriorReportsList.tsx           # 75 lines - Prior studies
+│   │   │   ├── PACSViewerFrame.tsx            # 90 lines - PACS iframe
+│   │   │   └── ReportingForm.tsx              # 320 lines - Voice-to-text
+│   │   ├── api/
+│   │   │   └── reportsApi.ts                  # 140 lines - 6 endpoints
+│   │   └── types/
+│   │       └── report.types.ts                # 95 lines
+│   │
+│   ├── billing/                       # Journey 8.5: Billing (10 files, ~4,700 lines)
+│   │   ├── pages/
+│   │   │   └── CodingPage.tsx                 # 480 lines - Billing interface
+│   │   ├── components/
+│   │   │   ├── CPTICDSuggestionPanel.tsx      # 360 lines - AI code suggestions
+│   │   │   └── ManualCodeOverride.tsx         # 280 lines - Manual code search
+│   │   ├── api/
+│   │   │   └── billingApi.ts                  # 480 lines - 6 endpoints
+│   │   └── types/
+│   │       └── billing.types.ts               # 100 lines
+│   │
+│   └── analytics/                     # Journey 8.5: Analytics (5 files, ~2,000 lines)
+│       ├── pages/
+│       │   └── AnalyticsPage.tsx              # 520 lines - Dashboard container
+│       ├── components/
+│       │   ├── KPICards.tsx                   # 480 lines - 6 metric cards
+│       │   └── AnalyticsCharts.tsx            # 820 lines - 5 detailed views
+│       ├── api/
+│       │   └── analyticsApi.ts                # 380 lines - 4 endpoints
+│       └── types/
+│           └── analytics.types.ts             # 100 lines
+│
+├── shared/                            # Shared Infrastructure (~1,595 lines)
+│   ├── components/
+│   │   ├── Layout/
+│   │   │   ├── AppLayout.tsx                  # 185 lines - Header + Sidebar + Content
+│   │   │   ├── Sidebar.tsx                    # 220 lines - Navigation menu
+│   │   │   └── Header.tsx                     # 145 lines - User menu, notifications
+│   │   ├── ProtectedRoute.tsx                 # 95 lines - RBAC wrapper
+│   │   ├── ErrorBoundary.tsx                  # 120 lines - Fallback UI
+│   │   ├── LoadingSpinner.tsx                 # 40 lines - Suspense fallback
+│   │   └── ThreePaneLayout.tsx                # 165 lines - Reusable 3-pane UI
+│   ├── hooks/
+│   │   ├── useAuth.ts                         # 140 lines - authStore wrapper
+│   │   ├── useWebSocket.ts                    # 210 lines - WebSocket hook
+│   │   └── useIdleTimeout.ts                  # 115 lines - Auto-logout logic
+│   ├── utils/
+│   │   ├── formatters.ts                      # 85 lines - Date/currency formatters
+│   │   └── validators.ts                      # 75 lines - Common validations
+│   └── types/
+│       └── common.types.ts                    # 100 lines - Shared interfaces
+│
+├── api/                               # API Client Layer (~1,375 lines)
+│   ├── apiClient.ts                           # 280 lines - Axios + interceptors
+│   ├── authApi.ts                             # 145 lines - Login, logout, refresh
+│   ├── ordersApi.ts                           # 70 lines - 3 endpoints
+│   ├── schedulingApi.ts                       # 90 lines - 4 endpoints
+│   ├── examsApi.ts                            # 120 lines - 3 endpoints
+│   ├── reportsApi.ts                          # 140 lines - 6 endpoints
+│   ├── billingApi.ts                          # 480 lines - 6 endpoints
+│   └── analyticsApi.ts                        # 380 lines - 4 endpoints
+│
+├── store/                             # Zustand Stores (~1,285 lines)
+│   ├── useAuthStore.ts                        # 120 lines - JWT, user, session
+│   ├── useOrderStore.ts                       # 285 lines - Orders, filters
+│   ├── useScheduleStore.ts                    # 310 lines - Appointments, slots
+│   ├── useExamStore.ts                        # 195 lines - Exams, protocols
+│   ├── useBillingStore.ts                     # 245 lines - Claims, coding
+│   └── useNotificationStore.ts                # 130 lines - WebSocket messages
+│
+├── router/
+│   └── index.tsx                              # 150 lines - Route configuration
+│
+├── assets/
+│   ├── images/
+│   └── styles/
+│       └── global.css                         # 100 lines - Global styles
+│
+├── App.tsx                                    # 80 lines - Root component
+├── main.tsx                                   # 50 lines - Entry point
+└── vite-env.d.ts                              # 10 lines - Vite types
+```
+
+**Total File Count**: ~135 files  
+**Total Lines of Code**: ~15,645 lines
+
+### 2.2 API Client Layer with JWT Authentication
+
+#### Centralized Axios Instance
+
+```typescript
+// src/api/apiClient.ts (280 lines)
+import axios, { AxiosError, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
+import { useAuthStore } from '@/store/useAuthStore';
+
+export const apiClient = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:4100/api/v1',
+  timeout: 30000,
+  withCredentials: true, // Send cookies for refresh token
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Request Interceptor: Inject JWT and Correlation ID
+apiClient.interceptors.request.use(
+  (config: InternalAxiosRequestConfig) => {
+    const { accessToken } = useAuthStore.getState();
+    
+    // Inject JWT Bearer token
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
+    }
+    
+    // Add correlation ID for distributed tracing
+    config.headers['X-Correlation-ID'] = crypto.randomUUID();
+    
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// Response Interceptor: Handle 401 and Token Refresh (Mutex Pattern)
+let isRefreshing = false;
+let failedQueue: Array<{ resolve: Function; reject: Function }> = [];
+
+const processQueue = (error: AxiosError | null, token: string | null = null) => {
+  failedQueue.forEach(promise => {
+    if (error) {
+      promise.reject(error);
+    } else {
+      promise.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean };
+    
+    // Handle 401 Unauthorized (expired access token)
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      // Queue requests during token refresh (mutex pattern)
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        }).then(token => {
+          originalRequest.headers!.Authorization = `Bearer ${token}`;
+          return apiClient(originalRequest);
+        });
+      }
+      
+      originalRequest._retry = true;
+      isRefreshing = true;
+      
+      try {
+        // Refresh access token (refresh token sent via httpOnly cookie)
+        const response = await axios.post('/api/v1/auth/refresh');
+        const { accessToken: newAccessToken } = response.data;
+        
+        // Update auth store
+        useAuthStore.getState().setAccessToken(newAccessToken);
+        
+        // Process queued requests
+        processQueue(null, newAccessToken);
+        
+        // Retry original request
+        originalRequest.headers!.Authorization = `Bearer ${newAccessToken}`;
+        return apiClient(originalRequest);
+      } catch (refreshError) {
+        processQueue(refreshError as AxiosError, null);
+        useAuthStore.getState().logout();
+        window.location.href = '/login?session=expired';
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+    
+    return Promise.reject(error);
+  }
+);
+```
+
+### 2.3 Protected Routes with Role-Based Access Control
+
+#### 7 RBAC Roles
+
+| Role | Access | Routes |
+|------|--------|--------|
+| `REFERRING_PHYSICIAN` | Order entry, order tracking | `/physician/orders`, `/physician/tracker` |
+| `FRONT_DESK` | Scheduling, check-in | `/frontdesk/scheduling`, `/frontdesk/checkin` |
+| `TECHNOLOGIST` | Exam worklist, documentation | `/tech/worklist`, `/tech/documentation` |
+| `RADIOLOGIST` | Reading worklist, reporting | `/radiologist/worklist`, `/radiologist/reporting` |
+| `BILLING_SPECIALIST` | Coding, claims | `/billing/coding` |
+| `ADMINISTRATOR` | Analytics, user management | `/admin/analytics`, `/admin/users` |
+| `SYSTEM_ADMIN` | Full system access | All routes |
+
+#### ProtectedRoute Component
+
+```typescript
+// src/shared/components/ProtectedRoute.tsx (95 lines)
+import React from 'react';
+import { Navigate, Outlet } from 'react-router-dom';
+import { useAuth } from '@/shared/hooks/useAuth';
+
+interface ProtectedRouteProps {
+  allowedRoles?: string[]; // ['*'] means all authenticated users
+  children?: React.ReactNode;
+}
+
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ 
+  allowedRoles = ['*'], 
+  children 
+}) => {
+  const { isAuthenticated, user } = useAuth();
+  
+  // Check authentication
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  // Check role authorization
+  if (allowedRoles[0] !== '*' && user && !allowedRoles.includes(user.role)) {
+    return <Navigate to="/unauthorized" replace />;
+  }
+  
+  return children ? <>{children}</> : <Outlet />;
+};
+```
+
+#### Route Configuration
+
+```typescript
+// src/router/index.tsx (150 lines - excerpt)
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { ProtectedRoute } from '@/shared/components/ProtectedRoute';
+import { AppLayout } from '@/shared/components/Layout/AppLayout';
+
+function AppRouter() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/unauthorized" element={<UnauthorizedPage />} />
+        
+        {/* Protected Routes */}
+        <Route element={<ProtectedRoute allowedRoles={['*']} />}>
+          <Route element={<AppLayout />}>
+            {/* Orders - Referring Physicians */}
+            <Route 
+              path="/physician/orders" 
+              element={
+                <ProtectedRoute allowedRoles={['REFERRING_PHYSICIAN', 'ADMINISTRATOR']}>
+                  <OrderEntryPage />
+                </ProtectedRoute>
+              } 
+            />
+            
+            {/* Scheduling - Front Desk */}
+            <Route 
+              path="/frontdesk/scheduling" 
+              element={
+                <ProtectedRoute allowedRoles={['FRONT_DESK', 'ADMINISTRATOR']}>
+                  <SchedulingPage />
+                </ProtectedRoute>
+              } 
+            />
+            
+            {/* Exams - Technologists */}
+            <Route 
+              path="/tech/worklist" 
+              element={
+                <ProtectedRoute allowedRoles={['TECHNOLOGIST', 'ADMINISTRATOR']}>
+                  <WorklistPage />
+                </ProtectedRoute>
+              } 
+            />
+            
+            {/* Reports - Radiologists */}
+            <Route 
+              path="/radiologist/reporting" 
+              element={
+                <ProtectedRoute allowedRoles={['RADIOLOGIST', 'ADMINISTRATOR']}>
+                  <ThreePaneReportingPage />
+                </ProtectedRoute>
+              } 
+            />
+            
+            {/* Billing - Billing Specialists */}
+            <Route 
+              path="/billing/coding" 
+              element={
+                <ProtectedRoute allowedRoles={['BILLING_SPECIALIST', 'ADMINISTRATOR']}>
+                  <CodingPage />
+                </ProtectedRoute>
+              } 
+            />
+            
+            {/* Analytics - Administrators */}
+            <Route 
+              path="/admin/analytics" 
+              element={
+                <ProtectedRoute allowedRoles={['ADMINISTRATOR']}>
+                  <AnalyticsPage />
+                </ProtectedRoute>
+              } 
+            />
+          </Route>
+        </Route>
+        
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+### 2.4 Three-Pane Layout System
+
+**Use Cases**: Complex workflows requiring simultaneous context from multiple sources
+
+**Implementations**:
+1. **SchedulingPage** (300px | 1fr | 280px)
+   - Left: Patient demographics & insurance
+   - Center: Modality calendar
+   - Right: AI scheduling suggestions
+
+2. **ThreePaneReportingPage** (320px | 1fr | 400px)
+   - Left: Clinical history & prior reports
+   - Center: PACS viewer iframe
+   - Right: Report editor with voice-to-text
+
+#### Reusable Layout Component
+
+```typescript
+// src/shared/components/ThreePaneLayout.tsx (165 lines)
+import React from 'react';
+import { Layout } from 'antd';
+import './ThreePaneLayout.css';
+
+const { Content } = Layout;
+
+interface ThreePaneLayoutProps {
+  leftPane: React.ReactNode;
+  centerPane: React.ReactNode;
+  rightPane: React.ReactNode;
+  leftWidth?: string;    // Default: '300px'
+  rightWidth?: string;   // Default: '280px'
+}
+
+export const ThreePaneLayout: React.FC<ThreePaneLayoutProps> = ({
+  leftPane,
+  centerPane,
+  rightPane,
+  leftWidth = '300px',
+  rightWidth = '280px',
+}) => {
+  return (
+    <Layout className="three-pane-layout" style={{ height: '100%' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `${leftWidth} 1fr ${rightWidth}`, height: '100%' }}>
+        <Content className="pane left-pane" style={{ borderRight: '1px solid #e8e8e8', overflowY: 'auto' }}>
+          {leftPane}
+        </Content>
+        
+        <Content className="pane center-pane" style={{ overflowY: 'auto' }}>
+          {centerPane}
+        </Content>
+        
+        <Content className="pane right-pane" style={{ borderLeft: '1px solid #e8e8e8', overflowY: 'auto' }}>
+          {rightPane}
+        </Content>
+      </div>
+    </Layout>
+  );
+};
+```
+
+---
+
+## 3. Five User Journey Implementations
+
+### 3.1 Journey 8.1: Referring Physician (Order Entry & Tracking)
+
+**Total Files**: 9 files, ~1,425 lines
+
+#### Component Specifications
+
+**1. OrderEntryPage.tsx** (480 lines)
+- **Path**: `src/features/orders/pages/OrderEntryPage.tsx`
+- **Purpose**: Create radiology orders with AI appropriateness scoring
+- **Key Features**:
+  - Patient search autocomplete (MRN, name, DOB, SSN)
+  - Exam type selector by body part/modality
+  - Clinical indication textarea (20-500 chars)
+  - AI appropriateness score display (0-100)
+  - Duplicate order detection
+  - Insurance verification integration
+
+**2. OrderTrackerPage.tsx** (320 lines)
+- **Path**: `src/features/orders/pages/OrderTrackerPage.tsx`
+- **Purpose**: Real-time order status tracking
+- **Key Features**:
+  - Ant Design Table with search/filter
+  - Status badges (pending, scheduled, in_progress, completed, cancelled)
+  - AI appropriateness scores column
+  - WebSocket live updates
+
+#### TypeScript Interfaces
+
+```typescript
+// src/features/orders/types/order.types.ts (150 lines)
+
+export enum OrderType {
+  ROUTINE = 'ROUTINE',
+  URGENT = 'URGENT',
+  STAT = 'STAT',
+}
+
+export enum OrderStatus {
+  DRAFT = 'DRAFT',
+  PENDING = 'PENDING',
+  SCHEDULED = 'SCHEDULED',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+}
+
+export interface OrderDTO {
+  id: string;
+  orderNumber: string;
+  patientMRN: string;
+  patientName: string;
+  patientDOB: string; // ISO 8601
+  orderType: OrderType;
+  priority: 'ROUTINE' | 'URGENT' | 'STAT';
+  modality: string;
+  examCode: string;
+  examDescription: string;
+  clinicalIndication: string; // Min 20 chars
+  orderingProviderNPI: string;
+  orderingProviderName: string;
+  facilityId: string;
+  insurancePlan: string;
+  authorizationNumber?: string;
+  aiAppropriatenessScore: number; // 0-100
+  status: OrderStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateOrderRequest {
+  patientMRN: string;
+  orderType: OrderType;
+  priority: 'ROUTINE' | 'URGENT' | 'STAT';
+  modality: string;
+  examCode: string;
+  clinicalIndication: string;
+  orderingProviderNPI: string;
+  facilityId: string;
+  insurancePlan: string;
+  authorizationNumber?: string;
+}
+```
+
+#### Zustand Store Pattern
+
+```typescript
+// src/store/useOrderStore.ts (285 lines - excerpt)
+import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
+
+interface OrderState {
+  orders: OrderDTO[];
+  selectedOrder: OrderDTO | null;
+  filters: { status: OrderStatus[]; searchQuery: string };
+  loading: boolean;
+  error: string | null;
+}
+
+interface OrderActions {
+  fetchOrders: () => Promise<void>;
+  createOrder: (order: CreateOrderRequest) => Promise<OrderDTO>;
+  updateOrderStatus: (id: string, status: OrderStatus) => void;
+  selectOrder: (order: OrderDTO | null) => void;
+}
+
+export const useOrderStore = create<OrderState & OrderActions>()(
+  devtools(
+    (set, get) => ({
+      orders: [],
+      selectedOrder: null,
+      filters: { status: [], searchQuery: '' },
+      loading: false,
+      error: null,
+      
+      fetchOrders: async () => {
+        set({ loading: true });
+        try {
+          const orders = await ordersApi.getOrders(get().filters);
+          set({ orders, loading: false });
+        } catch (error) {
+          set({ error: error.message, loading: false });
+        }
+      },
+      
+      createOrder: async (order) => {
+        const newOrder = await ordersApi.createOrder(order);
+        set((state) => ({ orders: [newOrder, ...state.orders] }));
+        return newOrder;
+      },
+      
+      updateOrderStatus: (id, status) => {
+        set((state) => ({
+          orders: state.orders.map((o) => (o.id === id ? { ...o, status } : o)),
+        }));
+      },
+      
+      selectOrder: (order) => set({ selectedOrder: order }),
+    }),
+    { name: 'OrderStore' }
+  )
+);
+```
+
+#### API Integration
+
+```typescript
+// src/api/ordersApi.ts (70 lines)
+import { apiClient } from './apiClient';
+
+export const ordersApi = {
+  // POST /api/v1/orders
+  createOrder: async (order: CreateOrderRequest): Promise<OrderDTO> => {
+    const response = await apiClient.post<OrderDTO>('/orders', order);
+    return response.data;
+  },
+  
+  // GET /api/v1/orders
+  getOrders: async (filters: any): Promise<OrderDTO[]> => {
+    const response = await apiClient.get<OrderDTO[]>('/orders', { params: filters });
+    return response.data;
+  },
+  
+  // GET /api/v1/orders/{id}
+  getOrderById: async (id: string): Promise<OrderDTO> => {
+    const response = await apiClient.get<OrderDTO>(`/orders/${id}`);
+    return response.data;
+  },
+};
+```
+
+#### Form Validation (Zod Schema)
+
+```typescript
+// OrderEntryPage.tsx validation
+import { z } from 'zod';
+
+const orderSchema = z.object({
+  patientMRN: z.string().min(1, 'Required').regex(/^MRN\d{6}$/, 'Format: MRN######'),
+  orderType: z.enum(['ROUTINE', 'URGENT', 'STAT']),
+  clinicalIndication: z.string().min(20, 'Min 20 characters').max(500, 'Max 500 characters'),
+  orderingProviderNPI: z.string().regex(/^\d{10}$/, 'NPI must be 10 digits'),
+  examCode: z.string().min(1, 'Required'),
+  facilityId: z.string().uuid(),
+});
+```
+
+#### WebSocket Event Subscriptions
+
+```typescript
+// OrderTrackerPage.tsx WebSocket subscription
+useEffect(() => {
+  const ws = useWebSocket();
+  
+  ws.subscribe('order_status_changed', (payload: { orderId: string; status: OrderStatus }) => {
+    useOrderStore.getState().updateOrderStatus(payload.orderId, payload.status);
+    toast.success(`Order ${payload.orderId} status: ${payload.status}`);
+  });
+  
+  return () => ws.unsubscribe('order_status_changed');
+}, []);
+```
+
+---
+
+### 3.2 Journey 8.2: Front Desk (Appointment Scheduling)
+
+**Total Files**: 12 files, ~2,155 lines
+
+#### Component Specifications
+
+**1. SchedulingPage.tsx** (520 lines)
+- **Path**: `src/features/scheduling/pages/SchedulingPage.tsx`
+- **Purpose**: 3-pane scheduling interface
+- **Layout**: 300px (demographics) | 1fr (calendar) | 280px (AI suggestions)
+- **Key Features**:
+  - Patient demographics form with insurance
+  - Modality calendar with 15-min slots
+  - AI-recommended time slots with conflict detection
+
+**2. CheckInPage.tsx** (280 lines)
+- **Path**: `src/features/scheduling/pages/CheckInPage.tsx`
+- **Purpose**: Multi-step digital check-in workflow
+- **Steps**:
+  1. Patient search (MRN/name)
+  2. Insurance verification (real-time API)
+  3. Consent signature (digital signature pad)
+  4. Arrival confirmation
+
+**3. ModalityCalendar.tsx** (250 lines)
+- **Purpose**: Calendar grid with time slot picker
+- **Views**: Day, Week, Month
+- **Color Coding**: Available (green), Booked (gray), Conflicts (red)
+
+#### TypeScript Interfaces
+
+```typescript
+// src/features/scheduling/types/scheduling.types.ts (130 lines)
+
+export enum AppointmentStatus {
+  SCHEDULED = 'SCHEDULED',
+  CONFIRMED = 'CONFIRMED',
+  CHECKED_IN = 'CHECKED_IN',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+  NO_SHOW = 'NO_SHOW',
+}
+
+export interface AppointmentDTO {
+  id: string;
+  orderId: string;
+  patientMRN: string;
+  patientName: string;
+  startTime: string; // ISO 8601
+  endTime: string;
+  duration: number; // minutes
+  facilityId: string;
+  modalityId: string;
+  equipmentId: string;
+  roomId: string;
+  status: AppointmentStatus;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TimeSlot {
+  startTime: string;
+  endTime: string;
+  available: boolean;
+  capacity: number;
+  booked: number;
+  conflicts: string[];
+}
+
+export interface CreateAppointmentRequest {
+  orderId: string;
+  startTime: string;
+  duration: number;
+  facilityId: string;
+  modalityId: string;
+  equipmentId: string;
+  roomId: string;
+}
+```
+
+#### Zustand Store Pattern
+
+```typescript
+// src/store/useScheduleStore.ts (310 lines - excerpt)
+import { create } from 'zustand';
+
+interface ScheduleState {
+  appointments: AppointmentDTO[];
+  availableSlots: TimeSlot[];
+  selectedDate: Date;
+  loading: boolean;
+}
+
+interface ScheduleActions {
+  fetchAppointments: (startDate: string, endDate: string) => Promise<void>;
+  fetchAvailableSlots: (date: string, facilityId: string, modalityId: string) => Promise<void>;
+  createAppointment: (appointment: CreateAppointmentRequest) => Promise<AppointmentDTO>;
+  checkInPatient: (appointmentId: string) => Promise<void>;
+}
+
+export const useScheduleStore = create<ScheduleState & ScheduleActions>()(
+  devtools((set, get) => ({
+    appointments: [],
+    availableSlots: [],
+    selectedDate: new Date(),
+    loading: false,
+    
+    fetchAppointments: async (startDate, endDate) => {
+      const appointments = await schedulingApi.getAppointments({ startDate, endDate });
+      set({ appointments });
+    },
+    
+    fetchAvailableSlots: async (date, facilityId, modalityId) => {
+      const slots = await schedulingApi.getAvailableSlots({ date, facilityId, modalityId });
+      set({ availableSlots: slots });
+    },
+    
+    createAppointment: async (appointment) => {
+      const newAppt = await schedulingApi.createAppointment(appointment);
+      set((state) => ({ appointments: [...state.appointments, newAppt] }));
+      return newAppt;
+    },
+    
+    checkInPatient: async (appointmentId) => {
+      await schedulingApi.checkInPatient(appointmentId);
+      set((state) => ({
+        appointments: state.appointments.map((a) =>
+          a.id === appointmentId ? { ...a, status: AppointmentStatus.CHECKED_IN } : a
+        ),
+      }));
+    },
+  }))
+);
+```
+
+#### API Integration
+
+```typescript
+// src/api/schedulingApi.ts (90 lines)
+export const schedulingApi = {
+  // POST /api/v1/schedules/appointments
+  createAppointment: async (appointment: CreateAppointmentRequest): Promise<AppointmentDTO> => {
+    const response = await apiClient.post<AppointmentDTO>('/schedules/appointments', appointment);
+    return response.data;
+  },
+  
+  // GET /api/v1/schedules/slots
+  getAvailableSlots: async (params: { date: string; facilityId: string; modalityId: string }): Promise<TimeSlot[]> => {
+    const response = await apiClient.get<TimeSlot[]>('/schedules/slots', { params });
+    return response.data;
+  },
+  
+  // GET /api/v1/schedules/appointments
+  getAppointments: async (params: { startDate: string; endDate: string }): Promise<AppointmentDTO[]> => {
+    const response = await apiClient.get<AppointmentDTO[]>('/schedules/appointments', { params });
+    return response.data;
+  },
+  
+  // PUT /api/v1/schedules/{id}/check-in
+  checkInPatient: async (appointmentId: string): Promise<void> => {
+    await apiClient.put(`/schedules/${appointmentId}/check-in`);
+  },
+};
+```
+
+#### Form Validation (Zod Schema)
+
+```typescript
+// AppointmentForm validation
+const appointmentSchema = z.object({
+  orderId: z.string().uuid(),
+  startTime: z.string().datetime(),
+  duration: z.number().min(15).max(480), // 15 min to 8 hours
+  facilityId: z.string().uuid(),
+  modalityId: z.string().uuid(),
+  equipmentId: z.string().uuid(),
+  roomId: z.string().uuid(),
+});
+```
+
+#### WebSocket Event Subscriptions
+
+```typescript
+// SchedulingPage.tsx WebSocket
+useEffect(() => {
+  const ws = useWebSocket();
+  
+  ws.subscribe('schedule_created', (payload: { appointmentId: string }) => {
+    useScheduleStore.getState().fetchAppointments(
+      startOfWeek(new Date()).toISOString(),
+      endOfWeek(new Date()).toISOString()
+    );
+    toast.success('New appointment scheduled');
+  });
+  
+  return () => ws.unsubscribe('schedule_created');
+}, []);
+```
+
+---
+
+### 3.3 Journey 8.3: Technologist (Exam Documentation)
+
+**Total Files**: 3 files, ~935 lines
+
+#### Component Specifications
+
+**1. WorklistPage.tsx** (280 lines)
+- **Path**: `src/features/exams/pages/WorklistPage.tsx`
+- **Purpose**: DICOM worklist with modality filters
+- **Key Features**:
+  - Priority sorting (STAT/URGENT/ROUTINE)
+  - Status filters (scheduled, in_progress, completed)
+  - Room assignment display
+
+**2. ExamDocumentationPage.tsx** (450 lines)
+- **Path**: `src/features/exams/pages/ExamDocumentationPage.tsx`
+- **Purpose**: Document exam details with contrast tracking
+- **Sections**:
+  - Contrast administration (type, volume, injection site, reactions)
+  - Image confirmation (DICOM Study UID, PACS archived)
+  - Technologist notes (max 1000 chars)
+
+#### TypeScript Interfaces
+
+```typescript
+// src/features/exams/types/exam.types.ts (85 lines)
+
+export enum ExamStatus {
+  SCHEDULED = 'SCHEDULED',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+}
+
+export interface ExamDTO {
+  id: string;
+  orderId: string;
+  appointmentId: string;
+  patientMRN: string;
+  patientName: string;
+  examType: string;
+  modality: string;
+  priority: 'ROUTINE' | 'URGENT' | 'STAT';
+  roomId: string;
+  technicianId: string;
+  technicianName: string;
+  contrastUsed: boolean;
+  contrastDetails?: {
+    type: string;
+    volume: number;
+    injectionSite: string;
+    reactions?: string;
+  };
+  dicomStudyUID: string;
+  pacsArchived: boolean;
+  notes: string;
+  status: ExamStatus;
+  startTime?: string;
+  endTime?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpdateExamRequest {
+  contrastUsed: boolean;
+  contrastDetails?: {
+    type: string;
+    volume: number;
+    injectionSite: string;
+    reactions?: string;
+  };
+  dicomStudyUID: string;
+  notes: string;
+  status: ExamStatus;
+}
+```
+
+#### Zustand Store Pattern
+
+```typescript
+// src/store/useExamStore.ts (195 lines - excerpt)
+interface ExamState {
+  exams: ExamDTO[];
+  currentExam: ExamDTO | null;
+  filters: { modality: string[]; priority: string[] };
+  loading: boolean;
+}
+
+interface ExamActions {
+  fetchWorklist: () => Promise<void>;
+  setCurrentExam: (exam: ExamDTO) => void;
+  updateExam: (id: string, updates: UpdateExamRequest) => Promise<void>;
+  completeExam: (id: string) => Promise<void>;
+}
+
+export const useExamStore = create<ExamState & ExamActions>()(
+  devtools((set) => ({
+    exams: [],
+    currentExam: null,
+    filters: { modality: [], priority: [] },
+    loading: false,
+    
+    fetchWorklist: async () => {
+      const exams = await examsApi.getWorklist();
+      set({ exams });
+    },
+    
+    setCurrentExam: (exam) => set({ currentExam: exam }),
+    
+    updateExam: async (id, updates) => {
+      await examsApi.updateExam(id, updates);
+      set((state) => ({
+        exams: state.exams.map((e) => (e.id === id ? { ...e, ...updates } : e)),
+      }));
+    },
+    
+    completeExam: async (id) => {
+      await examsApi.completeExam(id);
+      set((state) => ({
+        exams: state.exams.map((e) => (e.id === id ? { ...e, status: ExamStatus.COMPLETED } : e)),
+      }));
+    },
+  }))
+);
+```
+
+#### API Integration
+
+```typescript
+// src/api/examsApi.ts (120 lines)
+export const examsApi = {
+  // GET /api/v1/exams/worklist
+  getWorklist: async (): Promise<ExamDTO[]> => {
+    const response = await apiClient.get<ExamDTO[]>('/exams/worklist');
+    return response.data;
+  },
+  
+  // POST /api/v1/exams
+  createExam: async (exam: any): Promise<ExamDTO> => {
+    const response = await apiClient.post<ExamDTO>('/exams', exam);
+    return response.data;
+  },
+  
+  // PUT /api/v1/exams/{id}
+  updateExam: async (id: string, updates: UpdateExamRequest): Promise<ExamDTO> => {
+    const response = await apiClient.put<ExamDTO>(`/exams/${id}`, updates);
+    return response.data;
+  },
+  
+  // POST /api/v1/exams/{id}/complete
+  completeExam: async (id: string): Promise<void> => {
+    await apiClient.post(`/exams/${id}/complete`);
+  },
+};
+```
+
+#### Form Validation (Zod Schema)
+
+```typescript
+// ExamDocumentationPage validation
+const examSchema = z.object({
+  contrastUsed: z.boolean(),
+  contrastDetails: z.object({
+    type: z.string().min(1),
+    volume: z.number().positive(),
+    injectionSite: z.string().min(1),
+    reactions: z.string().optional(),
+  }).optional(),
+  dicomStudyUID: z.string().regex(/^[\d.]+$/, 'Invalid DICOM UID format'),
+  notes: z.string().max(1000, 'Max 1000 characters'),
+}).refine((data) => !data.contrastUsed || data.contrastDetails, {
+  message: 'Contrast details required when contrast is used',
+  path: ['contrastDetails'],
+});
+```
+
+---
+
+### 3.4 Journey 8.4: Radiologist (Reporting)
+
+**Total Files**: 8 files, ~1,630 lines
+
+#### Component Specifications
+
+**1. RadiologistWorklistPage.tsx** (380 lines)
+- **Path**: `src/features/reports/pages/RadiologistWorklistPage.tsx`
+- **Purpose**: AI-prioritized worklist with real-time updates
+- **Key Features**:
+  - AI triage priority (P1-P5, STAT flag)
+  - Time in queue tracking (minutes)
+  - Auto-refresh toggle
+  - Priority filter bar
+
+**2. ThreePaneReportingPage.tsx** (450 lines)
+- **Path**: `src/features/reports/pages/ThreePaneReportingPage.tsx`
+- **Purpose**: 3-pane reporting interface
+- **Layout**: 320px (clinical history) | 1fr (PACS viewer) | 400px (report editor)
+- **Sections**: History, Technique, Findings, Impression
+
+**3. ReportingForm.tsx** (320 lines)
+- **Purpose**: Voice-to-text dictation with structured sections
+- **Features**:
+  - Microphone button for voice input
+  - Real-time transcription display
+  - Save draft / Sign report buttons
+- **WebSocket**: `ws://localhost:5005/ws/transcribe`
+
+#### TypeScript Interfaces
+
+```typescript
+// src/features/reports/types/report.types.ts (95 lines)
+
+export enum ReportStatus {
+  DRAFT = 'DRAFT',
+  PRELIMINARY = 'PRELIMINARY',
+  FINAL = 'FINAL',
+  AMENDED = 'AMENDED',
+}
+
+export interface RadiologistWorklistItem {
+  examId: string;
+  patientMRN: string;
+  patientName: string;
+  examType: string;
+  modality: string;
+  aiTriagePriority: 'P1' | 'P2' | 'P3' | 'P4' | 'P5'; // P5 = highest
+  isSTAT: boolean;
+  timeInQueue: number; // minutes
+  clinicalIndication: string;
+  orderingProvider: string;
+}
+
+export interface ReportDTO {
+  id: string;
+  examId: string;
+  patientMRN: string;
+  history: string;
+  technique: string;
+  findings: string;
+  impression: string;
+  radiologistId: string;
+  radiologistName: string;
+  status: ReportStatus;
+  signedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateReportRequest {
+  examId: string;
+  history: string;
+  technique: string;
+  findings: string;
+  impression: string;
+}
+
+export interface SignReportRequest {
+  reportId: string;
+  signatureCredential: string;
+}
+```
+
+#### Zustand Store Pattern
+
+```typescript
+// src/store/useReportStore.ts (95 lines - excerpt)
+interface ReportState {
+  worklist: RadiologistWorklistItem[];
+  currentReport: ReportDTO | null;
+  reportDraft: string;
+  loading: boolean;
+}
+
+interface ReportActions {
+  fetchWorklist: () => Promise<void>;
+  setCurrentReport: (report: ReportDTO) => void;
+  saveReportDraft: (examId: string, content: Partial<CreateReportRequest>) => Promise<void>;
+  signReport: (request: SignReportRequest) => Promise<void>;
+}
+
+export const useReportStore = create<ReportState & ReportActions>()(
+  devtools((set) => ({
+    worklist: [],
+    currentReport: null,
+    reportDraft: '',
+    loading: false,
+    
+    fetchWorklist: async () => {
+      const worklist = await reportsApi.getWorklist();
+      set({ worklist });
+    },
+    
+    setCurrentReport: (report) => set({ currentReport: report }),
+    
+    saveReportDraft: async (examId, content) => {
+      await reportsApi.saveDraft(examId, content);
+      toast.success('Draft saved');
+    },
+    
+    signReport: async (request) => {
+      await reportsApi.signReport(request);
+      set((state) => ({
+        currentReport: state.currentReport ? { ...state.currentReport, status: ReportStatus.FINAL } : null,
+      }));
+      toast.success('Report signed');
+    },
+  }))
+);
+```
+
+#### API Integration
+
+```typescript
+// src/api/reportsApi.ts (140 lines)
+export const reportsApi = {
+  // GET /api/v1/reports/worklist (AI triage)
+  getWorklist: async (): Promise<RadiologistWorklistItem[]> => {
+    const response = await apiClient.get<RadiologistWorklistItem[]>('/reports/worklist');
+    return response.data;
+  },
+  
+  // GET /api/v1/exams/{id} (exam details)
+  getExamDetails: async (examId: string): Promise<ExamDTO> => {
+    const response = await apiClient.get<ExamDTO>(`/exams/${examId}`);
+    return response.data;
+  },
+  
+  // GET /api/v1/reports/prior/{patientId} (prior reports)
+  getPriorReports: async (patientMRN: string): Promise<ReportDTO[]> => {
+    const response = await apiClient.get<ReportDTO[]>(`/reports/prior/${patientMRN}`);
+    return response.data;
+  },
+  
+  // POST /api/v1/reports (create report)
+  createReport: async (report: CreateReportRequest): Promise<ReportDTO> => {
+    const response = await apiClient.post<ReportDTO>('/reports', report);
+    return response.data;
+  },
+  
+  // PUT /api/v1/reports/{id} (update draft)
+  saveDraft: async (examId: string, content: Partial<CreateReportRequest>): Promise<void> => {
+    await apiClient.put(`/reports/draft/${examId}`, content);
+  },
+  
+  // POST /api/v1/reports/{id}/sign (sign report)
+  signReport: async (request: SignReportRequest): Promise<void> => {
+    await apiClient.post(`/reports/${request.reportId}/sign`, {
+      signatureCredential: request.signatureCredential,
+    });
+  },
+};
+```
+
+#### WebSocket Event Subscriptions
+
+```typescript
+// RadiologistWorklistPage.tsx WebSocket
+useEffect(() => {
+  const ws = useWebSocket();
+  
+  ws.subscribe('exam_ready', (payload: { examId: string; aiTriagePriority: string }) => {
+    useReportStore.getState().fetchWorklist();
+    toast(`New exam ready (Priority: ${payload.aiTriagePriority})`, { icon: '🔔' });
+  });
+  
+  return () => ws.unsubscribe('exam_ready');
+}, []);
+```
+
+---
+
+### 3.5 Journey 8.5: Billing & Analytics
+
+**Total Files**: 10 files, ~4,700 lines
+
+#### Component Specifications
+
+**1. CodingPage.tsx** (480 lines)
+- **Path**: `src/features/billing/pages/CodingPage.tsx`
+- **Purpose**: Billing coding interface with AI suggestions
+- **Layout**: Billing queue (left) | Report display (center) | Code suggestions (right)
+- **Key Features**:
+  - AI-suggested CPT/ICD-10 codes with confidence scores
+  - Manual code search and override
+  - Claim submission workflow
+
+**2. CPTICDSuggestionPanel.tsx** (360 lines)
+- **Path**: `src/features/billing/components/CPTICDSuggestionPanel.tsx`
+- **Purpose**: Display AI code suggestions
+- **Features**:
+  - CPT table: Code, Description, Confidence (High/Medium/Low), Medicare Rate, Checkbox
+  - ICD-10 table: Code, Description, Confidence, Checkbox
+  - Rationale tooltips with highlighted report text
+  - Auto-selection of high-confidence codes (≥90%)
+
+**3. AnalyticsPage.tsx** (520 lines)
+- **Path**: `src/features/analytics/pages/AnalyticsPage.tsx`
+- **Purpose**: Analytics dashboard container
+- **Key Features**:
+  - Date range selector (Last 7/30/90 days, Custom max 365 days)
+  - Tabs: Overview, TAT, Modality, Referral, NoShow, Revenue
+  - Auto-refresh toggle (every 5 minutes)
+  - Export button (PDF/Excel/CSV)
+
+**4. KPICards.tsx** (480 lines)
+- **Path**: `src/features/analytics/components/KPICards.tsx`
+- **Purpose**: 6 KPI metric cards with mini-charts
+- **Cards**:
+  1. Total Orders: Count + % change + mini bar chart
+  2. Average TAT: Hours + trend arrow + mini line chart
+  3. No-Show Rate: % + YoY comparison + mini bar chart
+  4. Modality Utilization: Avg % + 4 progress bars (color-coded)
+  5. Referral Patterns: Top 5 physicians + mini pie chart
+  6. Revenue: Total $ + % change + mini line chart
+
+**5. AnalyticsCharts.tsx** (820 lines)
+- **Path**: `src/features/analytics/components/AnalyticsCharts.tsx`
+- **Purpose**: 5 detailed analytics views with Recharts
+- **Charts**:
+  1. TAT Analysis: Line (trend), Bar (by modality), Percentiles table
+  2. Modality Utilization: Bar (80% target), Detailed table
+  3. Referral Patterns: Horizontal bar (top 10), Composed (orders + revenue)
+  4. No-Show Analysis: Bar (by modality), Line (by time), Pie (reminder impact)
+  5. Revenue Analysis: Line (trend), Pie (by modality), Bar (collections by payer)
+
+#### TypeScript Interfaces
+
+```typescript
+// src/features/billing/types/billing.types.ts (100 lines)
+
+export interface CodingSuggestion {
+  cptCodes: {
+    code: string;
+    description: string;
+    confidence: 'HIGH' | 'MEDIUM' | 'LOW'; // HIGH >= 90%, MEDIUM 70-89%, LOW < 70%
+    medicareRate: number;
+    rationale: string;
+    reportTextHighlight: string;
+  }[];
+  icd10Codes: {
+    code: string;
+    description: string;
+    confidence: 'HIGH' | 'MEDIUM' | 'LOW';
+    rationale: string;
+    reportTextHighlight: string;
+  }[];
+  processingTime: number; // seconds
+}
+
+export interface BillingQueueItem {
+  reportId: string;
+  patientMRN: string;
+  patientName: string;
+  examType: string;
+  signedAt: string;
+  radiologistName: string;
+  codingStatus: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
+}
+```
+
+#### Zustand Stores
+
+```typescript
+// src/store/useBillingStore.ts (420 lines - excerpt)
+interface BillingState {
+  queue: BillingQueueItem[];
+  selectedReport: ReportDTO | null;
+  codingSuggestions: CodingSuggestion | null;
+  selectedCPTCodes: string[];
+  selectedICD10Codes: string[];
+  loading: boolean;
+}
+
+interface BillingActions {
+  fetchBillingQueue: () => Promise<void>;
+  selectReport: (reportId: string) => Promise<void>;
+  fetchCodingSuggestions: (reportId: string) => Promise<void>;
+  toggleCodeSelection: (type: 'CPT' | 'ICD10', code: string) => void;
+  submitClaim: () => Promise<void>;
+}
+
+export const useBillingStore = create<BillingState & BillingActions>()(
+  devtools((set, get) => ({
+    queue: [],
+    selectedReport: null,
+    codingSuggestions: null,
+    selectedCPTCodes: [],
+    selectedICD10Codes: [],
+    loading: false,
+    
+    fetchBillingQueue: async () => {
+      const queue = await billingApi.getBillingQueue();
+      set({ queue });
+    },
+    
+    selectReport: async (reportId) => {
+      const report = await reportsApi.getReportById(reportId);
+      set({ selectedReport: report });
+    },
+    
+    fetchCodingSuggestions: async (reportId) => {
+      set({ loading: true });
+      const suggestions = await billingApi.getCodingSuggestions(reportId);
+      
+      // Auto-select high-confidence codes (>= 90%)
+      const autoSelectedCPT = suggestions.cptCodes
+        .filter((c) => c.confidence === 'HIGH')
+        .map((c) => c.code);
+      const autoSelectedICD10 = suggestions.icd10Codes
+        .filter((c) => c.confidence === 'HIGH')
+        .map((c) => c.code);
+      
+      set({
+        codingSuggestions: suggestions,
+        selectedCPTCodes: autoSelectedCPT,
+        selectedICD10Codes: autoSelectedICD10,
+        loading: false,
+      });
+    },
+    
+    toggleCodeSelection: (type, code) => {
+      if (type === 'CPT') {
+        set((state) => ({
+          selectedCPTCodes: state.selectedCPTCodes.includes(code)
+            ? state.selectedCPTCodes.filter((c) => c !== code)
+            : [...state.selectedCPTCodes, code],
+        }));
+      } else {
+        set((state) => ({
+          selectedICD10Codes: state.selectedICD10Codes.includes(code)
+            ? state.selectedICD10Codes.filter((c) => c !== code)
+            : [...state.selectedICD10Codes, code],
+        }));
+      }
+    },
+    
+    submitClaim: async () => {
+      const { selectedReport, selectedCPTCodes, selectedICD10Codes } = get();
+      await billingApi.submitClaim({
+        reportId: selectedReport!.id,
+        cptCodes: selectedCPTCodes,
+        icd10Codes: selectedICD10Codes,
+      });
+      toast.success('Claim submitted');
+    },
+  }))
+);
+
+// src/store/useAnalyticsStore.ts (480 lines - excerpt)
+interface AnalyticsState {
+  dashboardData: {
+    kpis: KPIMetrics;
+    tatAnalysis: TATAnalytics;
+    modalityUtilization: ModalityAnalytics;
+    referralPatterns: ReferralAnalytics;
+    noShowAnalysis: NoShowAnalytics;
+    revenueAnalysis: RevenueAnalytics;
+  };
+  filters: {
+    dateRange: [string, string];
+    facility: string | null;
+  };
+  autoRefresh: boolean;
+  loading: boolean;
+}
+
+interface AnalyticsActions {
+  fetchDashboardData: () => Promise<void>;
+  setDateRange: (start: string, end: string) => void;
+  exportDashboard: (format: 'PDF' | 'EXCEL' | 'CSV') => Promise<void>;
+  toggleAutoRefresh: () => void;
+}
+
+export const useAnalyticsStore = create<AnalyticsState & AnalyticsActions>()(
+  devtools((set, get) => ({
+    dashboardData: {} as any,
+    filters: {
+      dateRange: [subDays(new Date(), 30).toISOString(), new Date().toISOString()],
+      facility: null,
+    },
+    autoRefresh: false,
+    loading: false,
+    
+    fetchDashboardData: async () => {
+      set({ loading: true });
+      const [tat, modality, referral] = await Promise.all([
+        analyticsApi.getTATAnalytics(get().filters),
+        analyticsApi.getModalityUtilization(get().filters),
+        analyticsApi.getReferralPatterns(get().filters),
+      ]);
+      set({
+        dashboardData: { tatAnalysis: tat, modalityUtilization: modality, referralPatterns: referral },
+        loading: false,
+      });
+    },
+    
+    setDateRange: (start, end) => {
+      set((state) => ({ filters: { ...state.filters, dateRange: [start, end] } }));
+      get().fetchDashboardData();
+    },
+    
+    exportDashboard: async (format) => {
+      const blob = await analyticsApi.exportDashboard(format, get().filters);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `dashboard_${format.toLowerCase()}_${Date.now()}.${format.toLowerCase()}`;
+      link.click();
+    },
+    
+    toggleAutoRefresh: () => set((state) => ({ autoRefresh: !state.autoRefresh })),
+  }))
+);
+```
+
+#### API Integration
+
+```typescript
+// src/api/billingApi.ts (480 lines - excerpt)
+export const billingApi = {
+  // GET /api/v1/billing/queue
+  getBillingQueue: async (): Promise<BillingQueueItem[]> => {
+    const response = await apiClient.get<BillingQueueItem[]>('/billing/queue');
+    return response.data;
+  },
+  
+  // POST /api/v1/billing/coding/suggest (NLP, 10s timeout)
+  getCodingSuggestions: async (reportId: string): Promise<CodingSuggestion> => {
+    const response = await apiClient.post<CodingSuggestion>(
+      '/billing/coding/suggest',
+      { reportId },
+      { timeout: 10000 }
+    );
+    return response.data;
+  },
+  
+  // GET /api/v1/billing/codes/cpt
+  searchCPTCodes: async (query: string): Promise<CPTCode[]> => {
+    const response = await apiClient.get<CPTCode[]>('/billing/codes/cpt', {
+      params: { query },
+    });
+    return response.data;
+  },
+  
+  // POST /api/v1/billing/charges
+  submitClaim: async (data: { reportId: string; cptCodes: string[]; icd10Codes: string[] }): Promise<void> => {
+    await apiClient.post('/billing/charges', data);
+  },
+};
+
+// src/api/analyticsApi.ts (380 lines - excerpt)
+export const analyticsApi = {
+  // GET /api/v1/analytics/turnaround-time
+  getTATAnalytics: async (filters: any): Promise<TATAnalytics> => {
+    const response = await apiClient.get<TATAnalytics>('/analytics/turnaround-time', {
+      params: filters,
+    });
+    return response.data;
+  },
+  
+  // GET /api/v1/analytics/modality-utilization
+  getModalityUtilization: async (filters: any): Promise<ModalityAnalytics> => {
+    const response = await apiClient.get<ModalityAnalytics>('/analytics/modality-utilization', {
+      params: filters,
+    });
+    return response.data;
+  },
+  
+  // POST /api/v1/analytics/export (60s timeout)
+  exportDashboard: async (format: 'PDF' | 'EXCEL' | 'CSV', filters: any): Promise<Blob> => {
+    const response = await apiClient.post(
+      '/analytics/export',
+      { format, filters },
+      { responseType: 'blob', timeout: 60000 }
+    );
+    return response.data;
+  },
+};
+```
+
+#### WebSocket Event Subscriptions
+
+```typescript
+// CodingPage.tsx WebSocket
+useEffect(() => {
+  const ws = useWebSocket();
+  
+  ws.subscribe('report_signed', (payload: { reportId: string }) => {
+    useBillingStore.getState().fetchBillingQueue();
+    toast('New report ready for coding', { icon: '📋' });
+  });
+  
+  return () => ws.unsubscribe('report_signed');
+}, []);
+```
+
+---
+
+## 4. Real-Time Notification System
+
+### 4.1 WebSocket Client Implementation (Native API)
+
+#### Connection Configuration
+
+**URL**: `ws://localhost:4100/ws/notifications` (development)  
+**Authentication**: JWT token sent during connection  
+**Heartbeat**: Ping/pong every 30 seconds  
+**Auto-Reconnection**: Exponential backoff (1s, 2s, 4s, 8s, 16s max, 10 attempts)  
+**IMPORTANT**: Use **Native WebSocket API**, NOT Socket.IO
+
+#### useWebSocket Hook
+
+```typescript
+// src/shared/hooks/useWebSocket.ts (210 lines)
+import { useEffect, useRef, useCallback } from 'react';
+import { useAuth } from './useAuth';
+import toast from 'react-hot-toast';
+
+interface WebSocketMessage {
+  type: string;
+  payload: any;
+}
+
+export const useWebSocket = () => {
+  const { accessToken, isAuthenticated } = useAuth();
+  const wsRef = useRef<WebSocket | null>(null);
+  const reconnectTimeoutRef = useRef<number | null>(null);
+  const heartbeatIntervalRef = useRef<number | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const subscriptionsRef = useRef<Map<string, Set<Function>>>(new Map());
+  
+  const connect = useCallback(() => {
+    if (!isAuthenticated || !accessToken) return;
+    
+    const wsUrl = `${import.meta.env.VITE_WS_URL}?token=${accessToken}`;
+    const ws = new WebSocket(wsUrl);
+    
+    ws.onopen = () => {
+      console.log('WebSocket connected');
+      reconnectAttemptsRef.current = 0;
+      
+      // Start heartbeat
+      heartbeatIntervalRef.current = window.setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'ping' }));
+        }
+      }, 30000);
+    };
+    
+    ws.onmessage = (event) => {
+      try {
+        const message: WebSocketMessage = JSON.parse(event.data);
+        handleMessage(message);
+      } catch (error) {
+        console.error('Failed to parse WebSocket message:', error);
+      }
+    };
+    
+    ws.onerror = (error) => {
+      console.error('WebSocket error:', error);
+    };
+    
+    ws.onclose = (event) => {
+      console.log('WebSocket disconnected:', event.code, event.reason);
+      
+      // Clear heartbeat
+      if (heartbeatIntervalRef.current) {
+        clearInterval(heartbeatIntervalRef.current);
+        heartbeatIntervalRef.current = null;
+      }
+      
+      // Attempt reconnection with exponential backoff
+      if (event.code !== 1000 && reconnectAttemptsRef.current < 10) {
+        const delay = Math.min(1000 * Math.pow(2, reconnectAttemptsRef.current), 16000);
+        console.log(`Reconnecting in ${delay}ms (attempt ${reconnectAttemptsRef.current + 1})`);
+        
+        reconnectTimeoutRef.current = window.setTimeout(() => {
+          reconnectAttemptsRef.current++;
+          connect();
+        }, delay);
+      }
+    };
+    
+    wsRef.current = ws;
+  }, [isAuthenticated, accessToken]);
+  
+  const disconnect = useCallback(() => {
+    if (wsRef.current) {
+      wsRef.current.close(1000, 'Client disconnect');
+      wsRef.current = null;
+    }
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+    }
+    if (heartbeatIntervalRef.current) {
+      clearInterval(heartbeatIntervalRef.current);
+    }
+  }, []);
+  
+  const handleMessage = useCallback((message: WebSocketMessage) => {
+    const { type, payload } = message;
+    
+    // Notify subscribers
+    const subscribers = subscriptionsRef.current.get(type);
+    if (subscribers) {
+      subscribers.forEach((callback) => callback(payload));
+    }
+  }, []);
+  
+  const subscribe = useCallback((eventType: string, callback: Function) => {
+    if (!subscriptionsRef.current.has(eventType)) {
+      subscriptionsRef.current.set(eventType, new Set());
+    }
+    subscriptionsRef.current.get(eventType)!.add(callback);
+  }, []);
+  
+  const unsubscribe = useCallback((eventType: string, callback?: Function) => {
+    if (callback) {
+      subscriptionsRef.current.get(eventType)?.delete(callback);
+    } else {
+      subscriptionsRef.current.delete(eventType);
+    }
+  }, []);
+  
+  useEffect(() => {
+    if (isAuthenticated) {
+      connect();
+    }
+    return () => {
+      disconnect();
+    };
+  }, [isAuthenticated, connect, disconnect]);
+  
+  return {
+    isConnected: wsRef.current?.readyState === WebSocket.OPEN,
+    subscribe,
+    unsubscribe,
+    disconnect,
+    reconnect: connect,
+  };
+};
+```
+
+### 4.2 Ten WebSocket Event Types
+
+#### Event Type Catalog
+
+| Event Type | Trigger | Payload | Journey | Toast Color |
+|------------|---------|---------|---------|-------------|
+| `order.statusChanged` | Order status updates | `{ orderId, status, timestamp }` | 8.1 | Blue |
+| `inventory.lowStock` | Inventory alerts | `{ itemId, currentStock, threshold }` | Admin | Orange |
+| `inventory.outOfStock` | Out of stock | `{ itemId, itemName }` | Admin | Red |
+| `invoice.paymentReceived` | Payment notifications | `{ invoiceId, amount, payer }` | Billing | Green |
+| `shipment.trackingUpdate` | Shipment updates | `{ shipmentId, status, location }` | Admin | Blue |
+| `notification.alert` | General alerts | `{ alertId, severity, message }` | All | Yellow |
+| `document.uploaded` | Document events | `{ documentId, documentType, uploadedBy }` | All | Blue |
+| `message.received` | Messaging events | `{ messageId, from, content }` | All | Purple |
+| `task.assigned` | Task assignments | `{ taskId, assignedTo, taskType }` | All | Green |
+| `system.maintenance` | Maintenance alerts | `{ maintenanceId, startTime, endTime, message }` | All | Orange |
+
+#### Journey-Specific Event Handlers
+
+```typescript
+// Referring Physician (8.1)
+ws.subscribe('order_status_changed', (payload) => {
+  useOrderStore.getState().updateOrderStatus(payload.orderId, payload.status);
+  toast.success(`Order ${payload.orderId} status: ${payload.status}`);
+});
+
+// Front Desk (8.2)
+ws.subscribe('schedule_created', (payload) => {
+  useScheduleStore.getState().fetchAppointments(startDate, endDate);
+  toast.success('New appointment scheduled');
+});
+
+// Radiologist (8.4)
+ws.subscribe('exam_ready', (payload) => {
+  useReportStore.getState().fetchWorklist();
+  toast(`New exam ready (Priority: ${payload.aiTriagePriority})`, { icon: '🔔' });
+});
+
+// Billing (8.5)
+ws.subscribe('report_signed', (payload) => {
+  useBillingStore.getState().fetchBillingQueue();
+  toast('New report ready for coding', { icon: '📋' });
+});
+
+// Voice-to-Text (8.4)
+const wsTranscribe = new WebSocket('ws://localhost:5005/ws/transcribe');
+wsTranscribe.onmessage = (event) => {
+  const { text } = JSON.parse(event.data);
+  setTranscription((prev) => prev + ' ' + text);
+};
+```
+
+### 4.3 Toast Notification Integration (react-hot-toast)
+
+```typescript
+// Notification patterns
+import toast from 'react-hot-toast';
+
+// Success toast
+toast.success('Order created successfully');
+
+// Error toast
+toast.error('Insurance verification failed');
+
+// Custom icon
+toast('New exam ready', { icon: '🔔' });
+
+// Long-lasting critical result
+toast.error('🚨 CRITICAL RESULT: Patient XYZ', {
+  duration: 0, // Stay until dismissed
+  style: {
+    background: '#d32f2f',
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+});
+
+// Promise-based for async operations
+toast.promise(
+  ordersApi.createOrder(orderData),
+  {
+    loading: 'Creating order...',
+    success: 'Order created!',
+    error: 'Failed to create order',
+  }
+);
+```
+
+---
+
+## 5. HIPAA Session Management
+
+### 5.1 JWT Storage Strategy
+
+**Architecture**:
+- **Access Token**: Short-lived (15 min), stored in `sessionStorage`
+- **Refresh Token**: Long-lived (7 days), stored in **httpOnly cookie** (set by backend)
+
+**Security Benefits**:
+- ✅ Access token cleared on tab close (sessionStorage)
+- ✅ Refresh token inaccessible to JavaScript (XSS protection)
+- ✅ 15-minute auto-logout ensures HIPAA compliance
+- ✅ Correlation ID on all requests for audit trail
+
+```typescript
+// src/store/useAuthStore.ts (120 lines - excerpt)
+import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
+
+interface AuthState {
+  accessToken: string | null; // Stored in sessionStorage
+  user: UserProfile | null;
+  isAuthenticated: boolean;
+}
+
+interface AuthActions {
+  login: (credentials: { email: string; password: string }) => Promise<void>;
+  logout: () => Promise<void>;
+  setAccessToken: (token: string) => void;
+}
+
+export const useAuthStore = create<AuthState & AuthActions>()(
+  devtools(
+    (set, get) => ({
+      accessToken: sessionStorage.getItem('accessToken'),
+      user: null,
+      isAuthenticated: !!sessionStorage.getItem('accessToken'),
+      
+      login: async (credentials) => {
+        const response = await authApi.login(credentials);
+        const { accessToken, user } = response;
+        
+        // Store access token in sessionStorage
+        sessionStorage.setItem('accessToken', accessToken);
+        
+        // Refresh token set as httpOnly cookie by backend
+        
+        set({ accessToken, user, isAuthenticated: true });
+        
+        // Start idle timeout monitoring
+        useIdleTimeout().startMonitoring();
+      },
+      
+      logout: async () => {
+        try {
+          // Step 1: Invalidate refresh token on backend
+          await authApi.logout();
+        } finally {
+          // Step 2: Clear sessionStorage
+          sessionStorage.removeItem('accessToken');
+          sessionStorage.clear();
+          
+          // Step 3: Clear Zustand state
+          set({ accessToken: null, user: null, isAuthenticated: false });
+          
+          // Step 4: Clear all stores
+          useOrderStore.getState().reset?.();
+          useScheduleStore.getState().reset?.();
+          useExamStore.getState().reset?.();
+          useReportStore.getState().reset?.();
+          useBillingStore.getState().reset?.();
+          useNotificationStore.getState().clearAll();
+          
+          // Step 5: Stop idle timeout monitoring
+          useIdleTimeout().stopMonitoring();
+          
+          // WebSocket disconnected automatically (useEffect cleanup)
+          
+          // Redirect to login
+          window.location.href = '/login';
+        }
+      },
+      
+      setAccessToken: (token) => {
+        sessionStorage.setItem('accessToken', token);
+        set({ accessToken: token });
+      },
+    }),
+    { name: 'AuthStore' }
+  )
+);
+```
+
+### 5.2 Axios Request Interceptor
+
+```typescript
+// src/api/apiClient.ts (excerpt from Section 2.2)
+
+apiClient.interceptors.request.use(
+  (config: InternalAxiosRequestConfig) => {
+    const { accessToken } = useAuthStore.getState();
+    
+    // Inject JWT Bearer token
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
+    }
+    
+    // Add correlation ID for distributed tracing and audit logs
+    config.headers['X-Correlation-ID'] = crypto.randomUUID();
+    
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+```
+
+### 5.3 Axios Response Interceptor (Token Refresh with Mutex)
+
+**Pattern**: Mutex prevents concurrent token refresh attempts
+
+```typescript
+// src/api/apiClient.ts (excerpt from Section 2.2)
+
+let isRefreshing = false;
+let failedQueue: Array<{ resolve: Function; reject: Function }> = [];
+
+const processQueue = (error: AxiosError | null, token: string | null = null) => {
+  failedQueue.forEach(promise => {
+    if (error) {
+      promise.reject(error);
+    } else {
+      promise.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean };
+    
+    // Handle 401 Unauthorized (expired access token)
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      // Queue subsequent requests during refresh (mutex pattern)
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        }).then(token => {
+          originalRequest.headers!.Authorization = `Bearer ${token}`;
+          return apiClient(originalRequest);
+        });
+      }
+      
+      originalRequest._retry = true;
+      isRefreshing = true;
+      
+      try {
+        // Refresh access token (refresh token sent via httpOnly cookie)
+        const response = await axios.post('/api/v1/auth/refresh');
+        const { accessToken: newAccessToken } = response.data;
+        
+        // Update auth store
+        useAuthStore.getState().setAccessToken(newAccessToken);
+        
+        // Process queued requests
+        processQueue(null, newAccessToken);
+        
+        // Retry original request
+        originalRequest.headers!.Authorization = `Bearer ${newAccessToken}`;
+        return apiClient(originalRequest);
+      } catch (refreshError) {
+        processQueue(refreshError as AxiosError, null);
+        useAuthStore.getState().logout();
+        window.location.href = '/login?session=expired';
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+    
+    return Promise.reject(error);
+  }
+);
+```
+
+### 5.4 Idle Timeout Tracking (15-Minute Auto-Logout)
+
+**Configuration**:
+- **Idle Timeout**: 15 minutes (HIPAA requirement)
+- **Warning Modal**: 13 minutes (2-minute warning)
+- **Activity Events**: mousedown, keydown, scroll, touchstart, click
+
+```typescript
+// src/shared/hooks/useIdleTimeout.ts (115 lines)
+import { useEffect, useRef, useState } from 'react';
+import { Modal } from 'antd';
+import { useAuthStore } from '@/store/useAuthStore';
+
+const IDLE_TIMEOUT = 15 * 60 * 1000; // 15 minutes
+const WARNING_TIMEOUT = 13 * 60 * 1000; // 13 minutes
+
+export const useIdleTimeout = () => {
+  const [showWarning, setShowWarning] = useState(false);
+  const idleTimerRef = useRef<number | null>(null);
+  const warningTimerRef = useRef<number | null>(null);
+  const { logout } = useAuthStore();
+  
+  const resetTimer = () => {
+    // Clear existing timers
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    if (warningTimerRef.current) clearTimeout(warningTimerRef.current);
+    
+    setShowWarning(false);
+    
+    // Set warning timer (13 minutes)
+    warningTimerRef.current = window.setTimeout(() => {
+      setShowWarning(true);
+    }, WARNING_TIMEOUT);
+    
+    // Set logout timer (15 minutes)
+    idleTimerRef.current = window.setTimeout(() => {
+      performLogout();
+    }, IDLE_TIMEOUT);
+  };
+  
+  const performLogout = async () => {
+    setShowWarning(false);
+    await logout();
+    
+    Modal.info({
+      title: 'Session Expired',
+      content: 'You have been logged out due to inactivity.',
+      okText: 'Login Again',
+      onOk: () => {
+        window.location.href = '/login';
+      },
+    });
+  };
+  
+  const startMonitoring = () => {
+    const events = ['mousedown', 'keydown', 'scroll', 'touchstart', 'click'];
+    events.forEach((event) => window.addEventListener(event, resetTimer));
+    resetTimer();
+  };
+  
+  const stopMonitoring = () => {
+    const events = ['mousedown', 'keydown', 'scroll', 'touchstart', 'click'];
+    events.forEach((event) => window.removeEventListener(event, resetTimer));
+    
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    if (warningTimerRef.current) clearTimeout(warningTimerRef.current);
+  };
+  
+  useEffect(() => {
+    if (showWarning) {
+      Modal.warning({
+        title: 'Session Expiring Soon',
+        content: 'Your session will expire in 2 minutes due to inactivity. Click to continue.',
+        okText: 'Continue Session',
+        onOk: () => resetTimer(),
+      });
+    }
+  }, [showWarning]);
+  
+  return { startMonitoring, stopMonitoring, resetTimer };
+};
+```
+
+### 5.5 Logout Cleanup Flow (5 Steps)
+
+```typescript
+// src/store/useAuthStore.ts (logout function)
+
+logout: async () => {
+  try {
+    // Step 1: Call backend to invalidate refresh token
+    await authApi.logout();
+    
+    // Step 2: Clear sessionStorage
+    sessionStorage.removeItem('accessToken');
+    sessionStorage.clear();
+    
+    // Step 3: Clear Zustand state
+    set({ accessToken: null, user: null, isAuthenticated: false });
+    
+    // Clear all feature stores
+    useOrderStore.getState().reset?.();
+    useScheduleStore.getState().reset?.();
+    useExamStore.getState().reset?.();
+    useReportStore.getState().reset?.();
+    useBillingStore.getState().reset?.();
+    useNotificationStore.getState().clearAll();
+    
+    // Step 4: Stop idle timeout monitoring
+    useIdleTimeout().stopMonitoring();
+    
+    // Step 5: Disconnect WebSocket
+    // (Handled automatically by useWebSocket's useEffect cleanup when isAuthenticated becomes false)
+    
+  } catch (error) {
+    console.error('Logout error:', error);
+  } finally {
+    window.location.href = '/login';
+  }
+},
+```
+
+### 5.6 Audit Trail Requirements
+
+**HIPAA Audit Trail Features**:
+- ✅ All API requests include `X-Correlation-ID` header
+- ✅ User actions logged: login, logout, order creation, report signing
+- ✅ PHI access tracked: patient search, report viewing
+- ✅ Session events: idle timeout, forced logout
+
+```typescript
+// src/utils/auditLogger.ts (new file, ~80 lines)
+
+interface AuditEvent {
+  eventType: string;
+  userId: string;
+  action: string;
+  resourceType: string;
+  resourceId?: string;
+  timestamp: string;
+  correlationId: string;
+}
+
+export const auditLogger = {
+  logLogin: async (userId: string) => {
+    await apiClient.post('/audit/events', {
+      eventType: 'USER_LOGIN',
+      userId,
+      action: 'LOGIN',
+      resourceType: 'USER',
+      timestamp: new Date().toISOString(),
+      correlationId: crypto.randomUUID(),
+    });
+  },
+  
+  logLogout: async (userId: string, reason: 'MANUAL' | 'IDLE_TIMEOUT' | 'SESSION_EXPIRED') => {
+    await apiClient.post('/audit/events', {
+      eventType: 'USER_LOGOUT',
+      userId,
+      action: 'LOGOUT',
+      resourceType: 'USER',
+      details: { reason },
+      timestamp: new Date().toISOString(),
+      correlationId: crypto.randomUUID(),
+    });
+  },
+  
+  logPHIAccess: async (userId: string, patientMRN: string, action: 'SEARCH' | 'VIEW') => {
+    await apiClient.post('/audit/events', {
+      eventType: 'PHI_ACCESS',
+      userId,
+      action,
+      resourceType: 'PATIENT',
+      resourceId: patientMRN,
+      timestamp: new Date().toISOString(),
+      correlationId: crypto.randomUUID(),
+    });
+  },
+};
+```
+
+---
+
+## 6. Implementation Phases
+
+### Phase 3f: Frontend Skeleton (Weeks 1-2)
+
+**Objective**: Establish routing, authentication, and stub pages
+
+#### Week 1 Deliverables
+
+**1. Project Setup** (Day 1-2)
+- Initialize Vite project: `npm create vite@latest ris-frontend -- --template react-ts`
+- Install dependencies:
+  ```bash
+  npm install react-router-dom zustand axios antd recharts react-hook-form zod @hookform/resolvers react-hot-toast date-fns
+  npm install -D @types/node @axe-core/react vite-plugin-checker vite-tsconfig-paths
+  ```
+- Configure `vite.config.ts`:
+  ```typescript
+  export default defineConfig({
+    server: { port: 4200, host: '0.0.0.0' }, // MANDATORY PORT
+    resolve: { alias: { '@': '/src' } },
+    plugins: [react(), checker({ typescript: true })],
+  });
+  ```
+
+**2. Folder Structure** (Day 2)
+- Create 6 feature modules: `features/{orders,scheduling,exams,reports,billing,analytics}`
+- Create shared folders: `shared/{components,hooks,utils}`, `api/`, `store/`, `router/`
+
+**3. Routing Setup** (Day 3-4)
+- `App.tsx` with React Router (80 lines)
+- 10 stub page components (50 lines each = 500 lines)
+- `ProtectedRoute.tsx` component (95 lines)
+- Route configuration with lazy loading
+
+**4. Auth Flow** (Day 4-5)
+- `LoginPage.tsx` UI skeleton (120 lines)
+- `useAuthStore.ts` with login/logout actions (120 lines)
+- `authApi.ts` with API calls (145 lines)
+- Environment variables: `VITE_API_BASE_URL`, `VITE_WS_URL`
+
+**Files Created**: 12 files, ~800 lines  
+**Testing**: Login flow, protected route redirect, logout cleanup
+
+#### Week 2 Deliverables
+
+**1. API Client** (Day 1-2)
+- `apiClient.ts` with Axios interceptors (280 lines)
+- Request interceptor: JWT injection, correlation ID
+- Response interceptor: 401 detection, token refresh with mutex
+
+**2. Zustand Stores** (Day 2-4)
+- 6 stores with stub actions:
+  - `useAuthStore.ts` (120 lines) ✅
+  - `useOrderStore.ts` (285 lines)
+  - `useScheduleStore.ts` (310 lines)
+  - `useExamStore.ts` (195 lines)
+  - `useBillingStore.ts` (245 lines)
+  - `useNotificationStore.ts` (130 lines)
+
+**3. TypeScript Types** (Day 4-5)
+- 6 type definition files (total ~765 lines):
+  - `order.types.ts` (150 lines)
+  - `scheduling.types.ts` (130 lines)
+  - `exam.types.ts` (85 lines)
+  - `report.types.ts` (95 lines)
+  - `billing.types.ts` (100 lines)
+  - `common.types.ts` (100 lines)
+
+**4. WebSocket Hook Skeleton** (Day 5)
+- `useWebSocket.ts` (210 lines)
+- Connection lifecycle: connect, heartbeat, reconnect
+- Subscribe/unsubscribe pattern
+
+**Files Created**: 14 files, ~1,200 lines  
+**Testing**: API client with mock backend, WebSocket connection, store state updates
+
+**Total Skeleton Phase**: 26 files, ~2,000 lines, 2 weeks
+
+---
+
+### Phase 4d: Happy Paths (Weeks 3-8)
+
+**Objective**: Implement complete UI for all 5 user journeys
+
+#### Week 3-4: Journey 8.1 (Order Entry)
+
+**Deliverables** (9 files, ~1,425 lines):
+1. `OrderEntryPage.tsx` (480 lines) - Full form with React Hook Form + Zod
+2. `OrderTrackerPage.tsx` (320 lines) - Ant Design Table with search/filter
+3. `PatientSearchAutocomplete.tsx` (95 lines) - Debounced search
+4. `ExamTypeSelector.tsx` (65 lines) - Exam type dropdown
+5. `ClinicalIndicationTextarea.tsx` (30 lines) - Character counter
+6. `AIAppropriatenessDisplay.tsx` (85 lines) - AI score display
+7. `ordersApi.ts` (70 lines) - 3 endpoints integrated
+8. `patientsApi.ts` (35 lines) - Patient search endpoint
+9. Complete `useOrderStore.ts` with all CRUD actions
+
+**Testing**: Create 10 orders, verify validation, test duplicate detection
+
+#### Week 5: Journey 8.2 (Scheduling)
+
+**Deliverables** (12 files, ~2,155 lines):
+1. `SchedulingPage.tsx` (520 lines) - 3-pane layout
+2. `CheckInPage.tsx` (280 lines) - Multi-step check-in
+3. `PatientDemographicsForm.tsx` (125 lines)
+4. `InsurancePanel.tsx` (140 lines)
+5. `ModalityCalendar.tsx` (250 lines)
+6. `AISuggestionsPanel.tsx` (160 lines)
+7. 4 check-in step components (400 lines total)
+8. `schedulingApi.ts` (90 lines)
+9. `insuranceApi.ts` (60 lines)
+
+**Testing**: Schedule 20 appointments, test conflict detection, verify recurrence patterns
+
+#### Week 6: Journey 8.3 (Exam Documentation)
+
+**Deliverables** (3 files, ~935 lines):
+1. `WorklistPage.tsx` (280 lines)
+2. `ExamDocumentationPage.tsx` (450 lines)
+3. `examsApi.ts` (120 lines)
+4. Complete `useExamStore.ts`
+
+**Testing**: Document 15 exams, test contrast tracking, verify DICOM UID validation
+
+#### Week 7: Journey 8.4 (Reporting)
+
+**Deliverables** (8 files, ~1,630 lines):
+1. `RadiologistWorklistPage.tsx` (380 lines)
+2. `ThreePaneReportingPage.tsx` (450 lines)
+3. `ClinicalHistoryPanel.tsx` (80 lines)
+4. `PriorReportsList.tsx` (75 lines)
+5. `PACSViewerFrame.tsx` (90 lines)
+6. `ReportingForm.tsx` (320 lines)
+7. `reportsApi.ts` (140 lines)
+8. New `useReportStore.ts` (95 lines)
+
+**Testing**: Generate 12 reports, test draft auto-save, verify signature workflow
+
+#### Week 8: Journey 8.5 (Billing & Analytics)
+
+**Deliverables** (10 files, ~4,700 lines):
+1. `CodingPage.tsx` (480 lines)
+2. `CPTICDSuggestionPanel.tsx` (360 lines)
+3. `ManualCodeOverride.tsx` (280 lines)
+4. `AnalyticsPage.tsx` (520 lines)
+5. `KPICards.tsx` (480 lines)
+6. `AnalyticsCharts.tsx` (820 lines)
+7. `billingApi.ts` (480 lines)
+8. `analyticsApi.ts` (380 lines)
+9. Complete `useBillingStore.ts` (420 lines)
+10. Complete `useAnalyticsStore.ts` (480 lines)
+
+**Testing**: Submit 10 claims, test AI code suggestions, verify analytics charts
+
+**Total Happy Paths**: 42 components, ~10,845 lines, 6 weeks
+
+---
+
+### Phase 5d: Edge Cases & Error Handling (Weeks 9-10)
+
+**Objective**: Robust validation, error states, and network resilience
+
+#### Week 9: Validation & Error States
+
+**Deliverables** (~800 lines of enhancements):
+1. **Order Entry**:
+   - Duplicate order warning modal (150 lines)
+   - Insurance verification failure handling (80 lines)
+   - Form field error display improvements (50 lines)
+
+2. **Scheduling**:
+   - Conflict resolution modal with options (200 lines)
+   - Time slot unavailable error state (60 lines)
+
+3. **Exams**:
+   - Invalid CPT code error display (40 lines)
+   - Protocol template not found fallback (50 lines)
+
+4. **Reporting**:
+   - Report draft recovery after crash (100 lines)
+   - Signature PIN validation with retry logic (80 lines)
+
+5. **Billing**:
+   - Claim denial reason display (90 lines)
+   - Payment posting error handling (70 lines)
+
+**Testing**: Simulate 50+ error scenarios, verify user-friendly error messages
+
+#### Week 10: Network & Loading States
+
+**Deliverables** (~700 lines):
+1. **Global Error Boundary** (130 lines):
+   - Component error fallback UI
+   - Error reporting to logging service
+
+2. **Loading States** (220 lines):
+   - Skeleton loaders for tables
+   - Spinner overlays for form submissions
+   - Debounced search indicators
+
+3. **Network Resilience** (260 lines):
+   - Retry failed API requests (3 attempts)
+   - WebSocket reconnection status indicator
+   - Offline mode detection and banner
+
+4. **Session Expiry** (90 lines):
+   - Token refresh failure recovery
+   - Logout on tab close confirmation
+
+**Testing**: Test under slow 3G, simulate API failures, verify offline behavior
+
+**Total Edge Cases**: ~1,500 lines, 2 weeks
+
+---
+
+### Phase 6d: Production Ready (Week 11)
+
+**Objective**: Accessibility, performance optimization, and production deployment
+
+#### Week 11 Deliverables
+
+**1. WCAG 2.1 AA Compliance** (Day 1-3)
+- Run @axe-core/react audits on all 10 pages
+- Add missing ARIA labels (~200 locations)
+- Fix color contrast issues (~30 components)
+- Add keyboard navigation support (~50 components)
+- Screen reader testing (NVDA, JAWS, VoiceOver)
+
+**Acceptance Criteria**:
+- ✅ 0 critical accessibility violations
+- ✅ All interactive elements keyboard-accessible
+- ✅ Screen reader announces all state changes
+
+**2. Performance Optimization** (Day 3-4)
+- Lazy load 6 feature modules with React.lazy
+- Code splitting for Recharts, FullCalendar
+- Memoize expensive calculations with useMemo (20+ locations)
+- Virtualize long lists (OrderListTable, WorklistTable)
+- Bundle size target: <300KB gzipped main bundle
+
+**Metrics**:
+- ✅ First Contentful Paint: <1.5s
+- ✅ Time to Interactive: <3s
+- ✅ Lighthouse Performance Score: >85
+
+**3. Error Boundaries** (Day 4)
+- Add ErrorBoundary to each feature route (6 boundaries)
+- Create fallback UI for crashed components
+- Implement error logging to backend service
+
+**4. Unit & Integration Tests** (Day 5, optional)
+- Unit tests for custom hooks (8 hooks × 3 = 24 tests)
+- Integration tests for critical flows (5 journeys × 2 = 10 tests)
+- Setup Vitest + React Testing Library
+
+**5. Documentation** (Day 5)
+- Component API documentation (JSDoc comments)
+- User guide for each journey (5 guides)
+- Developer onboarding README
+
+**Total Production Ready**: ~1,300 lines, 1 week
+
+---
+
+### Implementation Timeline Summary
+
+| Phase | Weeks | Files | Lines of Code | Key Deliverables |
+|-------|-------|-------|---------------|------------------|
+| **3f: Skeleton** | 1-2 | 26 | ~2,000 | Routing, auth, stub pages, stores, API client |
+| **4d: Happy Paths** | 3-8 | 42 | ~10,845 | 5 user journeys fully implemented |
+| **5d: Edge Cases** | 9-10 | ~20 | ~1,500 | Validation, error handling, loading states, network resilience |
+| **6d: Production** | 11 | ~30 | ~1,300 | WCAG 2.1 AA, performance, error boundaries, tests, docs |
+| **TOTAL** | **11 weeks** | **~118 files** | **~15,645 lines** | **Production-ready Enterprise RIS frontend** |
+
+---
+
+### Dependencies Between Phases
+
+**Critical Path**:
+- Phase 3f → Phase 4d: Must complete routing, auth, stores before implementing features
+- Phase 4d: Journeys can be parallelized if multiple developers available
+- Phase 5d: Requires all happy paths complete to identify edge cases
+- Phase 6d: Final polish, can overlap with Phase 5d testing
+
+**Risk Mitigation**:
+- WebSocket connection issues: Implement fallback polling if WebSocket unavailable
+- API integration delays: Use mock API responses during frontend development
+- Performance bottlenecks: Defer non-critical charts to async loading
+
+---
+
+## Summary
+
+The Enterprise RIS frontend implementation delivers a **production-ready, HIPAA-compliant** web application across **11 weeks** with:
+
+- **42 feature components** (~10,845 lines) implementing 5 user journeys
+- **6 Zustand stores** (1,285 lines) for centralized state management
+- **8 API integration files** (1,375 lines, 28+ endpoints)
+- **Native WebSocket client** (210 lines) for 10 real-time event types
+- **JWT authentication** with automatic token refresh (mutex pattern)
+- **15-minute idle timeout** with 13-minute warning (HIPAA compliant)
+- **RBAC** with 7 roles protecting 10 routes
+- **3-pane layouts** for complex workflows (Scheduling, Reporting)
+- **WCAG 2.1 AA accessibility** with full keyboard navigation and screen reader support
+- **Performance optimized** with lazy loading, code splitting, and virtualization
+
+**Total Lines of Code**: ~15,645 lines across ~118 files  
+**Technology Stack**: React 18.3.1, TypeScript 5.4+, Vite 5.x, Zustand 4.x, Ant Design 5.x, React Hook Form 7.x + Zod 3.x, Recharts 2.x, Native WebSocket API  
+**Implementation Timeline**: 11 weeks (2 skeleton + 6 happy paths + 2 edge cases + 1 production)
+
