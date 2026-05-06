@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <include file="db/changelog/001-create-orders-table.xml"/>
+    <include file="db/changelog/002-create-schedules-table.xml"/>
+    <include file="db/changelog/003-create-exams-table.xml"/>
+    <include file="db/changelog/004-create-reports-table.xml"/>
+    <include file="db/changelog/005-create-billing-table.xml"/>
+    <include file="db/changelog/006-create-patients-table.xml"/>
+    <include file="db/changelog/007-create-providers-table.xml"/>
+    <include file="db/changelog/008-create-insurance-table.xml"/>
+    <include file="db/changelog/009-create-users-table.xml"/>
+    <include file="db/changelog/010-create-roles-table.xml"/>
+    <include file="db/changelog/011-create-audit-log-table.xml"/>
+
+</databaseChangeLog>
