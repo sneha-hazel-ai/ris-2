@@ -1,0 +1,46 @@
+server:
+  port: 4100
+
+spring:
+  application:
+    name: ris-core
+  
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:4532}/${POSTGRES_DB:ris_db}
+    username: ${POSTGRES_USER:ris_user}
+    password: ${POSTGRES_PASSWORD:ris_password}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        use_sql_comments: true
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+    open-in-view: false
+  
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    enabled: true
+    drop-first: false
+
+logging:
+  level:
+    root: INFO
+    com.ris: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
