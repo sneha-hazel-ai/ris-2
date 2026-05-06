@@ -10,16 +10,27 @@ const TechnologistDocumentation: React.FC = () => {
   return (
     <ThreePaneLayout
       leftPane={<NavigationMenu currentPath={location.pathname} />}
-    >
-      <Box sx={{ padding: 3 }}>
-        <Typography variant="h4" gutterBottom>
-          Exam Documentation
-        </Typography>
-        <Typography variant="body1" color="text.secondary">
-          Technologist exam documentation interface
-        </Typography>
-      </Box>
-    </ThreePaneLayout>
+      centerPane={
+        <Box sx={{ padding: 3 }}>
+          <Typography variant="h4" gutterBottom>
+            Exam Documentation
+          </Typography>
+          <Typography variant="body1" color="text.secondary">
+            Technologist exam documentation interface
+          </Typography>
+        </Box>
+      }
+      rightPane={
+        <Box sx={{ padding: 3 }}>
+          <Typography variant="h6" gutterBottom>
+            Context Panel
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Additional context information will be displayed here
+          </Typography>
+        </Box>
+      }
+    />
   );
 };
 
